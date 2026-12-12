@@ -27,6 +27,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.1 | M4 | done | Enforcement |
 | M4.2 | M4 | done | Token Efficiency |
 | M4.3 | M4 | done | CLI Distribution |
+| M4.4 | M4 | active | Workflow Proof |
 
 ---
 
@@ -108,9 +109,9 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Status:** active
 - **Objective:** genOS works correctly for users who do not know its rules, keeps per-session token cost bounded, and installs with one command, so it is ready for wide real-world adoption.
 - **Deliverables:**
-  - Child milestones `M4.1` Enforcement, `M4.2` Token Efficiency, and `M4.3` CLI Distribution, delivered in that order.
+  - Child milestones `M4.1` Enforcement, `M4.2` Token Efficiency, `M4.3` CLI Distribution, and `M4.4` Workflow Proof, delivered in that order.
 - **Completion criteria:**
-  - `M4.1`, `M4.2`, and `M4.3` are all `done`.
+  - `M4.1`, `M4.2`, `M4.3`, and `M4.4` are all `done`.
 - **Dependencies:** M3
 - **Systems:** Kernel, Updater, Skills, Workforce
 - **Spec:** `docs/superpowers/specs/2026-12-12-genos-real-world-readiness-design.md`
@@ -175,3 +176,21 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater, Workforce
 - **Plan:** `docs/superpowers/plans/2026-12-13-genos-m4.3-cli-distribution.md`
 - **Decision:** [[30_DECISIONS|DEC-016]]
+
+---
+
+## M4.4 — Workflow Proof
+
+- **Status:** active
+- **Objective:** Automated evidence that genOS works for a new user, from install through cold-start recovery and update.
+- **Deliverables:**
+  - CI lifecycle test: root, sidecar, every profile, hook, `doctor --fix`, Agency install, CI template, update.
+  - Cold-start agent smoke test with a checker script and a report.
+- **Completion criteria:**
+  - The lifecycle test passes in CI.
+  - Cold-start agents pass the checker for root, sidecar, and a 3.2 upgrade; a fresh `status` matches the brain.
+  - Defects found are fixed or in [[40_BACKLOG]].
+- **Dependencies:** M4.3, `TASK-004`
+- **Systems:** Kernel, Updater, Workforce
+- **Plan:** `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md`
+- **Deferred:** visual workflow animation, until this proof passes.

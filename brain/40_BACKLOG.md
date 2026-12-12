@@ -15,7 +15,8 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 <!-- Queued work not yet started -->
 
 - [TASK-003] Evaluate ECC (https://github.com/affaan-m/ECC, MIT) security tooling (AgentShield scanner, security-review skill) as an optional genOS security specialist, since genOS has no security discipline today. Evaluation and source review only: do not install packages, run its hooks, or execute its code without explicit human approval (it runs hooks automatically and its README warns about malicious mirrors). Output a recommendation; any adoption that changes the workforce model needs a `DEC-XXX`. Its context-budget / strategic-compact guidance is optional reading when planning M4.2.
-- [TASK-004] Finish 3.x upgrades without manual steps: old updaters use their outdated file list and never fix the sidecar `.gitignore` (kernel missing from fresh clones). Plan: `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-completion.md` (human-approved 2026-12-13; v1/v2 out of scope).
+- [TASK-004] Finish 3.x upgrades without manual steps: old updaters use their outdated file list and never fix the sidecar `.gitignore` (kernel missing from fresh clones). Plan: `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md` (human-approved 2026-12-13; v1/v2 out of scope).
+- [TASK-005] Rerun the M4.4 agent smoke scenarios (`tests/agent_smoke/`) through the `claude` CLI in each scratch repository, so the test also proves IDE discovery (auto-loading `CLAUDE.md`, `.cursor/rules/`, `.agents/skills/`); cold subagents are told the repository path and cannot prove it. Needs the CLI installed and spends tokens; ask the human first.
 
 ## Done
 
