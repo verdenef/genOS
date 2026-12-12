@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from genos_cli import scaffold, update
+from genos_cli import kernel, scaffold, update
 from genos_cli.kernel import KERNEL, GenosError, framework_version
 
 
@@ -101,10 +101,18 @@ class TestPlanUpdate(UpdateCase):
                 path.write_bytes(data)
                 self.assertEqual(update.plan_update(self.root).changes, [], rel)
 
-    def test_pre_3_2_install_points_to_chat_update(self):
+    def test_legacy_kernel_is_planned_and_upgraded(self):
+        (self.genos / "AGENTS.md").write_text("# genOS Kernel\n\nold 3.1 kernel\n", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.installed, kernel.LEGACY)
+        self.assertEqual(self.dsts(plan)[self.genos / "AGENTS.md"], "changed")
+        update.apply_update(plan)
+        self.assertEqual(update.plan_update(self.root).installed, plan.bundled)
+
+    def test_non_genos_agents_md_points_to_init(self):
         with tempfile.TemporaryDirectory() as tmp:
-            (Path(tmp) / "AGENTS.md").write_text("# genOS\nlegacy\n", encoding="utf-8")
-            with self.assertRaisesRegex(GenosError, "update.md"):
+            (Path(tmp) / "AGENTS.md").write_text("# My project agents\n", encoding="utf-8")
+            with self.assertRaisesRegex(GenosError, "genos init"):
                 update.plan_update(Path(tmp))
 
     def test_root_install_license_is_project_owned(self):
@@ -151,6 +159,11 @@ class TestChangelogSince(unittest.TestCase):
 
     def test_returns_sections_newer_than_installed(self):
         self.assertEqual(update.changelog_since(self.TEXT, "4.0"), "## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b")
+
+    def test_legacy_install_gets_every_release(self):
+        notes = update.changelog_since(self.TEXT, kernel.LEGACY)
+        self.assertIn("## 3.3", notes)
+        self.assertIn("## 4.1", notes)
 
     def test_spans_several_releases(self):
         notes = update.changelog_since(self.TEXT, "3.3")

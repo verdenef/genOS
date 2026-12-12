@@ -51,3 +51,22 @@ class TestKernel(unittest.TestCase):
         bundled = data["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]
         self.assertEqual(set(bundled), {*kernel.KERNEL_PATHS, *kernel.DISCOVERY_PATHS, "CLAUDE.md"})
         self.assertEqual([k for k, v in bundled.items() if v != f"genos_cli/kernel/{k}"], [])
+
+    def test_install_version_recognises_a_legacy_kernel(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            agents = Path(tmp) / "AGENTS.md"
+            agents.write_text("# genOS Kernel\n\nEvery AI agent in this repository must follow this file.\n", encoding="utf-8")
+            self.assertEqual(kernel.install_version(agents), kernel.LEGACY)
+            agents.write_text("# My project agents\n", encoding="utf-8")
+            self.assertIsNone(kernel.install_version(agents))
+            self.assertEqual(kernel.install_version(REPO / "AGENTS.md"), kernel.framework_version(REPO / "AGENTS.md"))
+
+    def test_legacy_sorts_before_every_release(self):
+        self.assertLess(kernel.version_key(kernel.LEGACY), kernel.version_key("3.2"))
+
+    def test_find_install_finds_a_legacy_sidecar(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "genOS").mkdir()
+            (root / "genOS" / "AGENTS.md").write_text("# genOS Kernel\n", encoding="utf-8")
+            self.assertEqual(kernel.find_install(root), root / "genOS")

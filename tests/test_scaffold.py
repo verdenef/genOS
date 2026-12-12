@@ -104,6 +104,12 @@ class TestInit(ScaffoldCase):
         self.assertEqual(rule.read_text(encoding="utf-8"), "custom\n")
         self.assertTrue(any(".cursor/rules/genos.mdc" in line for line in report))
 
+    def test_init_over_legacy_install_is_refused(self):
+        (self.root / "genOS").mkdir()
+        (self.root / "genOS" / "AGENTS.md").write_text("# genOS Kernel\n", encoding="utf-8")
+        with self.assertRaisesRegex(GenosError, "3.1 or older already exist"):
+            scaffold.init(self.root, sidecar=True)
+
 
 class TestHook(ScaffoldCase):
     def setUp(self):

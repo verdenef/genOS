@@ -118,3 +118,12 @@ class TestCli(CliCase):
         with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stderr(io.StringIO()):
             cli.main(["init", "--bogus"])
         self.assertEqual(ctx.exception.code, 2)
+
+    def test_update_upgrades_a_legacy_install(self):
+        self.run_cli("init", "--sidecar")
+        agents = self.root / "genOS" / "AGENTS.md"
+        agents.write_text("# genOS Kernel\n\nold 3.1 kernel\n", encoding="utf-8")
+        code, out = self.run_cli("update", "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertIn("genOS 3.1 or older is installed", out)
+        self.assertEqual(framework_version(agents), framework_version(KERNEL / "AGENTS.md"))

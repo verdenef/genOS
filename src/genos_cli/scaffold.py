@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, find_install, framework_version, kernel_files
+from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, find_install, framework_version, install_version, kernel_files
 
 SIDECAR_POINTER = (
     "# genOS\n\n"
@@ -44,7 +44,7 @@ def init(root: Path, sidecar: bool) -> list[str]:
     """Scaffold genOS into root (or root/genOS). Writes nothing if any genOS-owned path exists."""
     existing = find_install(root)
     if existing is not None:
-        raise GenosError(f"genOS {framework_version(existing / 'AGENTS.md')} already exists in {existing}, so nothing was written. Upgrade it with `genos update`.")
+        raise GenosError(f"genOS {install_version(existing / 'AGENTS.md')} already exists in {existing}, so nothing was written. Upgrade it with `genos update`.")
     genos = root / SIDECAR_DIR if sidecar else root
     brain = genos / "brain"
     template_brain = KERNEL / "templates" / "brain"

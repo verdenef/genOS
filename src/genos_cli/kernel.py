@@ -18,6 +18,8 @@ KERNEL_PATHS = ("AGENTS.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md"
 # IDE discovery files, always copied to the repository root.
 DISCOVERY_PATHS = (".agents", ".cursor/rules")
 VERSION_RE = re.compile(r"^> \*\*Framework Version:\*\*\s*([0-9]+(?:\.[0-9]+)*)", re.MULTILINE)
+LEGACY = "3.1 or older"  # genOS 3.0/3.1 kernels predate the Framework Version line (added in 3.2)
+KERNEL_HEADING = "# genOS Kernel"
 
 
 class GenosError(Exception):
@@ -32,8 +34,17 @@ def framework_version(agents_md: Path) -> str | None:
     return match.group(1) if match else None
 
 
+def install_version(agents_md: Path) -> str | None:
+    """framework_version, else LEGACY for a 3.0/3.1 kernel (no version line), else None (pointer or other file)."""
+    version = framework_version(agents_md)
+    if version or not agents_md.is_file():
+        return version
+    text = agents_md.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+    return LEGACY if text.startswith(KERNEL_HEADING) else None
+
+
 def version_key(version: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in version.split("."))
+    return (0,) if version == LEGACY else tuple(int(part) for part in version.split("."))
 
 
 def kernel_files(roots: tuple[str, ...]) -> list[str]:
@@ -52,7 +63,7 @@ def kernel_files(roots: tuple[str, ...]) -> list[str]:
 def find_install(root: Path) -> Path | None:
     """The genOS directory managed from root: root itself, else root/genOS, else None."""
     for candidate in (root, root / SIDECAR_DIR):
-        if framework_version(candidate / "AGENTS.md"):
+        if install_version(candidate / "AGENTS.md"):
             return candidate
     return None
 

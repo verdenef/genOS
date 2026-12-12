@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_install, framework_version, kernel_files, version_key
+from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_install, framework_version, install_version, kernel_files, version_key
 
 AGENCY_MARKER = "<!-- genos:agency-agent"
 # In a root install the project owns its LICENSE (a sidecar's genOS/LICENSE is genOS's own).
@@ -46,11 +46,10 @@ def plan_update(root: Path) -> UpdatePlan:
     genos = find_install(root)
     if genos is None:
         raise GenosError(
-            f"no genOS install in {root} (looked for a Framework Version line in AGENTS.md and genOS/AGENTS.md). "
-            "Run this from the repository root. New repository: `genos init`. "
-            "genOS 3.1 or older has no Framework Version line: type `update` in your AI chat (guides/prompts/update.md) to migrate first."
+            f"no genOS install in {root} (looked for a genOS kernel AGENTS.md here and in genOS/). "
+            "Run this from the repository root. New repository: `genos init`."
         )
-    installed = framework_version(genos / "AGENTS.md")
+    installed = install_version(genos / "AGENTS.md")
     bundled = framework_version(KERNEL / "AGENTS.md")
     if version_key(installed) > version_key(bundled):
         raise GenosError(f"installed genOS {installed} is newer than this package ({bundled}). Run `uvx genos-cli@latest update`.")
