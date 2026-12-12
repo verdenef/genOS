@@ -500,6 +500,8 @@ class TestUpgradeNotices(unittest.TestCase):
             dst = self.genos / rel
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dst)
+        (self.genos / "templates").mkdir(exist_ok=True)
+        shutil.copyfile(REPO / "templates" / "sidecar.gitignore", self.genos / "templates" / "sidecar.gitignore")
         self.brain = self.genos / "brain"
 
     def tearDown(self):
@@ -515,12 +517,12 @@ class TestUpgradeNotices(unittest.TestCase):
 
     def test_missing_kernel_files_are_reported(self):
         (self.genos / "guides" / "prompts" / "doctor.md").unlink()
-        shutil.rmtree(self.genos / "templates")
+        (self.genos / "integrations" / "agency_agents.md").unlink()
         notices = doctor.upgrade_notices(self.brain)
         self.assertEqual(len(notices), 1)
         self.assertIn("genOS upgrade incomplete", notices[0])
         self.assertIn("guides/prompts/doctor.md", notices[0])
-        self.assertIn("templates/brain/20_PROGRESS.yaml", notices[0])
+        self.assertIn("integrations/agency_agents.md", notices[0])
         self.assertIn("update.md", notices[0])
 
     def test_old_sidecar_gitignore_is_reported_and_fixed(self):
@@ -539,10 +541,18 @@ class TestUpgradeNotices(unittest.TestCase):
         self.assertEqual(doctor.fix(self.brain), [])  # idempotent
         self.assertEqual(doctor.upgrade_notices(self.brain), [])
 
+    def test_fresh_sidecar_clone_without_templates_has_no_notices(self):
+        # DEC-014 keeps templates/ git-ignored, so a teammate's fresh clone has no genOS/templates/.
+        shutil.copyfile(REPO / "templates" / "sidecar.gitignore", self.genos / ".gitignore")
+        shutil.rmtree(self.genos / "templates")
+        self.assertEqual(doctor.upgrade_notices(self.brain), [])
+        self.assertEqual(doctor.fix(self.brain), [])
+
     def test_crlf_gitignore_stays_crlf(self):
         (self.genos / ".gitignore").write_bytes(OLD_SIDECAR_IGNORE.replace("\n", "\r\n").encode("utf-8"))
         doctor.fix(self.brain)
         raw = (self.genos / ".gitignore").read_bytes()
+        self.assertIn(b"\r\n!/guides/\r\n", raw)
         self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
 
     def test_root_style_gitignore_is_left_alone(self):

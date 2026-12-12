@@ -49,15 +49,14 @@ VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.
 ROADMAP_PARENT_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|\s*([^|]*?)\s*\|")
 PROPOSED_RE = re.compile(r"^- \*\*Status:\*\*\s*`?proposed\b", re.MULTILINE)
 KERNEL_HEADING = "# genOS Kernel"
-# Files every 4.x kernel ships; an older (3.x) updater that stopped early leaves some out (DEC-017).
+# Kernel files a sidecar commits (DEC-014 allowlist); an older (3.x) updater that stopped early leaves some out (DEC-017).
+# templates/ is git-ignored in sidecars, so a fresh clone lacks it and it is deliberately not a marker.
 UPGRADE_MARKERS = (
     "CHANGELOG.md",
     "guides/prompts/update.md",
     "guides/prompts/doctor.md",
     "guides/scripts/hook.py",
     "integrations/agency_agents.md",
-    "templates/brain/20_PROGRESS.yaml",
-    "templates/sidecar.gitignore",
 )
 INDEX_HEADING_RE = re.compile(r"^## Index[ \t]*\r?$", re.MULTILINE)
 H2_RE = re.compile(r"^## ", re.MULTILINE)
