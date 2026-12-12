@@ -14,6 +14,8 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 
 <!-- Queued work not yet started -->
 
+- [TASK-003] Evaluate ECC (https://github.com/affaan-m/ECC, MIT) security tooling (AgentShield scanner, security-review skill) as an optional genOS security specialist, since genOS has no security discipline today. Evaluation and source review only: do not install packages, run its hooks, or execute its code without explicit human approval (it runs hooks automatically and its README warns about malicious mirrors). Output a recommendation; any adoption that changes the workforce model needs a `DEC-XXX`. Its context-budget / strategic-compact guidance is optional reading when planning M4.2.
+
 ## Done
 
 <!-- Completed items -->
@@ -23,6 +25,7 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 <!-- Deferred, not rejected -->
 
 - [TASK-001] Team collaboration for multi-developer GitHub PR workflows. Deferred until real-world readiness and optimization land. Design constraints found so far: `20_PROGRESS.yaml` is single-writer session RAM, so every PR would conflict on it (needs per-developer working state); `DEC-XXX` / `TASK-XXX` numbering and the Index tables collide across parallel branches (needs collision-free IDs); `working_on` ownership does not coordinate across forks or branches. Likely a breaking brain schema change; promote to a roadmap milestone with human approval before starting.
+- [TASK-002] Study GitHub spec-kit (https://github.com/github/spec-kit, MIT) per-feature-branch numbered spec folders as a model for collision-free brain artifacts when designing TASK-001. Borrow the layout idea only: adopting spec-kit itself was ruled out because its own memory (`memory/constitution.md`, `.specify/`) and auto-created branches would compete with `brain/` as the single source of truth.
 
 ## Rejected
 
