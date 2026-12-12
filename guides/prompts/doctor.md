@@ -6,7 +6,7 @@
 
 `<genos>` is the directory that holds `AGENTS.md`.
 
-Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain --fix` (use `--template` without `--fix` when checking `templates/brain`).
+Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain --fix` (use `--template` without `--fix` when checking `templates/brain`). Add `--budget` after the brain path (`doctor.py <genos>/brain --budget`) to also report BOOT overhead against the 32 KiB cap (DEC-015).
 
 `--fix` applies only mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). Milestone pointer, Index desync, and roster issues stay agent/human repairs. A `NOTICE: Empty Brain` line is not a failure; follow the Empty Brain Protocol. A `NOTICE: roster check skipped` line means `.agents/` and `.cursor/` are absent at the repository root (e.g. gitignored, as in a CI checkout).
 

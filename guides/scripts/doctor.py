@@ -467,10 +467,12 @@ def boot_read_set(brain: Path) -> tuple[list[tuple[str, str]], list[tuple[str, s
     decisions = _read_exact(brain / "30_DECISIONS.md")
     entries = _section_texts(decisions, DECISION_HEADER_RE, ("## ", "### "))
     proposed = "".join(text for text in entries.values() if PROPOSED_RE.search(text))
+    if not INDEX_HEADING_RE.search(decisions):
+        proposed = ""  # no Index: the whole file is counted already
     overhead.append(("30_DECISIONS.md (Index + proposed)", _through_index(decisions) + proposed))
     roadmap = _read_exact(brain / "50_ROADMAP.md")
     parents = {}
-    for line in roadmap.splitlines():
+    for line in _through_index(roadmap).splitlines():
         row = ROADMAP_PARENT_RE.match(line)
         if row:
             parents[row.group(1)] = row.group(2)
@@ -514,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
         const=BOOT_BUDGET,
         default=None,
         metavar="BYTES",
-        help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped",
+        help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped. Put it after BRAIN_DIR",
     )
     args = parser.parse_args(argv)
     if not args.brain.is_dir():

@@ -30,8 +30,8 @@ If Graphify is unavailable or unconfigured, the agent silently skips the Code To
 
 ## Steps
 
-1. **BOOT & Git Reality Check:** Recover state from `brain/` (the `AGENTS.md` BOOT sequence). Run `git status --short` and `git log -n 5 --oneline` (when in a Git repo) to reconcile uncommitted edits or recent commits with `working_on` / `active_plan`.
-2. **Check Execute Route First:** If the user invoked `kickoff execute the approved plan: <path> [options]`, checkpoint `active_plan: "<path>"` and the first open task into `PROGRESS.working_on`, then execute `<path>` immediately via `executing-plans` (or `subagent-driven-development` + specified tier routing) without re-planning or asking for plan approval again. Otherwise apply the matching Routing row above. Resume Plan and Resume report where work left off and ask before continuing; continue with the steps below when the route leads to a new plan (Fresh start, Scoped, or a resume the human wants re-planned).
+- **BOOT & Git Reality Check:** Recover state from `brain/` (the `AGENTS.md` BOOT sequence). Run `git status --short` and `git log -n 5 --oneline` (when in a Git repo) to reconcile uncommitted edits or recent commits with `working_on` / `active_plan`.
+- **Check Execute Route First:** If the user invoked `kickoff execute the approved plan: <path> [options]`, checkpoint `active_plan: "<path>"` and the first open task into `PROGRESS.working_on`, then execute `<path>` immediately via `executing-plans` (or `subagent-driven-development` + specified tier routing) without re-planning or asking for plan approval again. Otherwise apply the matching Routing row above. Resume Plan and Resume report where work left off and ask before continuing; continue with the steps below when the route leads to a new plan (Fresh start, Scoped, or a resume the human wants re-planned).
 
 Otherwise, before writing any code:
 

@@ -434,6 +434,30 @@ class TestBudget(unittest.TestCase):
         path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
         self.assertEqual(total(), lf)
 
+    def test_backtick_proposed_status_is_included(self):
+        self.replace_in("30_DECISIONS.md", "- **Status:** accepted", "- **Status:** `proposed`")
+        self.assertIn("### DEC-001: First", self.pieces()[0][self.DECISIONS_KEY])
+
+    def test_decisions_without_index_are_counted_once(self):
+        self.replace_in("30_DECISIONS.md", "## Index\n", "## Overview\n")
+        self.replace_in("30_DECISIONS.md", "- **Status:** accepted", "- **Status:** proposed")
+        decisions = self.pieces()[0][self.DECISIONS_KEY]
+        self.assertEqual(decisions.count("### DEC-001: First"), 1)
+
+    def test_parent_comes_from_index_rows_only(self):
+        path = self.brain / "50_ROADMAP.md"
+        path.write_text(
+            path.read_text(encoding="utf-8") + "\n| M1 | M2 | note |\n",
+            encoding="utf-8",
+        )
+        self.assertNotIn("## M2 — Second", self.pieces()[0][self.ROADMAP_KEY])
+
+    def test_category_subfolder_system_is_found(self):
+        (self.brain / "systems" / "Core.md").unlink()
+        (self.brain / "systems" / "core").mkdir()
+        (self.brain / "systems" / "core" / "Core.md").write_text("# Core\n", encoding="utf-8")
+        self.assertEqual(list(self.pieces()[1]), ["systems/core/Core.md"])
+
     def test_check_budget_fails_only_over_limit(self):
         overhead, _ = doctor.boot_read_set(self.brain)
         total = sum(len(text.encode("utf-8")) for _, text in overhead)
