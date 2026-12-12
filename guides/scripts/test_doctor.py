@@ -1,4 +1,5 @@
 import io
+import shutil
 import sys
 import tempfile
 import unittest
@@ -482,6 +483,87 @@ class TestSchemaVersionMatchesTemplate(unittest.TestCase):
             self.skipTest("templates/ not present (sidecar clone)")
         data = doctor.parse_progress(template.read_text(encoding="utf-8"))
         self.assertEqual(str(data["schema_version"]), str(doctor.SCHEMA_VERSION))
+
+
+REPO = SCRIPTS_DIR.parents[1]
+OLD_SIDECAR_IGNORE = "# Ignore all genOS framework scaffolding in downstream projects\n/*\n\n!/brain/\n!/.gitignore\ncustom-cache/\n"
+
+
+class TestUpgradeNotices(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.genos = Path(self._tmp.name).resolve() / "genOS"
+        shutil.copytree(REPO / "templates" / "brain", self.genos / "brain")
+        (self.genos / "AGENTS.md").write_text("# genOS Kernel\n\n> **Framework Version:** 4.1\n", encoding="utf-8")
+        for rel in doctor.UPGRADE_MARKERS:
+            src = REPO / rel
+            dst = self.genos / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+        self.brain = self.genos / "brain"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_complete_kernel_has_no_notices(self):
+        self.assertEqual(doctor.upgrade_notices(self.brain), [])
+
+    def test_no_kernel_agents_md_means_no_notices(self):
+        (self.genos / "AGENTS.md").write_text("# My project agents\n", encoding="utf-8")
+        (self.genos / "CHANGELOG.md").unlink()
+        self.assertEqual(doctor.upgrade_notices(self.brain), [])
+
+    def test_missing_kernel_files_are_reported(self):
+        (self.genos / "guides" / "prompts" / "doctor.md").unlink()
+        shutil.rmtree(self.genos / "templates")
+        notices = doctor.upgrade_notices(self.brain)
+        self.assertEqual(len(notices), 1)
+        self.assertIn("genOS upgrade incomplete", notices[0])
+        self.assertIn("guides/prompts/doctor.md", notices[0])
+        self.assertIn("templates/brain/20_PROGRESS.yaml", notices[0])
+        self.assertIn("update.md", notices[0])
+
+    def test_old_sidecar_gitignore_is_reported_and_fixed(self):
+        (self.genos / ".gitignore").write_text(OLD_SIDECAR_IGNORE, encoding="utf-8")
+        gaps = doctor.sidecar_gitignore_gaps(self.genos)
+        self.assertIn("!/AGENTS.md", gaps)
+        self.assertIn("!/guides/", gaps)
+        self.assertNotIn("!/brain/", gaps)
+        self.assertTrue(any("predates DEC-014" in n for n in doctor.upgrade_notices(self.brain)))
+        changes = doctor.fix(self.brain)
+        self.assertTrue(any(".gitignore" in c and "git add genOS/" in c for c in changes), changes)
+        text = (self.genos / ".gitignore").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith(OLD_SIDECAR_IGNORE))
+        self.assertIn("\n!/guides/\n", text)
+        self.assertEqual(doctor.sidecar_gitignore_gaps(self.genos), [])
+        self.assertEqual(doctor.fix(self.brain), [])  # idempotent
+        self.assertEqual(doctor.upgrade_notices(self.brain), [])
+
+    def test_crlf_gitignore_stays_crlf(self):
+        (self.genos / ".gitignore").write_bytes(OLD_SIDECAR_IGNORE.replace("\n", "\r\n").encode("utf-8"))
+        doctor.fix(self.brain)
+        raw = (self.genos / ".gitignore").read_bytes()
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+
+    def test_root_style_gitignore_is_left_alone(self):
+        (self.genos / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
+        self.assertEqual(doctor.sidecar_gitignore_gaps(self.genos), [])
+        self.assertEqual(doctor.fix(self.brain), [])
+
+    def test_main_prints_notices_and_still_passes(self):
+        (self.genos / ".gitignore").write_text(OLD_SIDECAR_IGNORE, encoding="utf-8")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain)])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn("NOTICE: genOS/.gitignore predates DEC-014", out.getvalue())
+
+    def test_template_mode_prints_no_upgrade_notices(self):
+        (self.genos / "guides" / "prompts" / "doctor.md").unlink()
+        out = io.StringIO()
+        with redirect_stdout(out):
+            doctor.main([str(self.brain), "--template"])
+        self.assertNotIn("upgrade incomplete", out.getvalue())
 
 
 if __name__ == "__main__":

@@ -48,6 +48,17 @@ BARE_DEC_RE = re.compile(r"\[\[(DEC-\d+)\]\]")
 VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 ROADMAP_PARENT_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|\s*([^|]*?)\s*\|")
 PROPOSED_RE = re.compile(r"^- \*\*Status:\*\*\s*`?proposed\b", re.MULTILINE)
+KERNEL_HEADING = "# genOS Kernel"
+# Files every 4.x kernel ships; an older (3.x) updater that stopped early leaves some out (DEC-017).
+UPGRADE_MARKERS = (
+    "CHANGELOG.md",
+    "guides/prompts/update.md",
+    "guides/prompts/doctor.md",
+    "guides/scripts/hook.py",
+    "integrations/agency_agents.md",
+    "templates/brain/20_PROGRESS.yaml",
+    "templates/sidecar.gitignore",
+)
 INDEX_HEADING_RE = re.compile(r"^## Index[ \t]*\r?$", re.MULTILINE)
 H2_RE = re.compile(r"^## ", re.MULTILINE)
 
@@ -371,6 +382,65 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> l
     return issues
 
 
+def genos_dir(brain: Path) -> Path | None:
+    """The directory holding brain/, when it also holds a genOS kernel AGENTS.md (not a pointer)."""
+    genos = brain.resolve().parent
+    agents = genos / "AGENTS.md"
+    if not agents.is_file():
+        return None
+    text = agents.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+    return genos if text.startswith(KERNEL_HEADING) else None
+
+
+def sidecar_gitignore_gaps(genos: Path) -> list[str]:
+    """Allowlist lines of templates/sidecar.gitignore missing from a sidecar <genos>/.gitignore (DEC-014)."""
+    ignore, template = genos / ".gitignore", genos / "templates" / "sidecar.gitignore"
+    if not ignore.is_file() or not template.is_file():
+        return []
+    try:
+        have = {line.strip() for line in ignore.read_bytes().decode("utf-8").splitlines()}
+        wanted = [line.strip() for line in template.read_bytes().decode("utf-8").splitlines()]
+    except UnicodeDecodeError:
+        return []
+    if "/*" not in have:
+        return []  # a root-style ignore file, not the sidecar one
+    return [line for line in wanted if line.startswith("!/") and line not in have]
+
+
+def upgrade_notices(brain: Path) -> list[str]:
+    """Signs that an older updater left a 3.x -> 4.x upgrade unfinished (DEC-017)."""
+    genos = genos_dir(brain)
+    if genos is None:
+        return []
+    notices = []
+    missing = [rel for rel in UPGRADE_MARKERS if not (genos / rel).exists()]
+    if missing:
+        notices.append(
+            f"genOS upgrade incomplete: {', '.join(missing)} missing under {genos}. An older updater stopped early: "
+            "run `update` again using the upstream guides/prompts/update.md, or `uvx genos-cli@latest update`."
+        )
+    gaps = sidecar_gitignore_gaps(genos)
+    if gaps:
+        notices.append(
+            f"{genos.name}/.gitignore predates DEC-014 and keeps the genOS kernel out of git (missing {' '.join(gaps)}). "
+            f"Run doctor.py --fix to add them, then `git add {genos.name}/`."
+        )
+    return notices
+
+
+def _fix_sidecar_gitignore(genos: Path) -> list[str]:
+    gaps = sidecar_gitignore_gaps(genos)
+    if not gaps:
+        return []
+    path = genos / ".gitignore"
+    text = _read_raw(path)
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lead = "" if not text or text.endswith("\n") else nl
+    block = lead + nl + "# Allowlist the runtime kernel so fresh clones get it (DEC-014)" + nl + nl.join(gaps) + nl
+    path.write_bytes((text + block).encode("utf-8"))
+    return [f"{genos.name}/.gitignore: allowlisted {' '.join(gaps)}; run `git add {genos.name}/` so fresh clones get the kernel"]
+
+
 def _read_raw(path: Path) -> str:
     return path.read_bytes().decode("utf-8")  # keeps \r\n intact
 
@@ -418,6 +488,9 @@ def fix(brain: Path) -> list[str]:
         if count:
             path.write_bytes(new.encode("utf-8"))
             changes.append(f"{path.relative_to(brain).as_posix()}: converted {count} bare decision link(s)")
+    genos = genos_dir(brain)
+    if genos is not None:
+        changes += _fix_sidecar_gitignore(genos)
     return changes
 
 
@@ -507,7 +580,7 @@ def main(argv: list[str] | None = None) -> int:
     default_brain = Path(__file__).resolve().parents[2] / "brain"
     parser.add_argument("brain", nargs="?", type=Path, default=default_brain, help="Brain directory (default: <genOS>/brain)")
     parser.add_argument("--template", action="store_true", help="Template mode: allow null milestone pointer, skip roster check")
-    parser.add_argument("--fix", action="store_true", help="Apply mechanical repairs (missing keys, null lists, bare decision links) before validating")
+    parser.add_argument("--fix", action="store_true", help="Apply mechanical repairs (missing keys, null lists, bare decision links, sidecar .gitignore allowlist) before validating")
     parser.add_argument("--repo-root", type=Path, default=None, help="Repository root holding .agents/ and .cursor/")
     parser.add_argument(
         "--budget",
@@ -538,6 +611,9 @@ def main(argv: list[str] | None = None) -> int:
     root = args.repo_root or detect_repo_root(args.brain)
     if not args.template and (args.brain / "60_AGENTS.md").exists() and not has_discovery_dirs(root):
         print(f"NOTICE: roster check skipped: no .agents/ or .cursor/ under {root} (gitignored or not installed).")
+    if not args.template:
+        for notice in upgrade_notices(args.brain):
+            print(f"NOTICE: {notice}")
     if issues:
         print(f"{len(issues)} issue(s) found.")
         return 1
