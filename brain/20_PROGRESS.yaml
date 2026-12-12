@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M4.1 Task 1 schema_version check and Empty Brain notice (owner: claude-code@claude-desktop, since: 2026-12-12)"
+  - "M4.1 Task 6 completion verification (owner: claude-code@claude-desktop, since: 2026-12-12)"
 
 # Known bugs or risks
 known_issues: []
