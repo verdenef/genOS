@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M4.2 Task 5: genOS 4.0 notes, system docs, verification (owner: claude-code@claude-desktop, since: 2026-12-12)"
+  - "M4.2 Task 5 Step 8: all tasks committed and reviewed; push to origin awaiting human approval, then SHUTDOWN (owner: claude-code@claude-desktop, since: 2026-12-12)"
 
 # Known bugs or risks
 known_issues: []
