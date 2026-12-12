@@ -144,13 +144,14 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Status:** active
 - **Objective:** BOOT cost is bounded and no longer grows linearly with project history.
 - **Deliverables:**
-  - Lean always-loaded `AGENTS.md`; Update, Batch, Doctor details, Model & Session, and Bootstrapping move to on-demand files under `guides/protocols/`, each named explicitly in the Commands table.
-  - Index-first decision loading: BOOT reads the Decisions Index plus entries linked from in-scope systems and any `proposed` decisions.
-  - BOOT budget checker enforced in CI.
-  - Decision record for the kernel split and a `CHANGELOG.md` entry with upgrade notes (likely genOS 4.0).
+  - Lean always-loaded `AGENTS.md`. Update, Batch, Doctor details, kickoff routing detail, Model & Session, and Bootstrapping each move to one on-demand home, reusing existing files ([[30_DECISIONS|DEC-015]]): `guides/prompts/update.md`, `guides/prompts/workflow-batch.md`, new `guides/prompts/doctor.md`, `guides/prompts/workflow-kickoff.md`, and `guides/guide.md`. The Commands table names the file to read before each command.
+  - Index-first decision loading: BOOT reads the Decisions Index plus any `proposed` entries; `accepted` entries are opened only when the task touches them.
+  - `brain/systems/README.md` and its template trimmed to navigation; system authoring guidance moves to `guides/guide.md`.
+  - BOOT budget checker (`doctor.py --budget`) enforced in CI.
+  - Decision record for the kernel split and a `CHANGELOG.md` entry with upgrade notes (genOS 4.0).
 - **Completion criteria:**
-  - The BOOT read set for this repository is at or below ~40 KB (~10k tokens), checked in CI.
-  - Every on-demand protocol file named in the Commands table exists, and every moved section has exactly one home.
+  - BOOT overhead for this repository (the BOOT read set excluding `systems_in_scope` files) is at or below 32 KiB (32768 bytes), checked by `doctor.py --budget` in CI.
+  - Every on-demand protocol file named in the Commands table exists, and every moved section has exactly one home (checked by `guides/scripts/test_kernel_layout.py`).
   - `doctor.py` passes on `brain/` and on `templates/brain --template`.
 - **Dependencies:** M4.1
 - **Systems:** Kernel, Updater, Skills

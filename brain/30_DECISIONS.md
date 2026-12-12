@@ -31,6 +31,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-012 | accepted | 2026-11-17 | Mandatory Recommended Execution Designation & Ephemeral Scratch Isolation |
 | DEC-013 | accepted | 2026-11-17 | Critical Evaluation of Human Proposals |
 | DEC-014 | accepted | 2026-12-12 | Sidecar Tracks the Runtime Kernel |
+| DEC-015 | accepted | 2026-12-12 | Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget |
 
 ---
 
@@ -50,6 +51,20 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-015: Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget
+- **Status:** accepted
+- **Date:** 2026-12-12
+- **Reason:** A BOOT read ~100 KB (~25k tokens) before any work. `AGENTS.md` was 42 KB, ~19 KB of which were protocols used by only one command, and BOOT read all of `30_DECISIONS.md`, which grows with every decision. The Update and Batch protocols also had two homes (`AGENTS.md` and `guides/prompts/`), and Bootstrapping duplicated `guides/guide.md`. The M4 spec's rule of reading every decision linked from an in-scope system would have saved nothing here, because this repository's in-scope systems link all 14 decisions. Approved by the human at M4.2 kickoff on 2026-12-12.
+- **Impact:**
+  - Each on-demand protocol gets one home, reusing existing files instead of a new `guides/protocols/` folder: Framework Update → `guides/prompts/update.md` (still self-contained for legacy pastes); Autonomous Batch → `guides/prompts/workflow-batch.md`; Doctor details → new `guides/prompts/doctor.md`; kickoff routing, Hard Persona Gate detail, and Model & Session Guidance → `guides/prompts/workflow-kickoff.md`; Bootstrapping → `guides/guide.md`. The `AGENTS.md` Commands table names the file to read before each command, and the lifecycle skills and rules point to the same files.
+  - BOOT reads the `30_DECISIONS.md` Index plus every `proposed` entry. An `accepted` entry is opened only when the task touches it; system files already carry each decision's effect as invariants.
+  - `brain/systems/README.md` is navigation only. System authoring guidance moves to `guides/guide.md` → Systems.
+  - `doctor.py --budget` measures BOOT overhead (the BOOT read set minus `systems_in_scope` files, which each session chooses and which do not grow with history) and fails above 32 KiB. This repository's CI enforces it; downstream CI may opt in.
+  - Trade-offs accepted: `kickoff`, `doctor`, `batch`, and `update` now read one more file, and skipping that read degrades the command (mitigated by "read before executing" wording and `test_kernel_layout.py`). Index-first loading can miss a relevant accepted decision that no system file cites.
+  - Rejected alternatives: a new `guides/protocols/` folder (it would make a third copy of Update and Batch); capping the full read set at 40 KB (CI would fail whenever a session scoped more systems).
+  - Delivered by M4.2 in [[50_ROADMAP.md]]. Governed by [[Kernel]] and [[Updater]].
+- **Supersedes:** none
 
 ### DEC-014: Sidecar Tracks the Runtime Kernel
 - **Status:** accepted

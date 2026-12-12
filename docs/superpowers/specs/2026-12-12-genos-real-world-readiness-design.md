@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-12
 - **Status:** approved by human (design); implementation plans pending per child milestone
+- **Amended:** M4.2 protocol homes, decision loading, and the BOOT budget were changed at kickoff by DEC-015 (`brain/30_DECISIONS.md`); `brain/50_ROADMAP.md` holds the binding M4.2 criteria.
 - **Roadmap:** `M4` (parent) → `M4.1` Enforcement → `M4.2` Token Efficiency → `M4.3` CLI Distribution
 - **Deferred:** Team collaboration for multi-developer GitHub PR workflows is iceboxed as `TASK-001` in `brain/40_BACKLOG.md` until M4 lands.
 
