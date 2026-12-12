@@ -1,0 +1,240 @@
+import io
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import doctor  # noqa: E402
+
+PROGRESS = """# comment line
+schema_version: 3
+last_updated: "2026-12-12"
+last_agent: claude-code
+last_ide: claude-desktop
+current_milestone: M1
+active_plan: null
+current_scene: null
+systems_in_scope: [Core]
+working_on: []
+known_issues: []
+blocked: []
+session_summary: "Did things: all of them."
+"""
+
+ROADMAP = """# Roadmap
+
+## Index
+
+| ID | Parent | Status | Title |
+|----|--------|--------|-------|
+| M1 | — | active | First |
+| M2 | — | planned | Second |
+
+---
+
+## Suggested sequence
+
+`M1` -> `M2`
+
+---
+
+## M1 — First
+
+- **Status:** active
+- **Objective:** Build it.
+- **Completion criteria:**
+  - Tests pass.
+
+---
+
+## M2 — Second
+
+- **Status:** planned
+- **Objective:** Ship it.
+- **Completion criteria:**
+  - Released.
+"""
+
+DECISIONS = """# Decisions
+
+## Index
+
+| ID | Status | Date | Title |
+|----|--------|------|-------|
+| DEC-001 | accepted | 2026-12-12 | First |
+
+## Template
+
+```markdown
+### DEC-XXX: Title
+- **Status:** proposed
+```
+
+## Decisions
+
+### DEC-001: First
+- **Status:** accepted
+- **Reason:** See [[Core]].
+"""
+
+BACKLOG = """# Backlog
+
+## Todo
+
+## Done
+
+## Icebox
+
+## Rejected
+"""
+
+AGENTS = """# AI Workforce
+
+## Core Agents
+- `ponytail`: Restraint (`.agents/skills/ponytail/SKILL.md`).
+
+## Milestone Agents
+- None
+
+## Optional Specialists
+- None
+
+## Removed Agents
+- `engineering/gone-agent`: removed.
+"""
+
+README = """# Systems
+
+Obsidian `[[Combat]]` wikilinks resolve by name. <!-- Use [[wikilinks]] here. -->
+
+| System | Category | Description | File |
+|--------|----------|-------------|------|
+| [[Core]] | Core | Core things. | `brain/systems/Core.md` |
+"""
+
+
+def make_brain(root: Path) -> Path:
+    brain = root / "genOS" / "brain"
+    (brain / "systems").mkdir(parents=True)
+    (brain / "00_PROJECT.md").write_text("# Project\n\n## Vision\n\nA thing.\n", encoding="utf-8")
+    (brain / "20_PROGRESS.yaml").write_text(PROGRESS, encoding="utf-8")
+    (brain / "30_DECISIONS.md").write_text(DECISIONS, encoding="utf-8")
+    (brain / "40_BACKLOG.md").write_text(BACKLOG, encoding="utf-8")
+    (brain / "50_ROADMAP.md").write_text(ROADMAP, encoding="utf-8")
+    (brain / "60_AGENTS.md").write_text(AGENTS, encoding="utf-8")
+    (brain / "systems" / "README.md").write_text(README, encoding="utf-8")
+    (brain / "systems" / "Core.md").write_text("# Core\n\nDepends on [[30_DECISIONS|DEC-001]].\n", encoding="utf-8")
+    skill = root / ".agents" / "skills" / "ponytail"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("---\nname: ponytail\n---\n", encoding="utf-8")
+    return brain
+
+
+class TestParseProgress(unittest.TestCase):
+    def test_parses_flat_subset(self):
+        data = doctor.parse_progress(PROGRESS)
+        self.assertEqual(data["current_milestone"], "M1")
+        self.assertIsNone(data["active_plan"])
+        self.assertEqual(data["systems_in_scope"], ["Core"])
+        self.assertEqual(data["working_on"], [])
+        self.assertEqual(data["session_summary"], "Did things: all of them.")
+
+    def test_block_list_and_bare_key(self):
+        data = doctor.parse_progress("working_on:\n  - \"Task 1 (owner: a@b, since: 2026-12-12)\"\n  - Task 2\nblocked:\n")
+        self.assertEqual(data["working_on"], ["Task 1 (owner: a@b, since: 2026-12-12)", "Task 2"])
+        self.assertIsNone(data["blocked"])
+
+    def test_rejects_unquoted_colon_value(self):
+        with self.assertRaises(doctor.ProgressParseError):
+            doctor.parse_progress("session_summary: Did things: all of them\n")
+
+    def test_rejects_duplicate_key_and_unterminated_quote(self):
+        with self.assertRaises(doctor.ProgressParseError):
+            doctor.parse_progress("a: 1\na: 2\n")
+        with self.assertRaises(doctor.ProgressParseError):
+            doctor.parse_progress('a: "open\n')
+
+
+class TestRun(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.brain = make_brain(self.root)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def edit(self, name: str, old: str, new: str):
+        path = self.brain / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_healthy_brain_has_no_issues(self):
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_missing_key_and_null_list(self):
+        self.edit("20_PROGRESS.yaml", "active_plan: null\n", "")
+        self.edit("20_PROGRESS.yaml", "working_on: []", "working_on: null")
+        issues = doctor.run(self.brain)
+        self.assertIn("20_PROGRESS.yaml: missing required key 'active_plan'", issues)
+        self.assertIn("20_PROGRESS.yaml: 'working_on' must be a list ([] when empty)", issues)
+
+    def test_pointer_must_be_active(self):
+        self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: M2")
+        self.assertIn(
+            "50_ROADMAP.md: current_milestone 'M2' is 'planned', expected 'active'",
+            doctor.run(self.brain),
+        )
+
+    def test_roadmap_index_desync_and_missing_criteria(self):
+        self.edit("50_ROADMAP.md", "| M2 | — | planned | Second |", "| M2 | — | done | Second |")
+        self.edit("50_ROADMAP.md", "- **Completion criteria:**\n  - Tests pass.\n", "")
+        issues = doctor.run(self.brain)
+        self.assertIn("50_ROADMAP.md: M2 status mismatch (Index 'done' vs section 'planned')", issues)
+        self.assertIn("50_ROADMAP.md: active milestone M1 lacks '- **Completion criteria:**'", issues)
+
+    def test_decision_without_index_row(self):
+        self.edit("30_DECISIONS.md", "- **Reason:** See [[Core]].\n", "- **Reason:** x\n\n### DEC-002: Second\n- **Status:** proposed\n")
+        self.assertIn("30_DECISIONS.md: section DEC-002 has no Index row", doctor.run(self.brain))
+
+    def test_links_scope_backlog_roster(self):
+        self.edit("systems/Core.md", "[[30_DECISIONS|DEC-001]]", "[[DEC-001]] and [Roadmap](../50_ROADMAP.md) and [[Ghost]]")
+        self.edit("20_PROGRESS.yaml", "systems_in_scope: [Core]", "systems_in_scope: [Core, Missing]")
+        self.edit("40_BACKLOG.md", "## Done", "## Doing\n\n## Done")
+        self.edit("60_AGENTS.md", "- `ponytail`", "- `ponytail`\n- `absent-agent`: nope")
+        issues = doctor.run(self.brain)
+        self.assertIn("systems/Core.md: bare [[DEC-xxx]] link; use [[30_DECISIONS|DEC-xxx]]", issues)
+        self.assertIn("systems/Core.md: standard markdown link to '../50_ROADMAP.md'; use [[wikilink]]", issues)
+        self.assertIn("systems/Core.md: wikilink [[Ghost]] does not resolve to a brain file", issues)
+        self.assertIn("systems_in_scope: no brain/systems/Missing.md (flat or one category folder deep)", issues)
+        self.assertIn("40_BACKLOG.md: has a 'Doing' section (in-progress work belongs in working_on)", issues)
+        self.assertIn(
+            "60_AGENTS.md: active agent 'absent-agent' has no .agents/skills/absent-agent/SKILL.md or .cursor/rules/absent-agent.mdc",
+            issues,
+        )
+        self.assertFalse(any("gone-agent" in i for i in issues))
+
+    def test_template_mode_allows_null_pointer_and_skips_roster(self):
+        self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
+        self.edit("60_AGENTS.md", "- `ponytail`", "- `not-installed`")
+        self.assertEqual(doctor.run(self.brain, template=True), [])
+
+    def test_main_exit_codes(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(doctor.main([str(self.brain)]), 0)
+        self.assertIn("OK:", out.getvalue())
+        self.edit("20_PROGRESS.yaml", "working_on: []", "working_on: null")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(doctor.main([str(self.brain)]), 1)
+        self.assertIn("FAIL: 20_PROGRESS.yaml: 'working_on' must be a list", out.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()
