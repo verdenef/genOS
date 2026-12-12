@@ -72,6 +72,8 @@ class TestKernelLayout(unittest.TestCase):
         text = (ROOT / "guides/prompts/workflow-kickoff.md").read_text(encoding="utf-8")
         self.assertIn("Save the plan", text)
         self.assertIn("`docs/plans/YYYY-MM-DD-", text)
+        self.assertIn("never a placeholder", text)
+        self.assertIn("set `active_plan` to it", text)
 
     def test_commands_section_names_existing_protocol_files(self):
         text = KERNEL.read_text(encoding="utf-8")
