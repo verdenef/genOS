@@ -1,6 +1,6 @@
 # genOS Kernel
 
-> **Framework Version:** 3.2
+> **Framework Version:** 3.3
 
 Every AI agent in this repository must follow this file. Read it before any other project file.
 
@@ -143,10 +143,11 @@ Never write “as discussed in chat.” Use `DEC-XXX`, `TASK-XXX`, roadmap IDs (
 ## Multi-agent protocol
 
 1. `brain/` is the only shared handoff surface.
-2. SHUTDOWN must set a self-contained `session_summary`.
-3. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, or other host name as appropriate).
-4. If `working_on` shows conflicting work, do not overlap without human confirmation.
-5. Prefer short, atomic brain updates.
+2. **Execution Checkpointing:** When execution begins on an approved plan or milestone, immediately set `active_plan` (if executing a plan file) and write an owned entry to `PROGRESS.working_on` formatted as `"<task> (owner: <agent>@<ide>, since: YYYY-MM-DD)"`, updating it as tasks complete so abrupt session termination preserves recovery state.
+3. SHUTDOWN must set a self-contained `session_summary`.
+4. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, `claude-code`, `claude-desktop`, or other host name as appropriate).
+5. Before writing `working_on`, check existing entries. If `working_on` shows another owner/session in flight, confirm with the human before overlapping.
+6. Prefer short, atomic brain updates.
 
 ---
 
@@ -177,25 +178,26 @@ When user intent follows the command keyword, it takes priority over default beh
 
 | Command | Protocol |
 |---------|----------|
-| `kickoff` | Run BOOT sequence → summarize project state → identify active milestone → **Hard Persona Gate (Pre-Planning):** read `60_AGENTS.md`, physically open and read each active agent's full definition file (`.cursor/rules/<agent>.mdc` or `.agents/skills/<agent>/SKILL.md`) **before** thinking or formulating the plan, cite 2-3 governing rules — do not guess agent rules from memory, check for domain gaps against active milestone, systems_in_scope, or user intent (if uncovered—e.g. security, stats, accessibility—query install_agent.py --list and ask approval before planning) → **Code Topology Hook (Optional):** if Graphify is available, verify graph freshness and query blast radius/callers → **Ponytail Restraint Filter:** evaluate the Ladder of Restraint (YAGNI, reuse, stdlib, 1-liner) to prune unnecessary code/features before proposing the plan → propose test-driven implementation plan → output Model & Session recommendation with copy-pasteable execution command blocks → wait for human approval |
-| `shutdown` | Run full SHUTDOWN sequence with mandatory Sanity Gate |
-| `doctor` | Run Diagnostic Checklist → auto-repair all fixable issues → output Brain Health Report table |
+| `kickoff` | Run BOOT sequence → check **Kickoff Smart Routing** first (if executing an already-approved plan via `kickoff execute the approved plan: <path>`, follow the **Execute** route directly without re-planning). Otherwise: summarize project state → identify active milestone → **Hard Persona Gate (Pre-Planning):** read `60_AGENTS.md`, physically open and read the full definition files (at repo root `.cursor/rules/<agent>.mdc` or `.agents/skills/<agent>/SKILL.md`) of active agents **relevant** to the active milestone, `systems_in_scope`, or user intent (always include `ponytail` and `verification-before-completion` for implementation work) **before** thinking or formulating the plan, cite 2-3 governing rules — do not guess agent rules from memory, check for domain gaps against active milestone, `systems_in_scope`, or user intent (if uncovered—e.g. security, stats, accessibility—query `install_agent.py --list` and ask approval before planning) → **Code Topology Hook (Optional):** if Graphify is available, verify graph freshness and query blast radius/callers → **Ponytail Restraint Filter:** evaluate the Ladder of Restraint (YAGNI, reuse, stdlib, 1-liner) to prune unnecessary code/features before proposing the plan → propose test-driven implementation plan → output Model & Session recommendation with copy-pasteable execution command blocks → wait for human approval |
+| `shutdown` | Run full SHUTDOWN sequence with mandatory Sanity Gate (`python <genos>/guides/scripts/doctor.py <genos>/brain`) |
+| `doctor` | Run `python <genos>/guides/scripts/doctor.py <genos>/brain` → apply Diagnostic Checklist auto-repairs → re-run `doctor.py` until exit 0 → output Brain Health Report table |
 | `status` | Read `20_PROGRESS.yaml` + active milestone from `50_ROADMAP.md` → present concise summary. No code changes. |
-| `batch` | Run Autonomous Batch protocol with `TARGET_SCOPE: AUTO_RECOMMENDED` unless user specifies scope (e.g. `batch M1.2, M1.3`) |
-| `update` | Run Framework Update protocol: smart fetch upstream genOS (read-only) → verify if local installation is outdated (stop cleanly if up to date) → present Upgrade & Migration Plan (core files, obsolete v1/v2 prompts, root discovery, strict Brain/agent shields) and wait for human approval → apply updates and run Doctor |
+| `batch` | Run `## Autonomous Batch Protocol` below with `TARGET_SCOPE: AUTO_RECOMMENDED` unless user specifies scope (e.g. `batch M1.2, M1.3`) |
+| `update` | Run Framework Update protocol: smart fetch upstream genOS (read-only) → verify if local installation is outdated (stop cleanly if up to date) → present Upgrade & Migration Plan (core files, changelog summary, obsolete v1/v2 prompts, root discovery, strict Brain/agent shields) and wait for human approval → apply updates and run Doctor |
 
 If the message does not match a command, proceed with normal conversation while respecting AGENTS.md rules.
 
 ### Kickoff Smart Routing
 
-The `kickoff` command automatically determines session type from brain state:
+The `kickoff` command routes directly based on the command arguments and brain state:
 
-| Brain state | Agent behavior |
-|-------------|---------------|
-| `session_summary` exists + `working_on` has items | Resume: "You were mid-work on X. Here's where you left off." |
-| `working_on` is empty + `current_milestone` is active | Fresh start: "Active milestone is Mx.y. Here's a plan." |
-| Milestone just completed, next milestone exists | Advance: "Mx.y is done. Next up is Mx.z. Here's the plan." |
-| User provided intent after `kickoff` | Scoped: Use user's directive as session goal, still validate against roadmap |
+| Condition | Route & Agent behavior |
+|-----------|------------------------|
+| `kickoff execute the approved plan: <path> [options]` | **Execute (No Re-Plan):** Run BOOT (including Git Reality Check), read `<path>`, checkpoint `active_plan: "<path>"` and the first open task into `PROGRESS.working_on`, then execute `<path>` immediately via `executing-plans` (or `subagent-driven-development` + specified tier routing) without re-planning or asking for plan approval again. |
+| `active_plan` is set in PROGRESS (with unchecked `- [ ]` tasks) | **Resume Plan:** Inspect `active_plan`, reconcile unchecked tasks against `git log` / `git status`, report where execution left off, and ask to resume from the first unfinished task. |
+| `session_summary` exists + `working_on` has items (no `active_plan`) | **Resume:** "You were mid-work on X. Here's where you left off." |
+| `working_on` is empty + `current_milestone` is active | **Fresh start:** "Active milestone is Mx.y. Here's a plan." |
+| User provided non-execute intent after `kickoff` | **Scoped:** Use user's directive as session goal, still validate against roadmap |
 | `kickoff tooling` | Configure/refresh MCP servers from `profiles/<profile>/profile.yaml` (`recommended_mcps`) and offer approval-gated `--code-only` Graphify installation/graph build if an existing codebase lacks `graphify-out/graph.json` |
 | `kickoff workforce` | Re-audit `00_PROJECT.md`, `20_PROGRESS.yaml`, `50_ROADMAP.md`, `30_DECISIONS.md`, and `brain/systems/*.md` (`integrations/agency_agents.md`) to add needed specialists or retire completed Milestone Agents |
 
@@ -210,27 +212,28 @@ If Graphify is unavailable or unconfigured, the agent silently skips the Code To
    - VALIDATE: If Vision is `_TBD_`, activate Empty Brain Protocol and stop.
 3. Read `brain/20_PROGRESS.yaml`
    - VALIDATE: File is parseable YAML. All required keys exist:
-     `current_milestone`, `working_on`, `systems_in_scope`, `blocked`,
-     `session_summary`, `last_agent`, `last_ide`, `known_issues`
-   - VALIDATE: If any key is missing, add it with `null` and log a warning.
-4. Read `brain/30_DECISIONS.md` — while the log is small, read **all** non-rejected entries (use Index; skip only clearly irrelevant rejected/superseded noise)
+     `current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`,
+     `session_summary`, `last_agent`, `last_ide`, `known_issues` (`current_scene` is optional for spatial/engine projects).
+   - VALIDATE: `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty). If any scalar key is missing, add `null`; if an array key is missing, add `[]` and log a warning.
+4. **Git Reality Check (when in a Git repo):** Run `git status --short` and `git log -n 5 --oneline`. If uncommitted edits or commits newer than `last_updated` exist, report them and reconcile with `working_on` / `active_plan` before proposing next steps.
+5. Read `brain/30_DECISIONS.md` — while the log is small, read **all** non-rejected entries (use Index; skip only clearly irrelevant rejected/superseded noise)
    - VALIDATE: Index table row count matches decision section count.
      If mismatched, log warning but continue (Doctor will repair).
-5. Read `brain/50_ROADMAP.md` — Index always; then the section for `PROGRESS.current_milestone` (and its parent program milestone if needed for success criteria)
+6. Read `brain/50_ROADMAP.md` — Index always; then the section for `PROGRESS.current_milestone` (and its parent program milestone if needed for completion criteria)
    - VALIDATE: `current_milestone` from PROGRESS points to a valid milestone ID.
    - VALIDATE: That milestone's status is `active` (not `done`/`cancelled`).
    - If pointer is invalid, log error and ask human which milestone is active.
-6. Read `brain/60_AGENTS.md` if it exists, to understand the current approved AI workforce.
-7. Read `brain/systems/README.md` (navigation only)
-8. Read only `brain/systems/<Name>.md` (or within 1-level category subdirectories `brain/systems/**/<Name>.md`) listed in `systems_in_scope` (plus any system the task directly touches)
+7. Read `brain/60_AGENTS.md` if it exists, to understand the current approved AI workforce (agent files live under repository root `.agents/skills/` and `.cursor/rules/`).
+8. Read `brain/systems/README.md` (navigation only)
+9. Read only `brain/systems/<Name>.md` (or within 1-level category subdirectories `brain/systems/**/<Name>.md`) listed in `systems_in_scope` (plus any system the task directly touches)
    - VALIDATE: Every entry in `systems_in_scope` has a corresponding file (searched recursively).
    - If a file is missing, remove the entry and log a warning.
-9. Read `brain/40_BACKLOG.md` if ad-hoc queue context is needed
-10. **System Initialization Protocol:** Detect whether `brain/systems/` contains only `README.md` and `SYSTEM.md`. If so, recognize that the project has not yet initialized its systems architecture. Read `00_PROJECT.md`, `50_ROADMAP.md`, and `30_DECISIONS.md`. Propose the initial set of project systems and wait for human approval. Upon approval, generate one system document per approved system using `SYSTEM.md`.
-11. **Optional Integrations:** If the human requests an integration (e.g., AI workforce evaluation), read the relevant protocol in `integrations/` (using `guides/scripts/install_agent.py` for automated workforce installation upon explicit human approval) and execute it only *after* the roadmap is defined.
-12. **If Empty Brain Protocol applies → stop inventing; ask human**
-13. Plan against **ROADMAP completion criteria** for `current_milestone` (not chat)
-14. Implement (only when intent and required facts exist)
+10. Read `brain/40_BACKLOG.md` if ad-hoc queue context is needed
+11. **System Initialization Protocol:** Detect whether `brain/systems/` contains only `README.md` and `SYSTEM.md`. If so, recognize that the project has not yet initialized its systems architecture. Read `00_PROJECT.md`, `50_ROADMAP.md`, and `30_DECISIONS.md`. Propose the initial set of project systems and wait for human approval. Upon approval, generate one system document per approved system using `SYSTEM.md`.
+12. **Optional Integrations:** If the human requests an integration (e.g., AI workforce evaluation), read the relevant protocol in `integrations/` (using `guides/scripts/install_agent.py` for automated workforce installation upon explicit human approval) and execute it only *after* the roadmap is defined.
+13. **If Empty Brain Protocol applies → stop inventing; ask human**
+14. Plan (or execute via Smart Routing) against **ROADMAP completion criteria** for `current_milestone` (not chat)
+15. Implement (only when intent and required facts exist)
 
 ---
 
@@ -247,13 +250,15 @@ Mandatory. Incomplete SHUTDOWN breaks the next agent.
 
 ### Sanity Gate (Mandatory — Zero Tolerance)
 
-Run every check. If ANY check fails, repair it before completing SHUTDOWN.
+First run the deterministic validator from the repo root:
+`python <genos>/guides/scripts/doctor.py <genos>/brain` (must exit `0`).
+If ANY check fails, repair it before completing SHUTDOWN and re-run `doctor.py`.
 
 **YAML Integrity:**
 - [ ] `20_PROGRESS.yaml` parses as valid YAML
-- [ ] All required keys present: `current_milestone`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`
+- [ ] All required keys present: `current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`
 - [ ] No unquoted special characters (colons in values, brackets, etc.)
-- [ ] `working_on` and `systems_in_scope` are arrays (not strings)
+- [ ] `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty)
 
 **Milestone Pointer Integrity:**
 - [ ] `current_milestone` points to a valid ID in `50_ROADMAP.md`
@@ -278,13 +283,13 @@ Run every check. If ANY check fails, repair it before completing SHUTDOWN.
 - [ ] `brain/systems/README.md` has NO status column
 
 **Cross-References:**
-- [ ] All internal brain file links use `[[wikilink]]` syntax (not `[text](file)`)
+- [ ] All internal brain file links use `[[wikilink]]` syntax (not `[text](file)`) and decision links use `[[30_DECISIONS|DEC-XXX]]` (no bare `[[DEC-XXX]]` phantom nodes)
 
 ### Post-Gate
 6. Milestone completion vs pause:
-   - If milestone was completed: clear `working_on: []` and update `current_milestone` pointer to next milestone.
-   - If pausing mid-milestone: retain only open, in-flight tasks in `working_on` so the next session can resume.
-7. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, or other host name as appropriate).
+   - If milestone (or active plan) was completed: clear `working_on: []` and `active_plan: null`; if milestone is done, update `current_milestone` pointer to next milestone.
+   - If pausing mid-milestone: retain `active_plan` and only open, in-flight tasks in `working_on` so the next session can resume.
+7. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, `claude-code`, `claude-desktop`, or other host name as appropriate).
 8. Write self-contained `session_summary`.
 9. Brief human summary in chat; durable record is ROADMAP + PROGRESS + Backlog + Decisions.
 
@@ -296,32 +301,35 @@ If PROJECT intent must change, ask the human first. If a new **program-level** r
 
 ## Doctor Protocol
 
-Run when the user issues the `doctor` command. Perform a comprehensive inspection of all Project Brain files.
+Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain` (use `--template` when checking `templates/brain`).
 
 ### Diagnostic Checklist
 
-1. **YAML Validity (`brain/20_PROGRESS.yaml`):** Verify valid YAML. Confirm all required keys exist. Confirm `working_on` is either `null` or an array. Confirm `systems_in_scope` is an array.
-2. **Milestone Pointer Integrity:** Check `current_milestone` points to an actual milestone ID in `50_ROADMAP.md`. Confirm that milestone's status is `active`.
+1. **YAML Validity (`brain/20_PROGRESS.yaml`):** Verify valid YAML. Confirm all required keys exist (`current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`). Confirm `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty — never `null`).
+2. **Milestone Pointer Integrity:** Check `current_milestone` points to an actual milestone ID in `50_ROADMAP.md`. Confirm that milestone's status is `active`. Confirm active/planned milestones have `- **Completion criteria:**`.
 3. **Index Synchronization:** Verify every milestone in `50_ROADMAP.md` has an Index row with matching status. Verify every decision in `30_DECISIONS.md` has an Index row with matching status.
 4. **State Isolation:** Confirm `40_BACKLOG.md` has no "Doing" column, no in-progress markers, and no milestone deliverable duplicates. Confirm `00_PROJECT.md` is not empty (unless uninitialized).
 5. **System Scopes:** Confirm every entry in `systems_in_scope` has a matching file in `brain/systems/` (flat or in a 1-level category subfolder). Confirm `brain/systems/README.md` has no status column.
-6. **Obsidian Compatibility:** Verify all internal brain file cross-references use `[[wikilink]]` syntax.
+6. **Obsidian Compatibility:** Verify all internal brain file cross-references use `[[wikilink]]` syntax and decision references use `[[30_DECISIONS|DEC-XXX]]` (no bare `[[DEC-XXX]]`).
+7. **Workforce Roster Integrity:** Confirm every active agent in `60_AGENTS.md` (`Core Agents`, `Milestone Agents`, `Optional Specialists`) has `.agents/skills/<name>/SKILL.md` or `.cursor/rules/<name>.mdc` at repo root.
 
 ### Auto-Repair Actions
 
 | Check failure | Repair |
 |---------------|--------|
-| Missing YAML keys | Add key with `null` default |
+| Missing YAML keys | Add scalar keys as `null`; list keys as `[]` |
+| Missing `60_AGENTS.md` (v2 migration) | Copy `templates/brain/60_AGENTS.md` into `brain/` |
 | Invalid milestone pointer | Ask human (cannot guess) |
 | Index/section desync | Rebuild Index from section headers |
 | State bleed (Doing in Backlog) | Remove the invalid column/markers |
 | Missing system file for scope entry | Remove from `systems_in_scope` |
-| Standard markdown links in brain | Convert to `[[wikilink]]` |
-| Stale `working_on` from completed milestone | Clear to `[]` |
+| Standard markdown links or bare `[[DEC-XXX]]` | Convert to `[[wikilink]]` / `[[30_DECISIONS|DEC-XXX]]` |
+| Missing agent definition on disk | Ask human to install (`install_agent.py`) or remove from `60_AGENTS.md` |
+| Stale `working_on` / `active_plan` from completed milestone | Clear to `[]` / `null` |
 
 ### Output
 
-After diagnostics and repairs, output the Brain Health Report:
+After diagnostics and repairs, re-run `doctor.py` to confirm exit code `0`, then output the Brain Health Report:
 
 | Component | Status | Details |
 |:---|:---:|:---|
@@ -331,7 +339,37 @@ After diagnostics and repairs, output the Brain Health Report:
 | `40_BACKLOG.md` | [✅ / ⚠️ / ❌] | [Queue health & leakage check] |
 | `50_ROADMAP.md` | [✅ / ⚠️ / ❌] | [Milestones count & active milestone status] |
 | `brain/systems/` | [✅ / ⚠️ / ❌] | [Systems count & scope verification] |
-| Obsidian Links | [✅ / ⚠️ / ❌] | [Standard links found & auto-healed count] |
+| `60_AGENTS.md` | [✅ / ⚠️ / ❌] | [Roster files verified on disk] |
+| Obsidian Links | [✅ / ⚠️ / ❌] | [Standard/bare links found & auto-healed count] |
+
+---
+
+## Autonomous Batch Protocol
+
+Run when the user issues `batch` (`TARGET_SCOPE: AUTO_RECOMMENDED` unless explicit IDs or `ACTIVE_MILESTONE` are given, e.g., `batch M1.2, M1.3`).
+
+### Phase 0: Pre-flight Workforce Gate
+1. Read `brain/60_AGENTS.md`.
+2. Confirm both a **Builder** role/discipline (e.g., `unity-architect`, `backend-architect`, `test-driven-development`) and a **QA/Auditor** role (e.g., `testing-reality-checker`, `engineering-code-reviewer`, `requesting-code-review`) are registered and present on disk.
+3. **HALT if missing:** Do NOT modify code. Inspect the active profile in `profiles/` and output the missing role plus the exact `python <genos>/guides/scripts/install_agent.py <category>/<agent>.md` command for human approval.
+
+### Phase 1: Scope & Clean-Tree Check
+1. Resolve `TARGET_SCOPE`:
+   - **Explicit IDs (`[ID_1, ID_2, ...]`):** Verify each ID exists in `50_ROADMAP.md` or `40_BACKLOG.md` (`TASK-XXX`).
+   - **`ACTIVE_MILESTONE`:** Execute deliverables of `PROGRESS.current_milestone` from `50_ROADMAP.md`.
+   - **`AUTO_RECOMMENDED`:** Cluster **2 to 4 cohesive tasks** from the active milestone deliverables and `40_BACKLOG.md` **## Todo only** (never pull from `Icebox`).
+2. Verify `git status --short` is clean before starting; present the batch order and checkpoint the first task into `PROGRESS.working_on`.
+
+### Phase 2: Dual-Persona Loop (Per Task)
+1. **Builder:** Physically read the Builder skill/rule file and in-scope `brain/systems/<Name>.md`, implement with TDD, and run build/tests.
+2. **QA Auditor:** Physically read the QA/Auditor skill/rule file, verify acceptance criteria, boundary checks, invariants, and test output.
+3. **Self-Healing Budget (Max 2 Retries):** Fix up to 2 failures; if still failing, write `blocked` in `20_PROGRESS.yaml`, commit/stash safely or report dirty state, and **halt immediately**.
+4. **Atomic Commit:** Commit each verified task (`git commit`) before starting the next task.
+
+### Phase 3: Atomic Brain Persistence & Auto-Advance
+1. After each verified task: update `brain/systems/*.md` (only if design/status changed), update `40_BACKLOG.md` (`Todo` → `Done` for backlog items) or `50_ROADMAP.md`, update `20_PROGRESS.yaml`, and run `python <genos>/guides/scripts/doctor.py <genos>/brain`.
+2. Advance immediately to the next task without pausing for confirmation unless a **Halting Valve** triggers: (a) failure after 2 retries, (b) scope/architecture change needing a new `DEC-XXX`, or (c) missing external dependency/credentials.
+3. When all tasks in the batch finish, output the **Batch Completion Summary** table and yield to the human.
 
 ---
 
@@ -341,23 +379,24 @@ Run when the user issues the `update` command, pastes `guides/prompts/update.md`
 
 ### Upgrade Phases
 1. **Fetch Upstream (Read-Only):**
-   - Check if git remote `upstream` or `origin` tracks `verdenef/genOS`. If yes, fetch `main`.
+   - Check if git remote `upstream` or `origin` tracks `verdenef/genOS`. If yes, `git fetch <remote> main` — **never `git merge` upstream `main`** (merging would pull genOS's own self-hosted `brain/` and `docs/`).
    - Otherwise, download `https://github.com/verdenef/genOS/archive/refs/heads/main.zip` into a temporary `_genOS_Update/` directory and unpack it (or inspect a human-specified local `genOS` source). Do **not** modify target files yet.
 2. **Verify Drift & Detect Generation:**
-   - Compare local core files (`AGENTS.md`, `CLAUDE.md` at repo root, `guides/guide.md`, `guides/scripts/install_agent.py`, canonical prompts in `guides/prompts/`, standard `profiles/`, core `.agents/skills/` and `.cursor/rules/`) against upstream, excluding `brain/`.
-   - Detect legacy markers (`v1`/`v2`): missing `> **Framework Version:**` or `## Commands` in `AGENTS.md`, obsolete prompt files (`setup-04-framework-upgrade.md`, `setup-tooling.md`, `setup-workforce.md`, `setup-obsidian-migration.md`, `workflow-01-kickoff.md`, `workflow-02-shutdown.md`, `workflow-03-resume-session.md`, `workflow-doctor.md`, `workflow-autonomous-batch.md`), missing repo-root `CLAUDE.md`/`.agents/`/`.cursor/`, or legacy `brain/` formatting (`Status` column in `systems/README.md`, missing keys in `20_PROGRESS.yaml`).
+   - Read `<upstream>/AGENTS.md` `> **Framework Version:**` as `<target-version>`.
+   - Compare local core files (`AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md` and sidecar root `AGENTS.md` pointer if nested, `guides/guide.md`, `guides/scripts/`, canonical prompts in `guides/prompts/`, `templates/`, `integrations/`, `profiles/README.md` + `profiles/templates/` + **only standard `profiles/<name>/` directories that still exist locally** so profiles pruned in Day 0 setup are never re-added, and core `.agents/skills/` + `.cursor/rules/`) against upstream, excluding `brain/`.
+   - Detect legacy markers (`v1`/`v2`): missing `> **Framework Version:**` or `## Commands` in `AGENTS.md`, obsolete prompt files (`setup-04-framework-upgrade.md`, `setup-tooling.md`, `setup-workforce.md`, `setup-obsidian-migration.md`, `workflow-01-kickoff.md`, `workflow-02-shutdown.md`, `workflow-03-resume-session.md`, `workflow-doctor.md`, `workflow-autonomous-batch.md`), missing repo-root `CLAUDE.md`/`.agents/`/`.cursor/` (or root `AGENTS.md` pointer when nested), or legacy `brain/` formatting (`Status` column in `systems/README.md`, missing keys in `20_PROGRESS.yaml`, missing `60_AGENTS.md`).
    - Check whether the repository contains an existing coding codebase (skip only blank greenfield or pure non-coding/prose repos; hybrid code + manuscript repos qualify) that lacks `graphify` CLI or `graphify-out/graph.json`.
-   - **Short-circuit if current:** If all core files and repo-root discovery files match upstream and no obsolete prompts remain, delete `_genOS_Update/`. If an existing coding codebase lacks `graphify-out/graph.json`, report `genOS is already up to date (v3.2). No changes made. (Tip: existing codebase detected without Graphify — run kickoff tooling to configure local --code-only code topology.)`; otherwise report `genOS is already up to date (v3.2). No changes made.`, and **stop**.
+   - **Short-circuit if current:** If all checked core files and repo-root discovery files match upstream and no obsolete prompts remain, delete `_genOS_Update/`. If an existing coding codebase lacks `graphify-out/graph.json`, report `✅ genOS is already up to date (v<target-version>). No changes made. (Tip: existing codebase detected without Graphify — run kickoff tooling to configure local --code-only code topology.)`; otherwise report `✅ genOS is already up to date (v<target-version>). No changes made.`, and **stop**.
 3. **Propose Upgrade Plan & Wait for Approval:**
-   - Output a concise Upgrade & Migration Plan showing: detected state → target (`e.g., Legacy v1 → v3.2`), files to add/update (including repo-root `CLAUDE.md`, core `.agents/skills/`, and core `.cursor/rules/` when `genOS/` is nested), obsolete v1/v2 prompts to remove, the **Strict Shield List** below, and any non-destructive Doctor schema repairs needed after sync.
+   - Output a concise Upgrade & Migration Plan showing: detected state → target (`e.g., Legacy v1 → v<target-version>`), relevant `CHANGELOG.md` entries between local and `<target-version>`, files to add/update (including repo-root `CLAUDE.md`, sidecar root `AGENTS.md` pointer, core `.agents/skills/`, and core `.cursor/rules/` when `genOS/` is nested), obsolete v1/v2 prompts to remove, the **Strict Shield List** below, and any non-destructive Doctor schema repairs needed after sync. If `AGENTS.md` has local edits not in upstream, show the diff before overwriting.
    - When an upgrade is required and an existing coding codebase lacks Graphify, include an approval-gated **Recommended Graphify Setup** section in the plan (`uv tool install "graphifyy[mcp]"`, `.graphifyignore` excluding any manuscript/prose paths like `paper/`, `manuscript/`, `*.tex`, `*.bib`, `*.docx`, `.gitignore` `graphify-out/`, `graphify extract . --code-only`, and MCP registration via `profiles/templates/mcp-graphify.json`).
    - **STOP and wait for explicit human approval** before writing any files.
 4. **Strict Shielding & Apply Approved Upgrade:**
    - **NEVER** overwrite, modify, or delete `brain/` during file sync (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`).
-   - **NEVER** delete `sidecar .gitignore` (`genOS/.gitignore`), `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/`, or user source code.
-   - Update `AGENTS.md`, `guides/` (`guide.md`, canonical prompts, `guides/scripts/install_agent.py`), standard `profiles/`, repo-root `CLAUDE.md`, and ONLY core genOS skills/rules (`genos*`, `ponytail`, `graphify`, Superpowers). Remove approved obsolete v1/v2 prompts and delete `_genOS_Update/`. If the human explicitly approved the recommended Graphify setup, run it alongside core updates (preserving local `--code-only` constraints and never writing graph artifacts to `brain/`).
+   - **NEVER** delete `sidecar .gitignore` (`genOS/.gitignore`), `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identifiable by `<!-- genos:agency-agent` provenance), or user source code.
+   - Apply core updates via path-scoped `git checkout <remote>/main -- <core paths>` (if tracking git) or selective copy from `_genOS_Update/`: update `AGENTS.md`, `CHANGELOG.md`, `guides/`, `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and ONLY core genOS skills/rules (`genos*`, `ponytail`, `graphify`, Superpowers). Remove approved obsolete v1/v2 prompts and delete `_genOS_Update/`. If the human explicitly approved the recommended Graphify setup, run it alongside core updates (preserving local `--code-only` constraints and never writing graph artifacts to `brain/`).
 5. **Post-Upgrade Doctor & Proof:**
-   - Read the **newly updated `AGENTS.md`**, run the Doctor Protocol to verify and non-destructively migrate any legacy v1/v2 `brain/` schema gaps, confirm project-installed Agency Agents and Brain history are intact, and output the Upgrade Summary table (including Graphify readiness status: `Configured`, `Skipped`, or `Tip`).
+   - Read the **newly updated `AGENTS.md`**, run `python <genos>/guides/scripts/doctor.py <genos>/brain`, apply non-destructive Doctor repairs for any legacy v1/v2 `brain/` schema gaps (including copying `templates/brain/60_AGENTS.md` if missing), confirm project-installed Agency Agents and Brain history are intact, and output the Upgrade Summary table (including Graphify readiness status: `Configured`, `Skipped`, or `Tip`).
 
 ---
 
@@ -374,11 +413,11 @@ genOS recovers from the Project Brain alone. New sessions are always preferred o
 
 | Workflow | Tier | Claude Desktop / Code | Antigravity / Gemini | Cursor / OpenAI | Session Strategy |
 |:---|:---:|---|---|---|---|
-| `kickoff` (planning) | **Flagship** | `Claude Opus` or `Sonnet (Thinking: High)` | `Gemini Pro (Thinking: High)` | `Sonnet (Reasoning: High)` or `o3/o1` | **New session** always |
-| `batch` / Complex build | **Flagship** | `Claude Opus (Thinking: High)` | `Gemini Pro (Thinking: High)` | `Sonnet (High)` or `o3-mini (High)` | **New session** always |
-| Implementation / tweaks | **Balanced** | `Claude Sonnet (Thinking: Low/Mid)` | `Gemini Flash (Thinking: Low)` | `Claude Sonnet` | Continue if context clean |
-| `shutdown` | **Fast** | `Claude Haiku` | `Gemini Flash` | `Claude Haiku` / `GPT-4o-mini` | Continue current session |
-| `doctor` | **Fast** | `Claude Haiku` | `Gemini Flash` | `Claude Haiku` | **New session** if prior was long |
+| `kickoff` (planning) | **Flagship** | Flagship Opus / Sonnet (Thinking: High) | Flagship Pro (Thinking: High) | Flagship reasoning tier (High) | **New session** always |
+| `batch` / Complex build | **Flagship** | Flagship Opus (Thinking: High) | Flagship Pro (Thinking: High) | Flagship reasoning tier (High) | **New session** always |
+| Implementation / tweaks | **Balanced** | Balanced Sonnet (Thinking: Low/Mid) | Balanced Flash (Thinking: Low) | Balanced coding tier | Continue if context clean |
+| `shutdown` | **Fast** | Fast Haiku tier | Fast Flash tier | Fast lightweight tier | Continue current session |
+| `doctor` | **Fast** | Fast Haiku tier | Fast Flash tier | Fast lightweight tier | **New session** if prior was long |
 | `status` | **Fast** | Lowest available model | Lowest available model | Lowest available model | Either — minimal tokens |
 
 ### Rules
@@ -424,14 +463,14 @@ genOS commands require the agent to know this kernel exists. How this happens de
 
 ### Tier 1: Auto-Load (Zero Setup)
 
-IDEs that automatically inject repo-root rules into every session.
+IDEs that automatically inject repo-root rules into every session. When genOS lives in a subdirectory (e.g., `genOS/`), Day 0 setup places thin root pointers (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/genos.mdc`) at the repository root pointing to `genOS/AGENTS.md`.
 
 | Tool | Mechanism | User action per session |
 |------|-----------|----------------------|
-| Antigravity | `AGENTS.md` auto-loaded as `<RULE>` | Type `kickoff` |
-| Cursor | `.cursor/rules/genos.mdc` with `alwaysApply: true` | Type `kickoff` |
-| Claude Code | `CLAUDE.md` references `AGENTS.md` | Type `kickoff` |
-| Codex | `AGENTS.md` auto-detected at repo root | Type `kickoff` |
+| Antigravity | Root `AGENTS.md` auto-loaded as `<RULE>` | Type `kickoff` |
+| Cursor | Root `.cursor/rules/genos.mdc` (`alwaysApply: true`) | Type `kickoff` |
+| Claude Code | Root `CLAUDE.md` references `AGENTS.md` (or `genOS/AGENTS.md`) | Type `kickoff` |
+| Codex | Root `AGENTS.md` auto-detected at repo root | Type `kickoff` |
 
 ### Tier 2: File Access, No Auto-Load
 
@@ -439,10 +478,10 @@ Tools that can read files but don't auto-inject rules.
 
 | Tool | One-time setup | User action per session |
 |------|---------------|----------------------|
-| Claude Desktop (with filesystem MCP) | Add `AGENTS.md` as Project Knowledge | Type `kickoff` |
+| Claude Desktop (with filesystem MCP) | Add `AGENTS.md` (or `genOS/AGENTS.md`) as Project Knowledge | Type `kickoff` |
 | Grok Bot (with file tools) | Pin `AGENTS.md` path in system prompt | Type `kickoff` |
 
-If no Project/pin support: type `Read AGENTS.md and kickoff`.
+If no Project/pin support: type `Read AGENTS.md and kickoff` (or `Read genOS/AGENTS.md and kickoff` for sidecar installs).
 
 ### Tier 3: No File Access
 
@@ -453,7 +492,8 @@ Plain web chats without filesystem access cannot read or write brain files. genO
 ## Location-Agnostic Pathing
 
 - genOS may be installed at the repository root or inside a subdirectory (e.g., `genOS/`).
-- **CRITICAL:** All file paths mentioned in this kernel (e.g., `brain/00_PROJECT.md`) are relative to the directory containing this `AGENTS.md` file, *not* the repository root.
+- **Kernel & Brain paths** (`brain/`, `guides/`, `profiles/`, `templates/`, `integrations/`): always relative to the directory containing the full `AGENTS.md` kernel (`<genos>/`).
+- **IDE Discovery paths** (`.agents/skills/`, `.cursor/rules/`, root `CLAUDE.md`, and root `AGENTS.md` pointer): always live at the **repository root** (parent of `genOS/` in sidecar layout) so IDEs discover them automatically.
 - Do not store project truth in IDE-local memory or chat.
 
 ---
