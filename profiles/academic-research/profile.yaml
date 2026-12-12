@@ -32,6 +32,10 @@ recommended_agents:
     name: "Technical Writer"
     source: "https://github.com/msitarzewski/agency-agents/blob/main/engineering/engineering-technical-writer.md"
     purpose: "Clear manuscript structure, concise academic prose, tables, figures, and terminology consistency."
+  - id: "testing/testing-reality-checker.md"
+    name: "Reality Checker"
+    source: "https://github.com/msitarzewski/agency-agents/blob/main/testing/testing-reality-checker.md"
+    purpose: "Claims auditing, reproducibility checks, and verification of citations and statistical outputs."
 starter_systems:
   - name: "ThesisCore"
     purpose: "Research questions, problem statement, theoretical framework, citation style, and scope boundaries."

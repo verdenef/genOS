@@ -40,7 +40,9 @@ recommended_mcps:
     name: "Tool Name"
     purpose: "Why this tool is useful"
 recommended_agents:
-  - role: "Role Title"
+  - id: "<category>/<agent>.md"
+    name: "Display Name"
+    source: "https://github.com/msitarzewski/agency-agents/blob/main/<category>/<agent>.md"
     purpose: "What this specialist owns"
 starter_systems:
   - name: "SystemName"
