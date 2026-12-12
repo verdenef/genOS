@@ -74,6 +74,28 @@ class TestInit(ScaffoldCase):
         self.assertTrue(text.startswith("# Codex notes\n"))
         self.assertIn("genOS/AGENTS.md", text)
 
+    def test_sidecar_init_over_root_install_is_refused(self):
+        scaffold.init(self.root, sidecar=False)
+        before = (self.root / "AGENTS.md").read_bytes()
+        with self.assertRaisesRegex(GenosError, "already exist"):
+            scaffold.init(self.root, sidecar=True)
+        self.assertEqual((self.root / "AGENTS.md").read_bytes(), before)
+        self.assertFalse((self.root / "genOS").exists())
+
+    def test_non_utf8_pointer_file_is_left_unchanged(self):
+        original = "# Mine\n".encode("utf-16")
+        (self.root / "CLAUDE.md").write_bytes(original)
+        report = scaffold.init(self.root, sidecar=True)
+        self.assertEqual((self.root / "CLAUDE.md").read_bytes(), original)
+        self.assertTrue(any("not UTF-8" in line for line in report))
+
+    def test_crlf_pointer_file_stays_crlf(self):
+        (self.root / "CLAUDE.md").write_bytes(b"# Mine\r\n")
+        scaffold.init(self.root, sidecar=True)
+        data = (self.root / "CLAUDE.md").read_bytes()
+        self.assertIn(b"AGENTS.md", data)
+        self.assertNotIn(b"\n", data.replace(b"\r\n", b""))
+
     def test_differing_discovery_file_is_kept_and_reported(self):
         rule = self.root / ".cursor" / "rules" / "genos.mdc"
         rule.parent.mkdir(parents=True)
@@ -114,4 +136,12 @@ class TestHook(ScaffoldCase):
     def test_system_python_is_outside_running_environment(self):
         found = scaffold.system_python()
         if found:
-            self.assertNotIn(Path(sys.prefix).resolve(), Path(found).resolve().parents)
+            probe = subprocess.run([found, "-c", "import sys; print(sys.prefix)"], capture_output=True, text=True, timeout=30)
+            self.assertNotEqual(Path(probe.stdout.strip()).resolve(), Path(sys.prefix).resolve())
+
+    def test_system_python_rejects_symlinked_env_interpreter(self):
+        own = str(Path(sys.prefix).resolve())
+        fake = subprocess.CompletedProcess([], 0, stdout=f"/cache/env/bin/python3\n{own}\n", stderr="")
+        which = lambda name: "/fake/python3" if name == "python3" else None  # noqa: E731
+        with mock.patch.object(scaffold.shutil, "which", side_effect=which), mock.patch.object(scaffold.subprocess, "run", return_value=fake):
+            self.assertIsNone(scaffold.system_python())

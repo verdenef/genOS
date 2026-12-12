@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, framework_version, kernel_files
+from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, find_install, framework_version, kernel_files
 
 SIDECAR_POINTER = (
     "# genOS\n\n"
@@ -26,16 +26,24 @@ def _link(path: Path, text: str, target: str) -> str:
     if not path.exists():
         path.write_bytes(text.encode("utf-8"))
         return f"created {path.name}"
-    existing = path.read_text(encoding="utf-8", errors="replace")
+    raw = path.read_bytes()
+    try:
+        existing = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return f"left {path.name} unchanged (not UTF-8); add this line yourself: Read and follow `{target}`."
     if target in existing:
         return f"kept {path.name} (it already points to {target})"
-    with path.open("a", encoding="utf-8", newline="") as handle:
-        handle.write(("\n" if existing.endswith("\n") else "\n\n") + text)
+    nl = "\r\n" if b"\r\n" in raw else "\n"
+    with path.open("ab") as handle:
+        handle.write(((nl if existing.endswith("\n") else nl * 2) + text.replace("\n", nl)).encode("utf-8"))
     return f"appended a {target} pointer to {path.name}"
 
 
 def init(root: Path, sidecar: bool) -> list[str]:
     """Scaffold genOS into root (or root/genOS). Writes nothing if any genOS-owned path exists."""
+    existing = find_install(root)
+    if existing is not None:
+        raise GenosError(f"genOS {framework_version(existing / 'AGENTS.md')} already exists in {existing}, so nothing was written. Upgrade it with `genos update`.")
     genos = root / SIDECAR_DIR if sidecar else root
     brain = genos / "brain"
     template_brain = KERNEL / "templates" / "brain"
@@ -77,12 +85,12 @@ def system_python() -> str | None:
         if not exe:
             continue
         try:
-            probe = subprocess.run([exe, "-c", "import sys; print(sys.executable)"], capture_output=True, text=True, timeout=30)
+            probe = subprocess.run([exe, "-c", "import sys; print(sys.executable); print(sys.prefix)"], capture_output=True, text=True, timeout=30)
         except (OSError, subprocess.TimeoutExpired):
             continue
-        found = probe.stdout.strip()
-        if probe.returncode == 0 and found and own not in Path(found).resolve().parents:
-            return found
+        lines = probe.stdout.splitlines()
+        if probe.returncode == 0 and len(lines) == 2 and Path(lines[1]).resolve() != own:
+            return lines[0]
     return None
 
 
