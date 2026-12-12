@@ -42,4 +42,4 @@ Manages specialized agent capabilities, Superpowers execution patterns, and seni
 - Decouples skill logic from IDE implementations, allowing Antigravity, Cursor, and Claude Code to share the identical skill definitions.
 
 ## Future Changes
-- M3: Dynamic skill installation and capability dependency resolution via CLI tooling.
+- M4: Dynamic skill installation and capability dependency resolution via CLI tooling.

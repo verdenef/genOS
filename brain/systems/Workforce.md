@@ -42,4 +42,4 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - Works synergistically with the Ponytail restraint filter to ensure specialized agents remain lean and disciplined.
 
 ## Future Changes
-- M3: Automatic workforce profile recommendations during project initialization based on detected languages and frameworks.
+- M4: Automatic workforce profile recommendations during project initialization based on detected languages and frameworks.

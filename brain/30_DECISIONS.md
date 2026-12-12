@@ -30,6 +30,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-011 | accepted | 2026-11-16 | Downstream genOS Sidecar Git Isolation |
 | DEC-012 | accepted | 2026-11-17 | Mandatory Recommended Execution Designation & Ephemeral Scratch Isolation |
 | DEC-013 | accepted | 2026-11-17 | Critical Evaluation of Human Proposals |
+| DEC-014 | accepted | 2026-12-12 | Sidecar Tracks the Runtime Kernel |
 
 ---
 
@@ -49,6 +50,18 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-014: Sidecar Tracks the Runtime Kernel
+- **Status:** accepted
+- **Date:** 2026-12-12
+- **Reason:** The DEC-011 sidecar allowlist (`/*`, `!/brain/`, `!/.gitignore`) left `genOS/AGENTS.md` and every runtime file untracked. A fresh clone of a downstream project therefore had a brain but no kernel: root `CLAUDE.md` pointed at a missing file, the installed framework version was unrecorded, and a bad `update` could not be rolled back with git. This broke the cross-machine half of the zero-history recovery goal. Found by the 2026-12-11 workflow audit; human approved the recommendation on 2026-12-12.
+- **Impact:**
+  - `templates/sidecar.gitignore` allowlist extends to the runtime kernel set: `AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`, plus `brain/` and `.gitignore`. Setup-only scaffolding (`templates/`, `README.md`) stays ignored.
+  - Sidecar installs create a root `AGENTS.md` pointer (or append one to an existing root `AGENTS.md`) so Antigravity and Codex auto-load the kernel; `.cursor/rules/genos.mdc` names both root and `genOS/` locations.
+  - Trade-offs accepted: framework updates now appear as diffs in downstream commits (auditable, revertible); teammates on different genOS versions see merge conflicts in `AGENTS.md` instead of silently diverging; roughly 150 KB of markdown is added to downstream repos.
+  - Rejected alternative: tracking only a version string and re-fetching the kernel after clone. It needs network access, and Tier 1 IDEs would boot without a kernel until the fetch ran.
+  - Delivered by M3 in [[50_ROADMAP.md]]. Governed by [[Kernel]] and [[Updater]].
+- **Supersedes:** none (amends the [[30_DECISIONS|DEC-011]] allowlist; DEC-011's goal of keeping setup scaffolding out of downstream commits still holds)
 
 ### DEC-013: Critical Evaluation of Human Proposals
 - **Status:** accepted

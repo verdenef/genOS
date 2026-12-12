@@ -42,4 +42,4 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Supports both Tier 1 auto-load IDEs (Antigravity, Cursor, Claude Code, Codex) and Tier 2/3 environments through plain-text commands.
 
 ## Future Changes
-- M3: CLI distribution package (`npx genos` / pip installer) for automated bootstrapping.
+- M4: CLI distribution package (`npx genos` / pip installer) for automated bootstrapping.

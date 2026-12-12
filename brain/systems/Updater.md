@@ -35,4 +35,4 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Ensures legacy `v1`/`v2` projects can be upgraded safely simply by pasting `guides/prompts/update.md` and pointing to the old `genOS` directory.
 
 ## Future Changes
-- M3: Native CLI binary updater with automatic semantic release detection and selective patch application.
+- M4: Native CLI binary updater with automatic semantic release detection and selective patch application.

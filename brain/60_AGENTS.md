@@ -10,14 +10,13 @@ This file tracks which specialist agents (e.g., Agency Agents) are active, defer
 - `writing-plans`: Implementation planning and task breakdown.
 - `writing-skills`: Skill authoring, testing, and lifecycle management.
 - `systematic-debugging`: Root-cause analysis and bug tracing before proposing fixes.
-- `test-driven-development`: Red-green-refactor test-driven verification.
+- `test-driven-development`: Red-green-refactor test-driven verification. **Role: Builder discipline.**
 - `verification-before-completion`: Evidence and verification before claiming completion.
+- `requesting-code-review`: Dispatches the Superpowers reviewer (`.agents/skills/requesting-code-review/code-reviewer.md`). **Role: QA/Auditor.**
+- `genos-kickoff`, `genos-shutdown`, `genos-doctor`, `genos-update`: Lifecycle command skills (permanent; they are commands, not milestone personas).
 
 ## Milestone Agents
-- `genos-kickoff`: Automated session boot, state recovery, and plan generation.
-- `genos-shutdown`: Session shutdown with mandatory Sanity Gate verification.
-- `genos-doctor`: Diagnostic auditing and automated healing of Project Brain health.
-- `genos-update`: Safe framework upgrade protocol preserving Project Brain integrity.
+- None
 
 ## Optional Specialists
 - None
@@ -26,10 +25,10 @@ This file tracks which specialist agents (e.g., Agency Agents) are active, defer
 - None
 
 ## Removed Agents
-- None
+- `engineering/engineering-code-reviewer` (Agency Agents): installed and removed on 2026-12-12. This repo is also the genOS distribution, so any project agent in `.agents/skills/` would ship to downstream installs and break the DEC-007 clean core. The existing Superpowers reviewer covers the QA/Auditor role.
 
 ## Workforce Rationale
-Enforces the Ladder of Restraint, rigorous verification before completion, and automated lifecycle commands.
+genOS is a markdown protocol plus Python stdlib scripts. Superpowers covers the Builder discipline (TDD) and the QA/Auditor role (code reviewer subagent), so no Agency persona is needed. Re-evaluate if M4 (CLI distribution) adds a packaging or release domain.
 
 ## Last Workforce Review
-2026-11-10 / M2
+2026-12-12 / M3

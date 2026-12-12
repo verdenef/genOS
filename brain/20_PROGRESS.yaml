@@ -5,7 +5,7 @@
 schema_version: 2
 
 # ISO date of last SHUTDOWN update (YYYY-MM-DD)
-last_updated: "2026-11-17"
+last_updated: "2026-12-12"
 
 # Who last wrote this file (e.g. cursor-agent, agy-agent, agency:unity-specialist)
 last_agent: antigravity
@@ -14,7 +14,7 @@ last_agent: antigravity
 last_ide: antigravity
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M2
+current_milestone: M3
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -24,7 +24,8 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "Execute M3 Workflow Hardening plan: docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md"
 
 # Known bugs or risks
 known_issues: []
@@ -34,4 +35,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Executed and verified the Git remote credential sanitization plan (docs/superpowers/plans/2026-11-17-git-remote-credential-sanitization.md): stripped embedded PAT from .git/config, verified clean remote endpoint, verified zero occurrences of token pattern in .git/config, verified Windows GCM integration with successful remote HEAD lookup, user revoked and deleted leaked tokens on GitHub, and re-verified remote connectivity with exit code 0. Committed completed plan. M2 remains active with empty working_on."
+session_summary: "Completed genOS workflow gap audit (20 findings across P0-P2), closed M2, opened M3 Workflow Hardening, renumbered CLI distribution to M4, recorded DEC-014 (sidecar tracks runtime kernel), updated 60_AGENTS.md (reverted temporary engineering-code-reviewer to keep DEC-007 clean core and assigned Superpowers requesting-code-review as QA/Auditor), and wrote the approved 7-task M3 plan at docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md. Next: execute M3 Tasks 1-7 sequentially in a new Claude Desktop session."
