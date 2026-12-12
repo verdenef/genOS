@@ -33,6 +33,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-014 | accepted | 2026-12-12 | Sidecar Tracks the Runtime Kernel |
 | DEC-015 | accepted | 2026-12-12 | Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget |
 | DEC-016 | accepted | 2026-12-13 | genos-cli Package Bundles the Kernel and Updates from It |
+| DEC-017 | accepted | 2026-12-13 | Old Installs Finish Upgrading in a Second Pass |
 
 ---
 
@@ -52,6 +53,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-017: Old Installs Finish Upgrading in a Second Pass
+- **Status:** accepted
+- **Date:** 2026-12-13
+- **Reason:** Up to 3.3 the update protocol lived in each project's own `AGENTS.md`, so a 3.x install upgrades with an outdated file list, misses files added later, and never fixes the shielded sidecar `.gitignore`, which before [[30_DECISIONS|DEC-014]] kept the kernel out of git. Upstream reaches an old install only through files its updater copies and rereads, and every 3.x updater rereads the new `AGENTS.md`. Human-approved 2026-12-13; v1/v2 out of scope.
+- **Impact:** `AGENTS.md` BOOT step 1 checks for 4.x kernel files and, if any is missing, runs the upstream `update.md`. `doctor.py` reports an incomplete upgrade and a pre-DEC-014 sidecar `.gitignore`; `--fix` appends the missing allowlist lines (custom lines kept). `genos update` accepts 3.0/3.1 kernels. Changelog upgrade steps become reference only.
+- **Supersedes:** none
 
 ### DEC-016: genos-cli Package Bundles the Kernel and Updates from It
 - **Status:** accepted

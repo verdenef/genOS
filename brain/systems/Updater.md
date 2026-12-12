@@ -15,6 +15,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Preserve sidecar git isolation: Framework updates in nested sidecar deployments must strictly respect and never overwrite or remove the downstream project's sidecar `.gitignore` configuration, which tracks the runtime kernel ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]); project-installed Agency Agents are identified and shielded by their `<!-- genos:agency-agent` provenance marker.
 - Trigger post-upgrade Doctor audits using the **newly installed `AGENTS.md`** and `guides/prompts/doctor.md` so legacy `v1`/`v2` brain schema gaps are migrated safely without losing history.
 - Provide `genos update` (`uvx genos-cli@latest update`): sync shipped files from the bundled kernel after confirmation, honoring the Strict Shield List and refusing downgrades ([[30_DECISIONS|DEC-016]]).
+- Finish 3.x upgrades that an older updater left incomplete: BOOT kernel check, `doctor.py` upgrade notices, and the sidecar `.gitignore` allowlist repair ([[30_DECISIONS|DEC-017]]).
 
 ## Dependencies
 - [[Kernel]]: Integrated into kernel commands and version header (`> **Framework Version:**`) in `AGENTS.md`, and verified by the Doctor Protocol.
