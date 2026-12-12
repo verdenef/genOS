@@ -83,6 +83,29 @@ class TestCli(CliCase):
         self.assertIn("changed", out)
         self.assertEqual(agents.read_bytes(), (KERNEL / "AGENTS.md").read_bytes())
 
+    def test_update_reports_file_errors_without_traceback(self):
+        self.run_cli("init", "--sidecar")
+        (self.root / "genOS" / "guides" / "prompts" / "doctor.md").write_text("old\n", encoding="utf-8")
+        with mock.patch.object(cli.update, "apply_update", side_effect=PermissionError(13, "denied", "x")):
+            code, out = self.run_cli("update", "--yes")
+        self.assertEqual(code, 1)
+        self.assertIn("genos: error:", out)
+
+    def test_update_end_of_input_at_prompt_makes_no_changes(self):
+        class Tty(io.StringIO):
+            def isatty(self):
+                return True
+
+        self.run_cli("init", "--sidecar")
+        doctor_md = self.root / "genOS" / "guides" / "prompts" / "doctor.md"
+        doctor_md.write_text("old\n", encoding="utf-8")
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch("sys.stdin", Tty()):
+            code = cli.main(["update"])
+        self.assertEqual(code, 1)
+        self.assertIn("No changes made.", out.getvalue())
+        self.assertEqual(doctor_md.read_text(encoding="utf-8"), "old\n")
+
     def test_install_agent_targets_current_directory(self):
         calls = []
         stub = SimpleNamespace(main=lambda argv: calls.append(argv) or 0)

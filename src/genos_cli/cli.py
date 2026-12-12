@@ -49,7 +49,11 @@ def _update(root: Path, args: argparse.Namespace) -> int:
         if not sys.stdin.isatty():
             print("No terminal to confirm in; re-run with --yes to apply.")
             return 1
-        if input(f"Apply {len(plan.changes)} change(s)? [y/N] ").strip().lower() not in ("y", "yes"):
+        try:
+            answer = input(f"Apply {len(plan.changes)} change(s)? [y/N] ")
+        except (EOFError, KeyboardInterrupt):
+            answer = ""
+        if answer.strip().lower() not in ("y", "yes"):
             print("No changes made.")
             return 1
     update.apply_update(plan)
@@ -95,5 +99,8 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"unrecognized arguments: {' '.join(rest)}")
         return _init(root, args) if args.command == "init" else _update(root, args)
     except GenosError as exc:
+        print(f"genos: error: {exc}", file=sys.stderr)
+        return 1
+    except OSError as exc:
         print(f"genos: error: {exc}", file=sys.stderr)
         return 1
