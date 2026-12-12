@@ -17,7 +17,7 @@ last_ide: claude-desktop
 current_milestone: M4.4
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: null
+active_plan: "docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md"
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,7 +27,8 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "Task 1: doctor.py upgrade notices and sidecar .gitignore repair (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
