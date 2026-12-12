@@ -14,10 +14,10 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4.3
+current_milestone: M4
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: "docs/superpowers/plans/2026-12-13-genos-m4.3-cli-distribution.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,16 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "M4.3 Task 7: push awaiting human approval, then CI package-job evidence and PyPI handoff (owner: claude-code@claude-desktop, since: 2026-12-13)"
+working_on: []
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is under 200 bytes; hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 1.5 KB; hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
-blocked: []
+blocked:
+  - "M4 completion criteria are met (M4.1-M4.3 done); human to approve closing M4 and define the next program milestone."
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M4.3 CLI Distribution is implemented on local main (plan docs/superpowers/plans/2026-12-13-genos-m4.3-cli-distribution.md, DEC-016), released as genOS 4.1 but not pushed. genos-cli package (src/genos_cli/: init, update, doctor, install-agent) bundles the kernel via hatchling force-include; tests/ plus tests/e2e_uvx.sh (Python 3.9 floor) pass locally; CI gains a package job on Ubuntu/Windows/macOS and release.yml publishes v* tags to PyPI. Per-task and final reviews were applied (last fix d79f21a). Next: human approves git push origin main, then confirm the genOS CI package job passes (criterion 3), hand over PyPI trusted-publisher steps, and run SHUTDOWN to mark M4.3 done."
+session_summary: "M4.3 CLI Distribution is done (plan docs/superpowers/plans/2026-12-13-genos-m4.3-cli-distribution.md, DEC-016), released as genOS 4.1 and pushed; genOS CI run 49013463512 passed validate (Ubuntu, Windows) and the uvx package job (Ubuntu, Windows, macOS). genos-cli (src/genos_cli/) provides init, update, doctor, install-agent and bundles the kernel; release.yml publishes v* tags to PyPI. Not yet published: the human must add a PyPI pending trusted publisher (genos-cli, verdenef/genOS, release.yml, environment pypi), create the pypi GitHub environment, then approve pushing tag v4.1. Next: human decides whether to close M4 and what program follows."

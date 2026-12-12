@@ -26,7 +26,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4 | — | active | Real-World Readiness |
 | M4.1 | M4 | done | Enforcement |
 | M4.2 | M4 | done | Token Efficiency |
-| M4.3 | M4 | active | CLI Distribution |
+| M4.3 | M4 | done | CLI Distribution |
 
 ---
 
@@ -161,7 +161,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4.3 — CLI Distribution
 
-- **Status:** active
+- **Status:** done
 - **Objective:** One command installs, upgrades, and validates genOS in any repository.
 - **Deliverables:**
   - Stdlib-only Python package on PyPI (run via `uvx` or `pipx`) exposing `init [--sidecar]`, `update`, `doctor [--fix]`, and `install-agent`, reusing `doctor.py` and `install_agent.py`.
