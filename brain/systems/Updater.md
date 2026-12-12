@@ -14,6 +14,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Enforce strict shielding for `brain/`, `.obsidian/`, custom profiles, user code, and project-installed Agency Agents.
 - Preserve sidecar git isolation: Framework updates in nested sidecar deployments must strictly respect and never overwrite or remove the downstream project's sidecar `.gitignore` configuration, which tracks the runtime kernel ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]); project-installed Agency Agents are identified and shielded by their `<!-- genos:agency-agent` provenance marker.
 - Trigger post-upgrade Doctor audits using the **newly installed `AGENTS.md`** and `guides/prompts/doctor.md` so legacy `v1`/`v2` brain schema gaps are migrated safely without losing history.
+- Provide `genos update` (`uvx genos-cli@latest update`): sync shipped files from the bundled kernel after confirmation, honoring the Strict Shield List and refusing downgrades ([[30_DECISIONS|DEC-016]]).
 
 ## Dependencies
 - [[Kernel]]: Integrated into kernel commands and version header (`> **Framework Version:**`) in `AGENTS.md`, and verified by the Doctor Protocol.
@@ -25,6 +26,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 - `.agents/skills/genos-update/SKILL.md`: Packaged skill enabling AI agents to run drift checks and plan-gated updates safely.
 - `.cursor/rules/genos-update.mdc`: Cursor IDE rule trigger for updates.
 - `guides/scripts/doctor.py`: Deterministic post-upgrade validator.
+- `src/genos_cli/update.py`: CLI update planner and applier.
 - `CHANGELOG.md`: Release notes surfaced during Upgrade Plan review.
 
 ## Invariants
@@ -37,4 +39,4 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Ensures legacy `v1`/`v2` projects can be upgraded safely simply by pasting `guides/prompts/update.md` and pointing to the old `genOS` directory.
 
 ## Future Changes
-- M4: Native CLI binary updater with automatic semantic release detection and selective patch application.
+- None planned.

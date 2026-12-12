@@ -42,7 +42,13 @@ You do not need to invoke five separate tools. Typing `kickoff` automatically en
 
 Before you can use genOS for daily development, install and initialize it for your specific project:
 
-### Option A: 1-Prompt Auto-Install *(Recommended — terminal-enabled IDEs)*
+### One command *(Recommended — needs uv)*
+```bash
+uvx genos-cli init --sidecar   # or `uvx genos-cli init` for a root install
+```
+`init` never overwrites existing files. Other commands, run from the repository root: `uvx genos-cli@latest update`, `uvx genos-cli doctor [--fix]`, `uvx genos-cli install-agent <id>`.
+
+### Option A: 1-Prompt Auto-Install *(no uv — terminal-enabled IDEs)*
 Open a brand-new or existing project in Claude Code, Cursor, Antigravity, or Codex and paste:
 ```text
 Install genOS into a `genOS/` subfolder in this repository from https://github.com/verdenef/genOS/archive/refs/heads/main.zip (using a temporary `_genOS_Temp/` folder, then deleting it after):
@@ -276,7 +282,7 @@ genOS is natively compatible with **Obsidian**. Open your `brain/` folder as an 
 
 ### Upgrading genOS
 
-When a new version of genOS is released, type `update` (or `@update.md`)—or paste [`guides/prompts/update.md`](prompts/update.md) and point to a legacy `v1`/`v2` `genOS` folder. genOS fetches `main` read-only, checks whether your installation is outdated (stopping cleanly if already current), shows an Upgrade & Migration Plan for approval, refreshes core files (`AGENTS.md`, `guides/`, `profiles/`, root `CLAUDE.md`, core skills/rules), strictly shields your Project Brain and project-installed Agency Agents, and runs Doctor using the updated `AGENTS.md`.
+CLI installs can run `uvx genos-cli@latest update`; it shows the changed files and release notes and asks before applying. When a new version of genOS is released, type `update` (or `@update.md`)—or paste [`guides/prompts/update.md`](prompts/update.md) and point to a legacy `v1`/`v2` `genOS` folder. genOS fetches `main` read-only, checks whether your installation is outdated (stopping cleanly if already current), shows an Upgrade & Migration Plan for approval, refreshes core files (`AGENTS.md`, `guides/`, `profiles/`, root `CLAUDE.md`, core skills/rules), strictly shields your Project Brain and project-installed Agency Agents, and runs Doctor using the updated `AGENTS.md`.
 
 ### Standalone Reconfiguration
 

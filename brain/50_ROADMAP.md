@@ -173,3 +173,5 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - An end-to-end `uvx` install-and-init run passes in CI on Windows, macOS, and Linux.
 - **Dependencies:** M4.2
 - **Systems:** Kernel, Updater, Workforce
+- **Plan:** `docs/superpowers/plans/2026-12-13-genos-m4.3-cli-distribution.md`
+- **Decision:** [[30_DECISIONS|DEC-016]]

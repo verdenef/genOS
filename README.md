@@ -169,7 +169,15 @@ genOS/
 
 ### Day 0: Install Into a New Project
 
-#### Option A: 1-Prompt Auto-Install *(Recommended — Claude Code, Cursor, Antigravity, Codex)*
+#### One command *(Recommended — needs [uv](https://docs.astral.sh/uv/))*
+From your repository root:
+```bash
+uvx genos-cli init --sidecar   # genOS in genOS/, discovery pointers at the root
+uvx genos-cli init             # or: genOS at the repository root (new repositories)
+```
+Add `--hook` to also install the pre-commit hook. Then open your AI chat and paste `genOS/guides/prompts/setup-init.md` (root installs: `guides/prompts/setup-init.md`). `pipx run genos-cli init` works too.
+
+#### Option A: 1-Prompt Auto-Install *(no uv — Claude Code, Cursor, Antigravity, Codex)*
 Open your project in an AI IDE/CLI with terminal access and paste:
 ```text
 Install genOS into a `genOS/` subfolder in this repository from https://github.com/verdenef/genOS/archive/refs/heads/main.zip (using a temporary `_genOS_Temp/` folder, then deleting it after):
@@ -195,7 +203,7 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 3. When done, type **`shutdown`**.
 
 ### Upgrading an Existing Project (`v1`, `v2`, or `v3`)
-Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
+CLI installs: run `uvx genos-cli@latest update` from the repository root. Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
 
 See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release. **Upgrading from 3.3 or earlier?** Follow the [Upgrading from 3.3](CHANGELOG.md#upgrading-from-33) steps (and the 3.2 steps below them if you are on 3.2).
 

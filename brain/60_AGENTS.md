@@ -28,7 +28,7 @@ This file tracks which specialist agents (e.g., Agency Agents) are active, defer
 - `engineering/engineering-code-reviewer` (Agency Agents): installed and removed on 2026-12-12. This repo is also the genOS distribution, so any project agent in `.agents/skills/` would ship to downstream installs and break the DEC-007 clean core. The existing Superpowers reviewer covers the QA/Auditor role.
 
 ## Workforce Rationale
-genOS is a markdown protocol plus Python stdlib scripts. Superpowers covers the Builder discipline (TDD) and the QA/Auditor role (code reviewer subagent), so no Agency persona is needed. Re-evaluate if M4 (CLI distribution) adds a packaging or release domain.
+genOS is a markdown protocol plus Python stdlib scripts. Superpowers covers the Builder discipline (TDD) and the QA/Auditor role (code reviewer subagent), so no Agency persona is needed. Re-evaluate if M4 (CLI distribution) adds a packaging or release domain. M4.3 added a packaging/release domain; `engineering/engineering-devops-automator` was declined (clean core), and the Superpowers reviewer checks the release workflow.
 
 ## Last Workforce Review
-2026-12-12 / M3
+2026-12-13 / M4.3

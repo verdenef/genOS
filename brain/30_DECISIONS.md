@@ -32,6 +32,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-013 | accepted | 2026-11-17 | Critical Evaluation of Human Proposals |
 | DEC-014 | accepted | 2026-12-12 | Sidecar Tracks the Runtime Kernel |
 | DEC-015 | accepted | 2026-12-12 | Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget |
+| DEC-016 | accepted | 2026-12-13 | genos-cli Package Bundles the Kernel and Updates from It |
 
 ---
 
@@ -51,6 +52,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-016: genos-cli Package Bundles the Kernel and Updates from It
+- **Status:** accepted
+- **Date:** 2026-12-13
+- **Reason:** M4.3 needs one-command install and upgrade. `genos` is taken on PyPI, so the package is `genos-cli` (console scripts `genos` and `genos-cli`). Bundling the kernel into the wheel with hatchling `force-include` keeps this repository the only copy, and updating from the bundled kernel needs no download code and installs exactly the files a release tested. Human-approved at M4.3 kickoff, along with skipping a devops Agency agent (DEC-007 clean core).
+- **Impact:** `init` copies the bundled kernel, scaffolds `brain/` from `templates/brain/`, and never overwrites existing files. `update` (`uvx genos-cli@latest update`) syncs only shipped files, honors the Strict Shield List, and refuses downgrades; `guides/prompts/update.md` stays for migrations from genOS 3.1 and older. Package version equals the `AGENTS.md` Framework Version; a matching `v*` tag publishes to PyPI through trusted publishing.
+- **Supersedes:** none
 
 ### DEC-015: Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget
 - **Status:** accepted

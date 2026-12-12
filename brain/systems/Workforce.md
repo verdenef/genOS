@@ -24,6 +24,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - `brain/60_AGENTS.md`: Authoritative roster of active, deferred, and removed agents for the project.
 - `integrations/agency_agents.md`: Workforce selection protocol mapping domain needs to Agency Agents definitions.
 - `guides/scripts/install_agent.py`: Zero-dependency stdlib auto-installer for fetching upstream Agency Agents into dual `.agents/skills/` and `.cursor/rules/` targets.
+- `genos install-agent`: CLI wrapper running the bundled `install_agent.py` against the current repository ([[30_DECISIONS|DEC-016]]).
 - `.agents/skills/`: Directory housing behavioral instructions for active agents.
 - `.cursor/rules/`: Directory housing IDE persona rules for Cursor agents.
 

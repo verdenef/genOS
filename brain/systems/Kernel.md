@@ -31,6 +31,8 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `guides/scripts/doctor.py`: Deterministic Project Brain validator backing Doctor and SHUTDOWN Sanity Gate (`--fix` for mechanical repairs).
 - `guides/scripts/hook.py`: Pre-commit enforcement; validates the brain only when brain files are staged and chains any existing hook.
 - `.github/workflows/genos-ci.yml` / `templates/ci/genos-brain.yml`: CI for this repository and the copyable downstream brain workflow.
+- `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]).
+- `.github/workflows/release.yml`: tag-triggered PyPI release.
 - `CHANGELOG.md`: Framework version release history.
 
 ## Invariants
@@ -48,4 +50,4 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Supports both Tier 1 auto-load IDEs (Antigravity, Cursor, Claude Code, Codex) and Tier 2/3 environments through plain-text commands.
 
 ## Future Changes
-- M4.3 CLI Distribution (PyPI).
+- None planned.
