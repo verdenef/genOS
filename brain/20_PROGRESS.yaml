@@ -14,10 +14,10 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4.1
+current_milestone: M4.2
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: "docs/superpowers/plans/2026-12-12-genos-m4.1-enforcement.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,14 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "M4.1 Task 6 step 3 push to origin for CI criterion (owner: claude-code@claude-desktop, since: 2026-12-12)"
+working_on: []
 
 # Known bugs or risks
 known_issues: []
 
 # Blockers requiring human decision or external input
-blocked:
-  - "M4.1 CI criterion awaits human approval to push main to origin"
+blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M3 Workflow Hardening is done (see 50_ROADMAP.md M3). Since then: added CHANGELOG.md Upgrading from 3.2 steps, iceboxed team collaboration as TASK-001, and, with human approval, restructured M4 into Real-World Readiness with children M4.1 Enforcement (active), M4.2 Token Efficiency, and M4.3 CLI Distribution per docs/superpowers/specs/2026-12-12-genos-real-world-readiness-design.md. Nothing is pushed to origin yet (human said not yet). Next: run kickoff in a new session to plan M4.1."
+session_summary: "M4.1 Enforcement is done (plan docs/superpowers/plans/2026-12-12-genos-m4.1-enforcement.md). doctor.py gained schema_version and Empty Brain checks, --fix for mechanical repairs, quote-aware YAML comments, and a roster NOTICE when .agents/.cursor are absent; guides/scripts/hook.py installs a chaining pre-commit hook (installed on this repo); .github/workflows/genos-ci.yml passes on Ubuntu and Windows (run 48988347302); templates/ci/genos-brain.yml is the downstream template. A code review was applied in commit 35605b4. main is pushed to origin. CHANGELOG has an Unreleased entry; the version bump is decided in M4.2. Next: run kickoff in a new session to plan M4.2 Token Efficiency."

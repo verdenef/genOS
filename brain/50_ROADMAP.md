@@ -24,8 +24,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M2 | — | done | genOS v3 Ergonomics, Superpowers Integration & Self-Hosting |
 | M3 | — | done | Workflow Hardening |
 | M4 | — | active | Real-World Readiness |
-| M4.1 | M4 | active | Enforcement |
-| M4.2 | M4 | planned | Token Efficiency |
+| M4.1 | M4 | done | Enforcement |
+| M4.2 | M4 | active | Token Efficiency |
 | M4.3 | M4 | planned | CLI Distribution |
 
 ---
@@ -120,7 +120,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4.1 — Enforcement
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Brain integrity is enforced automatically instead of relying on the agent remembering to run Doctor or SHUTDOWN.
 - **Deliverables:**
   - `doctor.py --fix` for mechanical, lossless repairs only (missing keys, `null` lists, bare decision links).
@@ -135,12 +135,13 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - CI passes on this repository.
 - **Dependencies:** M3
 - **Systems:** Kernel
+- **Plan:** `docs/superpowers/plans/2026-12-12-genos-m4.1-enforcement.md`
 
 ---
 
 ## M4.2 — Token Efficiency
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** BOOT cost is bounded and no longer grows linearly with project history.
 - **Deliverables:**
   - Lean always-loaded `AGENTS.md`; Update, Batch, Doctor details, Model & Session, and Bootstrapping move to on-demand files under `guides/protocols/`, each named explicitly in the Commands table.
