@@ -19,7 +19,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 
 ## Dependencies
 - [[Kernel]]: Integrated into kernel commands and version header (`> **Framework Version:**`) in `AGENTS.md`, and verified by the Doctor Protocol.
-- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], and [[30_DECISIONS|DEC-015]].
+- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-016]], and [[30_DECISIONS|DEC-017]].
 
 ## Runtime References
 - `AGENTS.md`: Version header (`> **Framework Version:**`) and the Commands row that points to the update protocol.

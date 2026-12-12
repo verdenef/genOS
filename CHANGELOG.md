@@ -11,7 +11,7 @@
 
 No brain changes. Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat.
 
-**From any 3.x version:** type `update` (or run the CLI). If your old updater stops early, the new `AGENTS.md` asks your agent for a second `update`, which adds the missing files, repairs the brain with `doctor.py --fix`, and fixes a sidecar `.gitignore`; then commit with `git add genOS/`. The older "Upgrading from" notes below are kept for reference; you no longer need to follow their steps by hand, apart from the optional ones.
+**From any 3.x version:** type `update` (or run the CLI). If your old updater stops early, the new `AGENTS.md` asks your agent for a second `update`, which adds the missing files, repairs the brain with `doctor.py --fix`, and offers to fix a sidecar `.gitignore`; then commit with `git add genOS/`. With the CLI, run `uvx genos-cli@latest doctor --fix` after `update` (it repairs the brain and the sidecar `.gitignore`), then `git add genOS/`. The older "Upgrading from" notes below are kept for reference; you no longer need to follow their steps by hand, apart from the optional ones.
 
 ## 4.0 (2026-12-12)
 - **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure. The roster check is skipped with a `NOTICE` when `.agents/` and `.cursor/` are absent (e.g. gitignored in CI). Trailing YAML comments in `20_PROGRESS.yaml` are now quote-aware (`["Bug #12"]` stays one item).
