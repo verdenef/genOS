@@ -235,6 +235,37 @@ class TestRun(unittest.TestCase):
             self.assertEqual(doctor.main([str(self.brain)]), 1)
         self.assertIn("FAIL: 20_PROGRESS.yaml: 'working_on' must be a list", out.getvalue())
 
+    def test_schema_version_missing_or_wrong(self):
+        self.edit("20_PROGRESS.yaml", "schema_version: 3\n", "")
+        self.assertIn("20_PROGRESS.yaml: missing 'schema_version' (expected 3)", doctor.run(self.brain))
+        self.edit("20_PROGRESS.yaml", "# comment line\n", "# comment line\nschema_version: 2\n")
+        self.assertIn("20_PROGRESS.yaml: schema_version is '2', expected 3", doctor.run(self.brain))
+
+    def test_empty_brain_is_notice_not_failure(self):
+        self.edit("00_PROJECT.md", "A thing.", "_TBD_")
+        self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
+        self.assertTrue(doctor.is_empty_brain(self.brain))
+        self.assertEqual(doctor.run(self.brain), [])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain)])
+        self.assertEqual(code, 0)
+        self.assertIn("NOTICE: Empty Brain", out.getvalue())
+
+    def test_null_milestone_still_fails_when_brain_is_initialized(self):
+        self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
+        self.assertFalse(doctor.is_empty_brain(self.brain))
+        self.assertIn("20_PROGRESS.yaml: current_milestone is null outside template mode", doctor.run(self.brain))
+
+
+class TestSchemaVersionMatchesTemplate(unittest.TestCase):
+    def test_constant_matches_template(self):
+        template = SCRIPTS_DIR.parents[1] / "templates" / "brain" / "20_PROGRESS.yaml"
+        if not template.exists():
+            self.skipTest("templates/ not present (sidecar clone)")
+        data = doctor.parse_progress(template.read_text(encoding="utf-8"))
+        self.assertEqual(str(data["schema_version"]), str(doctor.SCHEMA_VERSION))
+
 
 if __name__ == "__main__":
     unittest.main()

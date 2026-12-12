@@ -30,6 +30,7 @@ MILESTONE_STATUSES = {"planned", "active", "done", "cancelled"}
 DECISION_STATUSES = {"proposed", "accepted", "superseded", "rejected"}
 ROSTER_SECTIONS = ("## Core Agents", "## Milestone Agents", "## Optional Specialists")
 UNQUOTED_FORBIDDEN_START = tuple("{&*!|>@`%")
+SCHEMA_VERSION = 3  # must equal templates/brain/20_PROGRESS.yaml (tested)
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*))?$")
 ROADMAP_ROW_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|[^|]*\|\s*([A-Za-z_]+)\s*\|")
@@ -42,6 +43,7 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\((?!https?://|mailto:|#)([^)\s]+\.md)(?:#[^
 FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
 class ProgressParseError(ValueError):
@@ -105,7 +107,7 @@ def parse_progress(text: str) -> dict:
     return data
 
 
-def check_progress(data: dict, template: bool) -> list[str]:
+def check_progress(data: dict, template: bool, empty: bool = False) -> list[str]:
     issues = []
     for key in REQUIRED_KEYS:
         if key not in data:
@@ -113,9 +115,27 @@ def check_progress(data: dict, template: bool) -> list[str]:
     for key in LIST_KEYS:
         if key in data and not isinstance(data[key], list):
             issues.append(f"20_PROGRESS.yaml: '{key}' must be a list ([] when empty)")
-    if not template and data.get("current_milestone") in (None, ""):
+    if "schema_version" not in data:
+        issues.append(f"20_PROGRESS.yaml: missing 'schema_version' (expected {SCHEMA_VERSION})")
+    elif str(data["schema_version"]) != str(SCHEMA_VERSION):
+        issues.append(f"20_PROGRESS.yaml: schema_version is '{data['schema_version']}', expected {SCHEMA_VERSION}")
+    if not (template or empty) and data.get("current_milestone") in (None, ""):
         issues.append("20_PROGRESS.yaml: current_milestone is null outside template mode")
     return issues
+
+
+def is_empty_brain(brain: Path) -> bool:
+    """Empty Brain Protocol (AGENTS.md): Vision unset, or no summary and no milestone."""
+    project = brain / "00_PROJECT.md"
+    if project.exists():
+        match = VISION_RE.search(project.read_text(encoding="utf-8"))
+        if match and match.group(1).strip() in ("", "_TBD_"):
+            return True
+    try:
+        data = parse_progress((brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
+    except (OSError, ProgressParseError):
+        return False
+    return data.get("session_summary") is None and data.get("current_milestone") is None
 
 
 def _section_statuses(lines: list[str], header_re: re.Pattern, stop_prefix: str) -> dict[str, str | None]:
@@ -292,7 +312,7 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> l
     else:
         try:
             data = parse_progress(progress_path.read_text(encoding="utf-8"))
-            issues += check_progress(data, template)
+            issues += check_progress(data, template, empty=is_empty_brain(brain))
         except ProgressParseError as exc:
             issues.append(f"20_PROGRESS.yaml: {exc}")
     for name in ("00_PROJECT.md", "30_DECISIONS.md", "40_BACKLOG.md", "50_ROADMAP.md", "60_AGENTS.md"):
@@ -329,6 +349,8 @@ def main(argv: list[str] | None = None) -> int:
     issues = run(args.brain, template=args.template, repo_root=args.repo_root)
     for issue in issues:
         print(f"FAIL: {issue}")
+    if not args.template and is_empty_brain(args.brain):
+        print("NOTICE: Empty Brain (Vision is _TBD_ or no milestone/summary). Ask the human for project intent; see AGENTS.md Empty Brain Protocol.")
     if issues:
         print(f"{len(issues)} issue(s) found.")
         return 1
