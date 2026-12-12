@@ -193,4 +193,5 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Dependencies:** M4.3, `TASK-004`
 - **Systems:** Kernel, Updater, Workforce
 - **Plan:** `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md`
+- **Report:** `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md`
 - **Deferred:** visual workflow animation, until this proof passes.

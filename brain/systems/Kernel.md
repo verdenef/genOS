@@ -34,6 +34,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]).
 - `.github/workflows/release.yml`: tag-triggered PyPI release.
 - `CHANGELOG.md`: Framework version release history.
+- `tests/test_lifecycle.py`, `tests/agent_smoke/`: M4.4 workflow proof (deterministic lifecycle test; on-demand cold-start agent smoke test).
 
 ## Invariants
 - Zero-history recovery: Every agent recovers state completely from the Project Brain alone without relying on chat history.
