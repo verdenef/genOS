@@ -359,6 +359,87 @@ class TestFix(unittest.TestCase):
         self.assertIn("FIXED: 20_PROGRESS.yaml: added missing key 'active_plan'", out.getvalue())
 
 
+class TestBudget(unittest.TestCase):
+    ROADMAP_KEY = "50_ROADMAP.md (Index + current milestone)"
+    DECISIONS_KEY = "30_DECISIONS.md (Index + proposed)"
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name)
+        self.brain = make_brain(self.root)
+        (self.brain.parent / "AGENTS.md").write_bytes(b"# Kernel\n")  # bytes: exact on every OS
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def pieces(self):
+        overhead, systems = doctor.boot_read_set(self.brain)
+        return dict(overhead), dict(systems)
+
+    def replace_in(self, name: str, old: str, new: str):
+        path = self.brain / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_roadmap_slice_is_index_plus_current_milestone(self):
+        roadmap = self.pieces()[0][self.ROADMAP_KEY]
+        self.assertIn("## Index", roadmap)
+        self.assertIn("## M1 — First", roadmap)
+        self.assertNotIn("## Suggested sequence", roadmap)
+        self.assertNotIn("## M2 — Second", roadmap)
+
+    def test_roadmap_slice_includes_parent_milestone(self):
+        self.replace_in(
+            "50_ROADMAP.md",
+            "| M2 | — | planned | Second |",
+            "| M2 | — | planned | Second |\n| M1.1 | M1 | active | Child |",
+        )
+        path = self.brain / "50_ROADMAP.md"
+        path.write_text(
+            path.read_text(encoding="utf-8")
+            + "\n---\n\n## M1.1 — Child\n\n- **Status:** active\n- **Completion criteria:**\n  - Done.\n",
+            encoding="utf-8",
+        )
+        self.replace_in("20_PROGRESS.yaml", "current_milestone: M1\n", "current_milestone: M1.1\n")
+        roadmap = self.pieces()[0][self.ROADMAP_KEY]
+        self.assertIn("## M1.1 — Child", roadmap)
+        self.assertIn("## M1 — First", roadmap)
+        self.assertNotIn("## M2 — Second", roadmap)
+
+    def test_decisions_slice_is_index_plus_proposed_only(self):
+        decisions = self.pieces()[0][self.DECISIONS_KEY]
+        self.assertIn("| DEC-001 | accepted |", decisions)
+        self.assertNotIn("### DEC-001: First", decisions)
+        self.replace_in("30_DECISIONS.md", "- **Status:** accepted", "- **Status:** proposed")
+        decisions = self.pieces()[0][self.DECISIONS_KEY]
+        self.assertIn("### DEC-001: First", decisions)
+        self.assertNotIn("## Template", decisions)
+
+    def test_systems_in_scope_are_reported_not_counted(self):
+        overhead, systems = self.pieces()
+        self.assertEqual(list(systems), ["systems/Core.md"])
+        self.assertNotIn("systems/Core.md", overhead)
+        self.assertEqual(overhead["AGENTS.md"], "# Kernel\n")
+        self.assertIn("## Vision", overhead["00_PROJECT.md"])
+
+    def test_check_budget_fails_only_over_limit(self):
+        overhead, _ = doctor.boot_read_set(self.brain)
+        total = sum(len(text.encode("utf-8")) for _, text in overhead)
+        self.assertEqual(doctor.check_budget(self.brain, total)[1], [])
+        self.assertEqual(len(doctor.check_budget(self.brain, total - 1)[1]), 1)
+
+    def test_cli_budget_flag(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--budget", "10", "--repo-root", str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("over the 10-byte budget", out.getvalue())
+        self.assertIn("BOOT:", out.getvalue())
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(doctor.main([str(self.brain), "--budget", "--repo-root", str(self.root)]), 0)
+
+
 class TestSchemaVersionMatchesTemplate(unittest.TestCase):
     def test_constant_matches_template(self):
         template = SCRIPTS_DIR.parents[1] / "templates" / "brain" / "20_PROGRESS.yaml"

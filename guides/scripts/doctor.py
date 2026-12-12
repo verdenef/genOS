@@ -1,7 +1,7 @@
 """Deterministic genOS Project Brain validator (Python 3 stdlib only).
 
 Usage:
-    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH]
+    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]]
 
 Exit code 0 = healthy, 1 = issues found (each printed as "FAIL: ...").
 Checks mirror the SHUTDOWN Sanity Gate and Doctor Checklist in AGENTS.md.
@@ -31,6 +31,7 @@ DECISION_STATUSES = {"proposed", "accepted", "superseded", "rejected"}
 ROSTER_SECTIONS = ("## Core Agents", "## Milestone Agents", "## Optional Specialists")
 UNQUOTED_FORBIDDEN_START = tuple("{&*!|>@`%")
 SCHEMA_VERSION = 3  # must equal templates/brain/20_PROGRESS.yaml (tested)
+BOOT_BUDGET = 32 * 1024  # bytes of BOOT overhead, systems_in_scope files excluded (DEC-015)
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*))?$")
 ROADMAP_ROW_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|[^|]*\|\s*([A-Za-z_]+)\s*\|")
@@ -45,6 +46,10 @@ INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 BARE_DEC_RE = re.compile(r"\[\[(DEC-\d+)\]\]")
 VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+ROADMAP_PARENT_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|\s*([^|]*?)\s*\|")
+PROPOSED_RE = re.compile(r"^- \*\*Status:\*\*\s*`?proposed\b", re.MULTILINE)
+INDEX_HEADING_RE = re.compile(r"^## Index[ \t]*\r?$", re.MULTILINE)
+H2_RE = re.compile(r"^## ", re.MULTILINE)
 
 
 class ProgressParseError(ValueError):
@@ -416,6 +421,85 @@ def fix(brain: Path) -> list[str]:
     return changes
 
 
+def _read_exact(path: Path) -> str:
+    """File text with original line endings, so sizes are on-disk bytes; '' if missing."""
+    return path.read_bytes().decode("utf-8") if path.exists() else ""
+
+
+def _size(text: str) -> int:
+    return len(text.encode("utf-8"))
+
+
+def _through_index(text: str) -> str:
+    """Text from the start of the file through the end of its '## Index' section."""
+    match = INDEX_HEADING_RE.search(text)
+    if not match:
+        return text
+    following = H2_RE.search(text, match.end())
+    return text if following is None else text[: following.start()]
+
+
+def _section_texts(text: str, header_re: re.Pattern, stops: tuple[str, ...]) -> dict[str, str]:
+    """Map section id -> section text (header included), ending at the next heading in stops."""
+    sections: dict[str, list[str]] = {}
+    current = None
+    for line in text.splitlines(keepends=True):
+        header = header_re.match(line)
+        if header:
+            current = header.group(1)
+            sections[current] = [line]
+        elif line.startswith(stops):
+            current = None
+        elif current:
+            sections[current].append(line)
+    return {key: "".join(value) for key, value in sections.items()}
+
+
+def boot_read_set(brain: Path) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """What the AGENTS.md BOOT sequence reads, as (overhead, systems) lists of (label, text)."""
+    try:
+        data = parse_progress(_read_exact(brain / "20_PROGRESS.yaml"))
+    except ProgressParseError:
+        data = {}
+    overhead = [("AGENTS.md", _read_exact(brain.parent / "AGENTS.md"))]
+    for name in ("00_PROJECT.md", "20_PROGRESS.yaml", "60_AGENTS.md", "systems/README.md"):
+        overhead.append((name, _read_exact(brain / name)))
+    decisions = _read_exact(brain / "30_DECISIONS.md")
+    entries = _section_texts(decisions, DECISION_HEADER_RE, ("## ", "### "))
+    proposed = "".join(text for text in entries.values() if PROPOSED_RE.search(text))
+    overhead.append(("30_DECISIONS.md (Index + proposed)", _through_index(decisions) + proposed))
+    roadmap = _read_exact(brain / "50_ROADMAP.md")
+    parents = {}
+    for line in roadmap.splitlines():
+        row = ROADMAP_PARENT_RE.match(line)
+        if row:
+            parents[row.group(1)] = row.group(2)
+    milestones = _section_texts(roadmap, ROADMAP_HEADER_RE, ("## ",))
+    current = data.get("current_milestone")
+    picked = "".join(milestones.get(mid, "") for mid in (current, parents.get(current)) if mid)
+    overhead.append(("50_ROADMAP.md (Index + current milestone)", _through_index(roadmap) + picked))
+    scope = data.get("systems_in_scope") if isinstance(data.get("systems_in_scope"), list) else []
+    systems = []
+    for name in scope:
+        candidates = [brain / "systems" / f"{name}.md", *sorted((brain / "systems").glob(f"*/{name}.md"))]
+        path = next((p for p in candidates if p.exists()), None)
+        if path:
+            systems.append((path.relative_to(brain).as_posix(), _read_exact(path)))
+    return overhead, systems
+
+
+def check_budget(brain: Path, limit: int) -> tuple[list[str], list[str]]:
+    """BOOT budget report lines and issues (DEC-015)."""
+    overhead, systems = boot_read_set(brain)
+    lines = [f"BOOT: {_size(text):>6}  {label}" for label, text in overhead]
+    total = sum(_size(text) for _, text in overhead)
+    lines.append(f"BOOT: {total:>6}  overhead total (limit {limit})")
+    lines += [f"BOOT: {_size(text):>6}  {label} (systems_in_scope, not capped)" for label, text in systems]
+    if total <= limit:
+        return lines, []
+    return lines, [f"BOOT overhead is {total} bytes, over the {limit}-byte budget (systems_in_scope files excluded)"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a genOS Project Brain.")
     default_brain = Path(__file__).resolve().parents[2] / "brain"
@@ -423,6 +507,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--template", action="store_true", help="Template mode: allow null milestone pointer, skip roster check")
     parser.add_argument("--fix", action="store_true", help="Apply mechanical repairs (missing keys, null lists, bare decision links) before validating")
     parser.add_argument("--repo-root", type=Path, default=None, help="Repository root holding .agents/ and .cursor/")
+    parser.add_argument(
+        "--budget",
+        nargs="?",
+        type=int,
+        const=BOOT_BUDGET,
+        default=None,
+        metavar="BYTES",
+        help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped",
+    )
     args = parser.parse_args(argv)
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
@@ -431,6 +524,11 @@ def main(argv: list[str] | None = None) -> int:
         for change in fix(args.brain):
             print(f"FIXED: {change}")
     issues = run(args.brain, template=args.template, repo_root=args.repo_root)
+    if args.budget is not None:
+        report, over_budget = check_budget(args.brain, args.budget)
+        for line in report:
+            print(line)
+        issues += over_budget
     for issue in issues:
         print(f"FAIL: {issue}")
     if not args.template and is_empty_brain(args.brain):
