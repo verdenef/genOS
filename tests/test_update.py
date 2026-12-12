@@ -1,0 +1,108 @@
+import re
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from genos_cli import scaffold, update
+from genos_cli.kernel import KERNEL, GenosError
+
+
+def set_version(agents: Path, version: str) -> None:
+    text = agents.read_text(encoding="utf-8")
+    agents.write_text(re.sub(r"(Framework Version:\*\*\s*)[0-9.]+", rf"\g<1>{version}", text, count=1), encoding="utf-8")
+
+
+class UpdateCase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        scaffold.init(self.root, sidecar=True)
+        self.genos = self.root / "genOS"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def dsts(self, plan):
+        return {change.dst: change.kind for change in plan.changes}
+
+
+class TestPlanUpdate(UpdateCase):
+    def test_fresh_install_is_up_to_date(self):
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.changes, [])
+        self.assertEqual(plan.installed, plan.bundled)
+        self.assertEqual(plan.genos, self.genos)
+
+    def test_outdated_files_are_planned_then_applied(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        (self.genos / "guides" / "prompts" / "doctor.md").write_text("old\n", encoding="utf-8")
+        (self.genos / "guides" / "prompts" / "update.md").unlink()
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.installed, "3.3")
+        self.assertEqual(
+            self.dsts(plan),
+            {
+                self.genos / "AGENTS.md": "changed",
+                self.genos / "guides" / "prompts" / "doctor.md": "changed",
+                self.genos / "guides" / "prompts" / "update.md": "new",
+            },
+        )
+        update.apply_update(plan)
+        self.assertEqual(update.plan_update(self.root).changes, [])
+        self.assertEqual((self.genos / "guides" / "prompts" / "doctor.md").read_bytes(), (KERNEL / "guides" / "prompts" / "doctor.md").read_bytes())
+
+    def test_brain_gitignore_and_pointers_are_never_touched(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        for path in (self.genos / "brain" / "00_PROJECT.md", self.genos / ".gitignore", self.root / "CLAUDE.md", self.root / "AGENTS.md"):
+            path.write_text("project-owned\n", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        update.apply_update(plan)
+        for path in (self.genos / "brain" / "00_PROJECT.md", self.genos / ".gitignore", self.root / "CLAUDE.md", self.root / "AGENTS.md"):
+            self.assertEqual(path.read_text(encoding="utf-8"), "project-owned\n", path)
+
+    def test_pruned_profile_is_not_readded(self):
+        shutil.rmtree(self.genos / "profiles" / "gamedev")
+        plan = update.plan_update(self.root)
+        self.assertEqual([c for c in plan.changes if "gamedev" in c.dst.parts], [])
+
+    def test_agency_agent_with_shipped_name_is_shielded(self):
+        skill = self.root / ".agents" / "skills" / "ponytail" / "SKILL.md"
+        skill.write_text("<!-- genos:agency-agent source=x -->\n\nbody\n", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        self.assertIn(skill, plan.shielded)
+        self.assertNotIn(skill, self.dsts(plan))
+
+    def test_project_files_genos_does_not_ship_are_ignored(self):
+        own = self.root / ".agents" / "skills" / "my-agent" / "SKILL.md"
+        own.parent.mkdir(parents=True)
+        own.write_text("mine\n", encoding="utf-8")
+        set_version(self.genos / "AGENTS.md", "3.3")
+        update.apply_update(update.plan_update(self.root))
+        self.assertEqual(own.read_text(encoding="utf-8"), "mine\n")
+
+    def test_newer_install_is_refused(self):
+        set_version(self.genos / "AGENTS.md", "99.0")
+        with self.assertRaisesRegex(GenosError, "newer"):
+            update.plan_update(self.root)
+
+    def test_missing_install_points_to_init(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(GenosError, "genos init"):
+                update.plan_update(Path(tmp))
+
+
+class TestChangelogSince(unittest.TestCase):
+    TEXT = "# Changelog\n\n## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b\n\n## 4.0 (2026-12-12)\n- c\n\n## 3.3 (2026-12-12)\n- d\n"
+
+    def test_returns_sections_newer_than_installed(self):
+        self.assertEqual(update.changelog_since(self.TEXT, "4.0"), "## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b")
+
+    def test_spans_several_releases(self):
+        notes = update.changelog_since(self.TEXT, "3.3")
+        self.assertIn("## 4.1", notes)
+        self.assertIn("## 4.0", notes)
+        self.assertNotIn("## 3.3", notes)
+
+    def test_current_install_has_no_notes(self):
+        self.assertEqual(update.changelog_since(self.TEXT, "4.1"), "")
