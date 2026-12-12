@@ -8,6 +8,20 @@
 - **Sidecar Runtime Tracking (DEC-014):** Updated `templates/sidecar.gitignore` so fresh clones retain `genOS/AGENTS.md` and runtime files (`guides/`, `integrations/`, `profiles/`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`) while keeping `templates/` and `README.md` ignored; added root `AGENTS.md` pointer guidance for Antigravity/Codex.
 - **Updater & Profile Fixes:** Scoped git updates to core paths (never `git merge` upstream `brain/`), preserved Day 0 pruned profiles, added `<!-- genos:agency-agent` provenance markers and core-skill overwrite protection in `install_agent.py`, and fixed invalid/missing profile agents.
 
+### Upgrading from 3.2
+
+`<genos>` below is your genOS folder: `.` for root installs, `genOS` for sidecar installs.
+
+1. **Use the 3.3 updater, not your local 3.2 one.** The 3.2 `update` protocol does not copy `CHANGELOG.md`, `templates/`, or `integrations/`. Paste the upstream [`guides/prompts/update.md`](https://github.com/verdenef/genOS/blob/main/guides/prompts/update.md) into your AI chat (instead of typing `update`) so the 3.3 file list is used.
+2. **Sidecar installs only — replace `<genos>/.gitignore` by hand.** The updater never touches it (it is shielded), so DEC-014 does not reach you automatically. Copy `templates/sidecar.gitignore` over `genOS/.gitignore` (merge any custom lines you added), then run `git add genOS/` so fresh clones get `AGENTS.md`, `guides/`, `integrations/`, and `profiles/`. Antigravity and Codex users should also add a thin root `AGENTS.md` that points to `genOS/AGENTS.md`.
+3. **Migrate the brain to schema 3.** Run `python <genos>/guides/scripts/doctor.py <genos>/brain` and fix what it reports, then re-run until it prints `OK:`. Typical 3.2 findings:
+   - Missing `active_plan` → add `active_plan: null` below `current_milestone` and set `schema_version: 3`.
+   - `working_on`, `blocked`, or `known_issues` set to `null` → use `[]`.
+   - Bare `[[DEC-XXX]]` links → `[[30_DECISIONS|DEC-XXX]]`.
+   - Active or planned milestones without `- **Completion criteria:**` → add them.
+   - Agents listed in `60_AGENTS.md` but missing on disk → reinstall with `install_agent.py` or remove them from the roster.
+4. **Agency Agents installed before 3.3** have no provenance marker. They stay shielded during updates, but `install_agent.py --force` now refuses to overwrite them; delete the agent's `.agents/skills/<slug>/` and `.cursor/rules/<slug>.mdc` first if you want to reinstall it.
+
 ## 3.2 (2026-11-17)
 - Added Critical Evaluation of Human Proposals (anti-sycophancy rule, DEC-013).
 - Mandated single `(Recommended)` execution command designation and ephemeral scratch isolation (DEC-012).

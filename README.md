@@ -197,6 +197,8 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 ### Upgrading an Existing Project (`v1`, `v2`, or `v3`)
 Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
 
+See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release. **Upgrading from 3.2?** Follow its [Upgrading from 3.2](CHANGELOG.md#upgrading-from-32) steps: the 3.2 updater cannot apply every 3.3 change on its own.
+
 ### Optional: Local Code Topology with Graphify
 If you work on large codebases, install Graphify locally (powered by PyPI [`graphifyy`](https://pypi.org/project/graphifyy/)). Both Day 0 setup (`setup-init.md`) and framework upgrade (`update` / `kickoff tooling`) detect existing coding codebases and offer approval-gated configuration:
 ```bash
