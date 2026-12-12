@@ -44,10 +44,11 @@ Otherwise, before writing any code:
    - **Workforce Gap Check:** Check for domain gaps against the active milestone, `systems_in_scope`, or user intent. If a discipline is uncovered (e.g. security, stats, accessibility), run `python <genos>/guides/scripts/install_agent.py --list <keyword>` and ask human approval before planning.
 3b. **Code Topology Hook (Optional):** If Graphify is available, verify graph freshness and query call chains, callers, and blast radius for in-scope components before proposing task breakdowns (otherwise proceed silently with standard file tools).
 4. **Ponytail Restraint Filter:** Evaluate the Ladder of Restraint (YAGNI, reuse, stdlib, 1-liner) to prune unnecessary code and features, then present a concise, test-driven implementation plan adhering to the cited agent rules.
+4b. **Save the plan:** Save the plan as a Markdown file with `- [ ]` task checkboxes at `docs/plans/YYYY-MM-DD-<milestone-or-goal>.md`, relative to the repository root (in a sidecar install, the project's own `docs/`, never under `genOS/`). The `writing-plans` skill's `docs/superpowers/plans/` location is also fine. Never present the plan only in chat: the execute command and `active_plan` must name this file. Saving it is not modifying the implementation.
 5. Identify any architectural risks or dependencies.
 6. State your **Model & Session recommendation** per Model & Session Guidance below (`"💡 Recommended Model & Session: [Platform Model] (Thinking/Effort: [Level]) in a [new/continued] session."`).
-7. **Designate and output the Recommended Execution Command:** Evaluate task independence and codebase constraints, explicitly designate **exactly ONE** command as **`💡 Recommended Execution Command`** with a 1-sentence rationale, present that copy-pasteable block first and prominent, and list the alternatives under `Alternative execution options:` (command blocks and tier routing in Model & Session Guidance → Rules below).
-8. Wait for human approval before modifying the implementation.
+7. **Designate and output the Recommended Execution Command:** Evaluate task independence and codebase constraints, explicitly designate **exactly ONE** command, naming the saved plan file's real path (never a placeholder), as **`💡 Recommended Execution Command`** with a 1-sentence rationale, present that copy-pasteable block first and prominent, and list the alternatives under `Alternative execution options:` (command blocks and tier routing in Model & Session Guidance → Rules below).
+8. Wait for human approval before modifying the implementation. If the human approves in chat instead of typing the command, proceed as on the Execute route with the saved plan file as `<path>`: set `active_plan` to it and checkpoint `working_on`.
 
 ---
 

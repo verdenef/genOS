@@ -67,6 +67,12 @@ class TestKernelLayout(unittest.TestCase):
                     stale.append(f"{path.relative_to(ROOT).as_posix()}: {match.group(0)}")
         self.assertEqual(stale, [])
 
+    def test_kickoff_saves_the_plan_to_a_file_under_docs(self):
+        # M4.4 smoke: agents presented the plan only in chat, so the execute command and active_plan had no path.
+        text = (ROOT / "guides/prompts/workflow-kickoff.md").read_text(encoding="utf-8")
+        self.assertIn("Save the plan", text)
+        self.assertIn("`docs/plans/YYYY-MM-DD-", text)
+
     def test_commands_section_names_existing_protocol_files(self):
         text = KERNEL.read_text(encoding="utf-8")
         commands = text[text.index("## Commands") : text.index("## BOOT sequence")]
