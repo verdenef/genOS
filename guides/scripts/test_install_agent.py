@@ -79,7 +79,7 @@ class TestInstallAgent(unittest.TestCase):
 
     def test_detect_repo_root_standalone_and_nested(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()  # runner TEMP may be an 8.3 short path
             # Standalone genOS repo at root (even if named genOS, has .git)
             standalone_git_dir = root / "genOS"
             standalone_git_script_dir = standalone_git_dir / "guides" / "scripts"
@@ -89,7 +89,7 @@ class TestInstallAgent(unittest.TestCase):
             self.assertEqual(install_agent.detect_repo_root(standalone_git_script_dir), standalone_git_dir)
 
             # Nested inside <project>/genOS/
-            project = Path(tmp) / "my-game"
+            project = root / "my-game"
             nested_script_dir = project / "genOS" / "guides" / "scripts"
             nested_script_dir.mkdir(parents=True)
             (project / "genOS" / "AGENTS.md").write_text("# kernel", encoding="utf-8")
