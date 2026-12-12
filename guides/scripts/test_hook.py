@@ -1,3 +1,4 @@
+import atexit
 import os
 import shutil
 import subprocess
@@ -12,7 +13,19 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import hook  # noqa: E402
 from test_doctor import make_brain  # noqa: E402
 
-GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+_EMPTY_CONFIG = tempfile.NamedTemporaryFile(prefix="genos-gitconfig-", delete=False)
+_EMPTY_CONFIG.close()
+atexit.register(os.unlink, _EMPTY_CONFIG.name)
+# Isolate from the developer's global/system git config (e.g. a shared core.hooksPath).
+GIT_ENV = {
+    **os.environ,
+    "GIT_CONFIG_GLOBAL": _EMPTY_CONFIG.name,
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_AUTHOR_NAME": "t",
+    "GIT_AUTHOR_EMAIL": "t@t",
+    "GIT_COMMITTER_NAME": "t",
+    "GIT_COMMITTER_EMAIL": "t@t",
+}
 
 
 def git(repo: Path, *args: str) -> subprocess.CompletedProcess:
@@ -37,7 +50,10 @@ class TestHook(unittest.TestCase):
         self._tmp.cleanup()
 
     def install(self) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, "genOS/guides/scripts/hook.py", "install"], cwd=self.repo, capture_output=True, text=True)
+        return self.install_from("genOS/guides/scripts/hook.py")
+
+    def install_from(self, script: str) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, script, "install"], cwd=self.repo, env=GIT_ENV, capture_output=True, text=True)
 
     def commit(self, *paths: str) -> subprocess.CompletedProcess:
         git(self.repo, "add", *paths)
@@ -92,6 +108,50 @@ class TestHook(unittest.TestCase):
         self.assertEqual((first.returncode, second.returncode), (0, 0))
         self.assertIn("already installed", second.stdout)
         self.assertEqual(sorted(p.name for p in self.hooks.glob("pre-commit*") if not p.name.endswith(".sample")), ["pre-commit", hook.CHAINED])
+
+    def test_core_hooks_path_is_refused(self):
+        shared = self.repo / "shared-hooks"
+        shared.mkdir()
+        (shared / "pre-commit").write_bytes(b"#!/bin/sh\nexit 0\n")
+        git(self.repo, "config", "core.hooksPath", "shared-hooks")
+        result = self.install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("core.hooksPath", result.stdout + result.stderr)
+        self.assertEqual(sorted(p.name for p in shared.iterdir()), ["pre-commit"])
+        self.assertEqual((shared / "pre-commit").read_bytes(), b"#!/bin/sh\nexit 0\n")
+
+    def test_genos_outside_repo_fails_without_touching_hooks(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        original = self.hooks / "pre-commit"
+        original.write_bytes(b"#!/bin/sh\nexit 0\n")
+        with tempfile.TemporaryDirectory() as outside:
+            shutil.copy(SCRIPTS_DIR / "hook.py", Path(outside) / "hook.py")
+            result = self.install_from(str(Path(outside) / "hook.py"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FAIL:", result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(original.read_bytes(), b"#!/bin/sh\nexit 0\n")
+        self.assertFalse((self.hooks / hook.CHAINED).exists())
+
+    def test_reinstall_refreshes_stale_shim_and_keeps_chain(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        (self.hooks / "pre-commit").write_bytes(b"#!/bin/sh\nexit 0\n")
+        self.install()
+        shim = self.hooks / "pre-commit"
+        shim.write_text(shim.read_text(encoding="utf-8").replace(Path(sys.executable).as_posix(), "/gone/python"), encoding="utf-8")
+        self.assertEqual(self.install().returncode, 0)
+        self.assertIn(Path(sys.executable).as_posix(), shim.read_text(encoding="utf-8"))
+        self.assertEqual((self.hooks / hook.CHAINED).read_bytes(), b"#!/bin/sh\nexit 0\n")
+        self.assertEqual(self.commit("app.py").returncode, 0)
+
+    @unittest.skipIf(os.name == "nt", "executable bit is POSIX-only")
+    def test_non_executable_chained_hook_is_skipped(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        original = self.hooks / "pre-commit"
+        original.write_bytes(b"#!/bin/sh\nexit 3\n")
+        original.chmod(0o644)
+        self.install()
+        self.assertEqual(self.commit("app.py").returncode, 0)
 
     def test_staged_brain_files_matches_prefix_only(self):
         (self.repo / "brainstorm.md").write_text("x\n", encoding="utf-8")

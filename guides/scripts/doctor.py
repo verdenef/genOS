@@ -51,10 +51,32 @@ class ProgressParseError(ValueError):
     """Raised when 20_PROGRESS.yaml leaves the flat genOS YAML subset."""
 
 
+def _comment_start(text: str) -> int | None:
+    """Index of a YAML comment '#' (at start or after whitespace, outside quotes), else None."""
+    quote = None
+    prev = None  # last non-space character outside quotes
+    for i, ch in enumerate(text):
+        if quote:
+            if ch == quote:
+                quote = None
+                prev = ch
+            continue
+        if ch == "#" and (i == 0 or text[i - 1] in " \t"):
+            return i
+        if ch in "\"'" and prev in (None, "[", ",", ":"):
+            quote = ch
+        elif ch not in " \t":
+            prev = ch
+    return None
+
+
+def _strip_comment(text: str) -> str:
+    index = _comment_start(text)
+    return text if index is None else text[:index].rstrip()
+
+
 def _parse_scalar(raw: str, line_no: int):
-    value = raw.strip()
-    if not value.startswith(("'", '"')):
-        value = value.split(" #", 1)[0].rstrip()  # drop trailing comment
+    value = _strip_comment(raw.strip())
     if value in ("", "null", "~"):
         return None
     if value.startswith('"'):
@@ -100,7 +122,7 @@ def parse_progress(text: str) -> dict:
         key, raw = match.group(1), match.group(2) or ""
         if key in data:
             raise ProgressParseError(f"line {line_no}: duplicate key '{key}'")
-        if raw.strip() == "":
+        if _strip_comment(raw.strip()) == "":
             data[key] = None  # becomes a list if indented '- ' items follow
             current_list_key = key
         else:
@@ -131,7 +153,7 @@ def is_empty_brain(brain: Path) -> bool:
     project = brain / "00_PROJECT.md"
     if project.exists():
         match = VISION_RE.search(project.read_text(encoding="utf-8"))
-        if match and match.group(1).strip() in ("", "_TBD_"):
+        if match and HTML_COMMENT_RE.sub("", match.group(1)).strip() in ("", "_TBD_"):
             return True
     try:
         data = parse_progress((brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
@@ -295,6 +317,11 @@ def detect_repo_root(brain: Path) -> Path:
     return genos_root
 
 
+def has_discovery_dirs(repo_root: Path) -> bool:
+    """False when .agents/ and .cursor/ are absent (e.g. gitignored, so missing in a CI checkout)."""
+    return (repo_root / ".agents").is_dir() or (repo_root / ".cursor").is_dir()
+
+
 def check_roster(text: str, repo_root: Path) -> list[str]:
     issues = []
     for name in roster_names(text):
@@ -333,8 +360,9 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> l
     issues += check_systems(brain, scope)
     issues += check_links(brain)
     agents = brain / "60_AGENTS.md"
-    if agents.exists() and not template:
-        issues += check_roster(agents.read_text(encoding="utf-8"), repo_root or detect_repo_root(brain))
+    root = repo_root or detect_repo_root(brain)
+    if agents.exists() and not template and has_discovery_dirs(root):
+        issues += check_roster(agents.read_text(encoding="utf-8"), root)
     return issues
 
 
@@ -354,9 +382,12 @@ def _fix_progress(path: Path) -> list[str]:
         body = line.rstrip("\r\n")
         match = KEY_RE.match(body)
         if match and match.group(1) in LIST_KEYS and data.get(match.group(1)) is None:
-            value, sep, comment = body.partition(" #")
-            spacing = value[len(value.rstrip()):]
-            lines[i] = f"{match.group(1)}: []" + (f"{spacing} #{comment}" if sep else "") + line[len(body):]
+            index = _comment_start(body)
+            comment = ""
+            if index is not None:
+                spacing = body[:index][len(body[:index].rstrip()):] or " "
+                comment = spacing + body[index:]
+            lines[i] = f"{match.group(1)}: []" + comment + line[len(body):]
             changes.append(f"20_PROGRESS.yaml: set '{match.group(1)}' to []")
     newline = "\r\n" if "\r\n" in text else "\n"
     if lines and not lines[-1].endswith(("\n", "\r")):
@@ -404,6 +435,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {issue}")
     if not args.template and is_empty_brain(args.brain):
         print("NOTICE: Empty Brain (Vision is _TBD_ or no milestone/summary). Ask the human for project intent; see AGENTS.md Empty Brain Protocol.")
+    root = args.repo_root or detect_repo_root(args.brain)
+    if not args.template and (args.brain / "60_AGENTS.md").exists() and not has_discovery_dirs(root):
+        print(f"NOTICE: roster check skipped: no .agents/ or .cursor/ under {root} (gitignored or not installed).")
     if issues:
         print(f"{len(issues)} issue(s) found.")
         return 1

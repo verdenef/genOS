@@ -301,9 +301,9 @@ If PROJECT intent must change, ask the human first. If a new **program-level** r
 
 ## Doctor Protocol
 
-Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain` (use `--template` when checking `templates/brain`).
+Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain --fix` (use `--template` without `--fix` when checking `templates/brain`).
 
-`--fix` applies only mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). Milestone pointer, Index desync, and roster issues stay agent/human repairs. A `NOTICE: Empty Brain` line is not a failure; follow the Empty Brain Protocol.
+`--fix` applies only mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). Milestone pointer, Index desync, and roster issues stay agent/human repairs. A `NOTICE: Empty Brain` line is not a failure; follow the Empty Brain Protocol. A `NOTICE: roster check skipped` line means `.agents/` and `.cursor/` are absent at the repository root (e.g. gitignored, as in a CI checkout).
 
 ### Diagnostic Checklist
 
@@ -328,6 +328,7 @@ Run when the user issues the `doctor` command. First execute `python <genos>/gui
 | Standard markdown links or bare `[[DEC-XXX]]` | Convert to `[[wikilink]]` / `[[30_DECISIONS|DEC-XXX]]` |
 | Missing agent definition on disk | Ask human to install (`install_agent.py`) or remove from `60_AGENTS.md` |
 | Stale `working_on` / `active_plan` from completed milestone | Clear to `[]` / `null` |
+| `schema_version` mismatch | After the other schema repairs, set `schema_version` to the value doctor expects (not auto-fixed) |
 
 ### Output
 
@@ -398,7 +399,7 @@ Run when the user issues the `update` command, pastes `guides/prompts/update.md`
    - **NEVER** delete `sidecar .gitignore` (`genOS/.gitignore`), `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identifiable by `<!-- genos:agency-agent` provenance), or user source code.
    - Apply core updates via path-scoped `git checkout <remote>/main -- <core paths>` (if tracking git) or selective copy from `_genOS_Update/`: update `AGENTS.md`, `CHANGELOG.md`, `guides/`, `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and ONLY core genOS skills/rules (`genos*`, `ponytail`, `graphify`, Superpowers). Remove approved obsolete v1/v2 prompts and delete `_genOS_Update/`. If the human explicitly approved the recommended Graphify setup, run it alongside core updates (preserving local `--code-only` constraints and never writing graph artifacts to `brain/`).
 5. **Post-Upgrade Doctor & Proof:**
-   - Read the **newly updated `AGENTS.md`**, run `python <genos>/guides/scripts/doctor.py <genos>/brain`, apply non-destructive Doctor repairs for any legacy v1/v2 `brain/` schema gaps (including copying `templates/brain/60_AGENTS.md` if missing), confirm project-installed Agency Agents and Brain history are intact, and output the Upgrade Summary table (including Graphify readiness status: `Configured`, `Skipped`, or `Tip`). If the genOS pre-commit hook is not installed (no `# genos-pre-commit` in the repository's pre-commit hook), offer — approval-gated — `python <genos>/guides/scripts/hook.py install` and copying `templates/ci/genos-brain.yml` to `.github/workflows/`.
+   - Read the **newly updated `AGENTS.md`**, run `python <genos>/guides/scripts/doctor.py <genos>/brain --fix`, apply non-destructive Doctor repairs for any legacy v1/v2 `brain/` schema gaps (including copying `templates/brain/60_AGENTS.md` if missing), confirm project-installed Agency Agents and Brain history are intact, and output the Upgrade Summary table (including Graphify readiness status: `Configured`, `Skipped`, or `Tip`). If the genOS pre-commit hook is not installed (no `# genos-pre-commit` in the repository's pre-commit hook), offer — approval-gated — `python <genos>/guides/scripts/hook.py install` and copying `templates/ci/genos-brain.yml` to `.github/workflows/`.
 
 ---
 

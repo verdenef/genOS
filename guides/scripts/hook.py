@@ -23,7 +23,7 @@ SHIM = """#!/bin/sh
 {marker}
 # Installed by genOS hook.py. Runs the chained original hook first, then validates staged brain files.
 hook_dir=$(dirname "$0")
-if [ -f "$hook_dir/{chained}" ]; then
+if [ -x "$hook_dir/{chained}" ]; then
   "$hook_dir/{chained}" "$@" || exit $?
 fi
 exec "{python}" "{script}" run
@@ -59,12 +59,26 @@ def run_hook(repo: Path, brain: Path = BRAIN) -> int:
 
 
 def install(repo: Path) -> str:
+    # Validate everything before touching any hook file.
+    try:
+        script = Path(__file__).resolve().relative_to(repo.resolve()).as_posix()
+    except ValueError:
+        raise SystemExit(f"FAIL: genOS ({SCRIPTS_DIR.parents[1]}) must live inside this repository ({repo}).")
+    hooks_path = subprocess.run(["git", "config", "--get", "core.hooksPath"], cwd=repo, capture_output=True, text=True).stdout.strip()
+    if hooks_path:
+        raise SystemExit(
+            f"FAIL: core.hooksPath is set ({hooks_path}); another tool or a shared directory owns the hooks. "
+            f"Add `python {script} run` to that hook manager's pre-commit step instead."
+        )
     hooks = (repo / _git(repo, "rev-parse", "--git-path", "hooks").strip()).resolve()
     hooks.mkdir(parents=True, exist_ok=True)
     hook = hooks / "pre-commit"
+    shim = SHIM.format(marker=MARKER, chained=CHAINED, python=Path(sys.executable).as_posix(), script=script)
     if hook.exists():
         if MARKER in hook.read_text(encoding="utf-8", errors="replace"):
-            return f"already installed: {hook}"
+            hook.write_bytes(shim.encode("utf-8"))  # refresh the recorded Python path
+            hook.chmod(0o755)
+            return f"already installed (shim refreshed): {hook}"
         chained = hooks / CHAINED
         if chained.exists():
             raise SystemExit(f"FAIL: {chained} already exists; merge it by hand, then re-run install.")
@@ -72,8 +86,6 @@ def install(repo: Path) -> str:
         message = f"installed {hook} (existing hook chained as {CHAINED})"
     else:
         message = f"installed {hook}"
-    script = Path(__file__).resolve().relative_to(repo.resolve()).as_posix()
-    shim = SHIM.format(marker=MARKER, chained=CHAINED, python=Path(sys.executable).as_posix(), script=script)
     hook.write_bytes(shim.encode("utf-8"))
     hook.chmod(0o755)
     return message

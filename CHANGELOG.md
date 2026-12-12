@@ -1,8 +1,8 @@
 # genOS Changelog
 
 ## Unreleased
-- **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure.
-- **Pre-commit hook:** `guides/scripts/hook.py install` adds a hook that validates the brain only when brain files are staged, chaining any existing pre-commit hook. Bypass once with `git commit --no-verify`.
+- **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure. The roster check is skipped with a `NOTICE` when `.agents/` and `.cursor/` are absent (e.g. gitignored in CI). Trailing YAML comments in `20_PROGRESS.yaml` are now quote-aware (`["Bug #12"]` stays one item).
+- **Pre-commit hook:** `guides/scripts/hook.py install` adds a hook that validates the brain only when brain files are staged, chaining any existing pre-commit hook. Re-running `install` refreshes the recorded Python path; it refuses when `core.hooksPath` is set. Bypass once with `git commit --no-verify`.
 - **CI:** `.github/workflows/genos-ci.yml` for this repository and a copyable downstream workflow at `templates/ci/genos-brain.yml`.
 - **Upgrading:** after `update`, run `python <genos>/guides/scripts/hook.py install` from your repository root (optional) and copy the CI template if you use GitHub.
 

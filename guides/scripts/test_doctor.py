@@ -152,6 +152,15 @@ class TestParseProgress(unittest.TestCase):
         self.assertIsNone(doctor.parse_progress("blocked: null  # keep me\n")["blocked"])
         self.assertEqual(doctor.parse_progress("blocked: []  # keep me\n")["blocked"], [])
 
+    def test_comments_respect_quotes_and_tabs(self):
+        parse = doctor.parse_progress
+        self.assertEqual(parse('known_issues: ["Bug #12 crash"]\n')["known_issues"], ["Bug #12 crash"])
+        self.assertEqual(parse('known_issues: [a, "b # c"]  # note\n')["known_issues"], ["a", "b # c"])
+        self.assertIsNone(parse("blocked:  # todo\n")["blocked"])
+        self.assertIsNone(parse("blocked: null\t# x\n")["blocked"])
+        self.assertEqual(parse("session_summary: Fixed Bob's bug # note\n")["session_summary"], "Fixed Bob's bug")
+        self.assertEqual(parse("working_on:\n  - \"Task #3 (owner: a@b)\"  # c\n")["working_on"], ["Task #3 (owner: a@b)"])
+
     def test_rejects_unquoted_colon_value(self):
         with self.assertRaises(doctor.ProgressParseError):
             doctor.parse_progress("session_summary: Did things: all of them\n")
@@ -256,6 +265,19 @@ class TestRun(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("NOTICE: Empty Brain", out.getvalue())
 
+    def test_template_vision_with_html_comment_is_empty(self):
+        self.edit("00_PROJECT.md", "A thing.", "_TBD_\n\n<!-- What the project is trying to achieve. -->")
+        self.assertTrue(doctor.is_empty_brain(self.brain))
+
+    def test_roster_skipped_with_notice_when_no_discovery_dirs(self):
+        import shutil
+        shutil.rmtree(self.root / ".agents")
+        self.assertEqual(doctor.run(self.brain), [])
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(doctor.main([str(self.brain)]), 0)
+        self.assertIn("NOTICE: roster check skipped", out.getvalue())
+
     def test_null_milestone_still_fails_when_brain_is_initialized(self):
         self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
         self.assertFalse(doctor.is_empty_brain(self.brain))
@@ -287,6 +309,11 @@ class TestFix(unittest.TestCase):
         self.assertIn("\nactive_plan: null\n", text)
         self.assertIn("\nknown_issues: []\n", text)
         self.assertEqual(doctor.run(self.brain), [])
+
+    def test_null_list_keeps_tab_comment(self):
+        self.edit("20_PROGRESS.yaml", "blocked: []", "blocked: null\t# keep me")
+        self.assertEqual(doctor.fix(self.brain), ["20_PROGRESS.yaml: set 'blocked' to []"])
+        self.assertIn("blocked: []\t# keep me", (self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
 
     def test_bare_key_without_items_becomes_empty_list(self):
         self.edit("20_PROGRESS.yaml", "working_on: []", "working_on:")
