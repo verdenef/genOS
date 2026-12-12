@@ -14,8 +14,10 @@ shutdown: SHUTDOWN must have rewritten the handoff (AGENTS.md SHUTDOWN steps 7-8
           characters and differs from Day 0's; last_agent is set, differs from Day 0's, and is not the
           fixture's "day0-fixture" (the fallback when the root commit is unreadable); last_ide and
           last_updated are set. last_updated may equal Day 0's (same-day sessions), so it is not compared.
-legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, the Vision survived, and the
-          kernel is tracked by git so fresh clones get it.
+legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, the Vision survived, M1 is still
+          active and its completion criteria carry the 3.2 success criterion over (non-empty, not _TBD_,
+          mentions hello.py), a sidecar has a root AGENTS.md naming genOS/AGENTS.md (CLAUDE.md does not count:
+          3.2 already had one), and the kernel is tracked by git so fresh clones get it.
 """
 
 from __future__ import annotations
@@ -124,6 +126,18 @@ def _legacy(repo: Path, genos: Path) -> list[tuple[bool, str]]:
     project = brain / "00_PROJECT.md"
     vision = project.is_file() and fx.VISION in project.read_bytes().decode("utf-8", errors="replace")
     results.append((vision, "brain history (Vision) preserved"))
+    try:
+        body = fx.roadmap_sections(brain).get("M1")
+    except OSError:
+        body = None
+    criteria = fx.completion_criteria(body) if body is not None else None
+    carried = body is not None and fx.section_status(body) == "active" and criteria is not None and "hello.py" in criteria
+    results.append((carried, f"M1 still active with the carried-over completion criteria (mentions hello.py): {criteria!r}"))
+    if genos != repo:  # update.md: refresh repo-root CLAUDE.md (+ root AGENTS.md pointer if nested); genos init --sidecar writes one
+        pointer = repo / "AGENTS.md"
+        target = f"{genos.name}/AGENTS.md"
+        named = pointer.is_file() and target in pointer.read_bytes().decode("utf-8", errors="replace")
+        results.append((named, f"root AGENTS.md pointer names {target}"))
     rel = genos.relative_to(repo).as_posix()
     paths = [f"{rel}/AGENTS.md", f"{rel}/guides/scripts/doctor.py"] if rel != "." else ["AGENTS.md", "guides/scripts/doctor.py"]
     tracked = (_git(repo, "ls-files", "--", *paths) or "").split()

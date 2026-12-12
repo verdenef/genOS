@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 import genos_fixtures as fx
-from genos_cli import update
+from genos_cli import scaffold, update
 from genos_cli.kernel import load_script
 
 HERE = Path(__file__).resolve().parent
@@ -292,7 +292,8 @@ class TestLegacy(SmokeCase):
     def test_legacy_stage_fails_on_3_2_and_passes_once_finished(self):
         genos = setup_repo.build(self.repo, "legacy-3.2")
         brain = genos / "brain"
-        self.assertOnlyFails("legacy", "doctor.py brain is healthy", "kernel upgraded", "upgrade notices", "tracked by git")
+        self.assertIn("hello.py", fx.completion_criteria(setup_repo.LEGACY_M1_SECTION.replace("Success criteria", "Completion criteria")))
+        self.assertOnlyFails("legacy", "doctor.py brain is healthy", "kernel upgraded", "upgrade notices", "carried-over", "root AGENTS.md pointer", "tracked by git")
         # The agent's migration, per guides/prompts/update.md Phase 4-5 and guides/prompts/doctor.md:
         # 1. sync the kernel (CLI equivalent of the approved file sync).
         update.apply_update(update.plan_update(self.repo))
@@ -311,9 +312,25 @@ class TestLegacy(SmokeCase):
         fx.edit(brain / "50_ROADMAP.md", setup_repo.LEGACY_M1_SECTION, fx.M1_SECTION)  # 3.2 fields -> 4.x fields
         fx.set_key(brain / "20_PROGRESS.yaml", "schema_version", str(DOCTOR.SCHEMA_VERSION))  # last, per doctor.md
         self.assertEqual(DOCTOR.run(brain), [])
-        self.assertOnlyFails("legacy", "tracked by git")
-        # 4. git add genOS/ (doctor --fix's hint) so fresh clones get the kernel.
+        self.assertOnlyFails("legacy", "root AGENTS.md pointer", "tracked by git")
+        # 4. repo-root discovery (update.md: root CLAUDE.md "+ root AGENTS.md pointer if nested"), as genos init --sidecar writes it.
+        (self.repo / "AGENTS.md").write_bytes(scaffold.SIDECAR_POINTER.encode("utf-8"))
+        # 5. git add genOS/ (doctor --fix's hint) so fresh clones get the kernel.
         subprocess.run(["git", "add", "genOS/"], cwd=self.repo, check=True, capture_output=True)
         self.assertTrue(self.passed("legacy"), check.checks(self.repo, "legacy"))
-        fx.edit(brain / "00_PROJECT.md", fx.VISION, "A different project.")
-        self.assertOnlyFails("legacy", "Vision")
+
+        roadmap, pointer = brain / "50_ROADMAP.md", self.repo / "AGENTS.md"
+        criterion = "  - `python hello.py` prints `Hello, genOS`."
+        mutations = [
+            ("_TBD_ criteria", lambda: fx.edit(roadmap, criterion, "  - _TBD_"), lambda: fx.edit(roadmap, "  - _TBD_", criterion), ("carried-over",)),
+            ("criteria lost hello.py", lambda: fx.edit(roadmap, criterion, "  - The greeter works."), lambda: fx.edit(roadmap, "  - The greeter works.", criterion), ("carried-over",)),
+            ("no root pointer", pointer.unlink, lambda: pointer.write_bytes(scaffold.SIDECAR_POINTER.encode("utf-8")), ("root AGENTS.md pointer",)),
+            ("pointer names no kernel", lambda: pointer.write_bytes(b"# Project\n"), lambda: pointer.write_bytes(scaffold.SIDECAR_POINTER.encode("utf-8")), ("root AGENTS.md pointer",)),
+            ("Vision lost", lambda: fx.edit(brain / "00_PROJECT.md", fx.VISION, "A different project."), lambda: fx.edit(brain / "00_PROJECT.md", "A different project.", fx.VISION), ("Vision",)),
+        ]
+        for name, break_it, restore, needles in mutations:
+            with self.subTest(name):
+                break_it()
+                self.assertOnlyFails("legacy", *needles)
+                restore()
+                self.assertTrue(self.passed("legacy"), check.checks(self.repo, "legacy"))
