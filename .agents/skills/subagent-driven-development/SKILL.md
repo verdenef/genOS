@@ -137,7 +137,7 @@ When a codebase has **invisible rules** — constraints that aren't visible in t
 kickoff execute the approved plan: <path> using subagent-driven-development; Flagship for design tasks and all reviewers, Balanced for known-cause fixes, Fast only for file copies and record updates
 ```
 
-The executing session maps these tiers to its platform models at dispatch time via the Platform Mapping table in `AGENTS.md`.
+The executing session maps these tiers to its platform models at dispatch time via the Platform Mapping table in `guides/prompts/workflow-kickoff.md` (Model & Session Guidance).
 
 **When to downgrade to Fast for an implementer:** only when the plan contains the complete code to write (transcription + test), the task touches one file, and that file has no invisible codebase rules. The moment a task can silently violate a constraint the model cannot see, use Balanced minimum.
 

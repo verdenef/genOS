@@ -31,6 +31,14 @@ COMMAND_FILES = {
 }
 
 
+MOVED_NAMES = r"(?:Doctor Protocol|Framework Update Protocol|Autonomous Batch Protocol|Model & Session Guidance|Platform Mapping|Bootstrapping|Kickoff Smart Routing)"
+# "AGENTS.md -> <moved section>" or "<moved section> ... in AGENTS.md" pointers.
+STALE_RE = re.compile(
+    rf"AGENTS\.md`?\s*(?:→|->)\s*{MOVED_NAMES}|{MOVED_NAMES}[^|\n]{{0,40}}\bin `?AGENTS\.md"
+)
+POINTER_DIRS = (".agents", ".cursor", "integrations", "profiles", "templates", "guides")
+
+
 def corpus() -> dict[str, str]:
     files = [KERNEL, ROOT / "README.md", *sorted((ROOT / "guides").rglob("*.md"))]
     return {p.relative_to(ROOT).as_posix(): p.read_text(encoding="utf-8") for p in files if p.exists()}
@@ -47,6 +55,17 @@ class TestKernelLayout(unittest.TestCase):
         for marker, home in HOMES.items():
             found = sorted(name for name, text in texts.items() if marker in text)
             self.assertEqual(found, [home], marker)
+
+    def test_no_stale_pointers_to_moved_sections(self):
+        files = [KERNEL, ROOT / "README.md", ROOT / "CLAUDE.md"]
+        for folder in POINTER_DIRS:
+            files += [p for p in (ROOT / folder).rglob("*") if p.suffix in (".md", ".mdc")]
+        stale = []
+        for path in files:
+            if path.is_file():
+                for match in STALE_RE.finditer(path.read_text(encoding="utf-8")):
+                    stale.append(f"{path.relative_to(ROOT).as_posix()}: {match.group(0)}")
+        self.assertEqual(stale, [])
 
     def test_commands_section_names_existing_protocol_files(self):
         text = KERNEL.read_text(encoding="utf-8")

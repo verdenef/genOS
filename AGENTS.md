@@ -277,7 +277,7 @@ If ANY check fails, repair it before completing SHUTDOWN and re-run `doctor.py`.
    - If pausing mid-milestone: retain `active_plan` and only open, in-flight tasks in `working_on` so the next session can resume.
 7. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, `claude-code`, `claude-desktop`, or other host name as appropriate).
 8. Write self-contained `session_summary`.
-9. Brief human summary in chat; durable record is ROADMAP + PROGRESS + Backlog + Decisions.
+9. Brief human summary in chat; durable record is ROADMAP + PROGRESS + Backlog + Decisions. Recommend a new session for the next milestone; never compact as a substitute for SHUTDOWN.
 
 When advancing milestones: set the finished milestone to `done` in ROADMAP, set the next to `active`, and point `PROGRESS.current_milestone` at the new ID.
 

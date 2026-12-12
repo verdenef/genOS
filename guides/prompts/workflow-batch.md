@@ -38,7 +38,7 @@ Before modifying any project files, you must audit the active AI workforce:
    - Inspect the active profile in `profiles/` (or query `python <genos>/guides/scripts/install_agent.py --list <keyword>`, e.g. `testing`).
    - Output the missing role and the exact install command for human approval, e.g.:
      ```markdown
-     ⚠️ Pre-flight Safety Gate Triggered: Missing QA Auditor
+     ⚠️ Pre-flight Safety Gate Triggered: Missing <Builder | QA Auditor>
      Autonomous batch execution requires both a Builder and a dedicated QA/Auditor specialist to ensure code quality and prevent unreviewed regressions.
 
      Recommended Agent: <category>/<agent>.md (e.g. testing/testing-reality-checker.md)
