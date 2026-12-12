@@ -77,10 +77,11 @@ Immediately after tooling is ready:
 
 1. Run the **Brain Doctor self-check**:
    - Execute `python <genos>/guides/scripts/doctor.py <genos>/brain` and confirm exit code `0` (`OK:`).
-2. **Workspace Hygiene (Prune Unused Profiles):**
+2. **Brain Enforcement (Approval-Gated):** Offer to install the genOS pre-commit hook, which blocks commits that stage an invalid brain and never blocks code-only commits: `python <genos>/guides/scripts/hook.py install` (run from the repository root; it chains any existing pre-commit hook). For GitHub repositories, also offer to copy `<genos>/templates/ci/genos-brain.yml` to `.github/workflows/genos-brain.yml` (set `GENOS_DIR` to `.` for root installs). If the hooks directory is managed by another tool (husky, `core.hooksPath`), say that tool may regenerate it and suggest adding `python <genos>/guides/scripts/hook.py run` to that tool's pre-commit config instead.
+3. **Workspace Hygiene (Prune Unused Profiles):**
    - Delete the unused profile folders in `profiles/`, keeping only `profiles/README.md`, `profiles/templates/` (if Graphify is used), and our active profile (e.g., `profiles/<selected-profile>/`), so the project repository stays clean and unbloated.
-3. **CRITICAL GUARDRAIL:** HALT immediately. Do NOT begin writing implementation code, scaffolding mock files, or executing milestones in this chat session.
-4. Print the Day 0 Completion Banner:
+4. **CRITICAL GUARDRAIL:** HALT immediately. Do NOT begin writing implementation code, scaffolding mock files, or executing milestones in this chat session.
+5. Print the Day 0 Completion Banner:
 
 ```markdown
 🎉 Day 0 Setup Complete!

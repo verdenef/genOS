@@ -1,5 +1,11 @@
 # genOS Changelog
 
+## Unreleased
+- **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure.
+- **Pre-commit hook:** `guides/scripts/hook.py install` adds a hook that validates the brain only when brain files are staged, chaining any existing pre-commit hook. Bypass once with `git commit --no-verify`.
+- **CI:** `.github/workflows/genos-ci.yml` for this repository and a copyable downstream workflow at `templates/ci/genos-brain.yml`.
+- **Upgrading:** after `update`, run `python <genos>/guides/scripts/hook.py install` from your repository root (optional) and copy the CI template if you use GitHub.
+
 ## 3.3 (2026-12-12)
 - **Execution Checkpointing & Git Reality Check:** Added `active_plan` (`schema_version: 3`) and owned `working_on` checkpointing on execution start; BOOT now runs `git status --short` and `git log -n 5 --oneline` to catch work done outside SHUTDOWN.
 - **Kickoff Execute Route & Scoped Persona Gate:** Added explicit `Execute` routing in `AGENTS.md` so `kickoff execute the approved plan: <path>` starts execution directly without re-planning; scoped Hard Persona Gate reads to relevant milestone agents.

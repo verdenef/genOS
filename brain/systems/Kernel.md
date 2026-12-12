@@ -27,7 +27,9 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `guides/prompts/workflow-kickoff.md`: Session kickoff protocol and prompt specification.
 - `guides/prompts/workflow-shutdown.md`: Session shutdown protocol and Sanity Gate checklist.
 - `guides/prompts/workflow-batch.md`: Autonomous batch loop runner specification.
-- `guides/scripts/doctor.py`: Deterministic Project Brain validator backing Doctor and SHUTDOWN Sanity Gate.
+- `guides/scripts/doctor.py`: Deterministic Project Brain validator backing Doctor and SHUTDOWN Sanity Gate (`--fix` for mechanical repairs).
+- `guides/scripts/hook.py`: Pre-commit enforcement; validates the brain only when brain files are staged and chains any existing hook.
+- `.github/workflows/genos-ci.yml` / `templates/ci/genos-brain.yml`: CI for this repository and the copyable downstream brain workflow.
 - `CHANGELOG.md`: Framework version release history.
 
 ## Invariants
@@ -44,4 +46,4 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Supports both Tier 1 auto-load IDEs (Antigravity, Cursor, Claude Code, Codex) and Tier 2/3 environments through plain-text commands.
 
 ## Future Changes
-- M4: CLI distribution package (`npx genos` / pip installer) for automated bootstrapping.
+- M4.2 Token Efficiency (kernel split, index-first decisions); M4.3 CLI Distribution (PyPI).

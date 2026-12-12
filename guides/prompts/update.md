@@ -57,8 +57,9 @@ Once approved:
 4. Remove approved obsolete `v1`/`v2` prompt files and delete `_genOS_Update/`.
 
 ### 5. Post-Upgrade Doctor & Proof
-1. Read the **newly updated `AGENTS.md`** (`Doctor Protocol`), run `python <genos>/guides/scripts/doctor.py <genos>/brain`, and verify/auto-repair any legacy `v1`/`v2` `brain/` schema gaps (`20_PROGRESS.yaml` keys including `active_plan`, missing `60_AGENTS.md`, `[[wikilink]]` syntax, `[[30_DECISIONS|DEC-XXX]]`, `brain/systems/README.md` Status column removal, Index sync) **without** erasing project history. Re-run `doctor.py` until exit `0`.
-2. Confirm `brain/` history and project-installed Agency Agents remain preserved, then print the Upgrade Health Report:
+1. Read the **newly updated `AGENTS.md`** (`Doctor Protocol`), run `python <genos>/guides/scripts/doctor.py <genos>/brain --fix` as the first repair pass (missing keys, `null` lists, bare decision links), and verify/auto-repair any legacy `v1`/`v2` `brain/` schema gaps (`20_PROGRESS.yaml` keys including `active_plan`, missing `60_AGENTS.md`, `[[wikilink]]` syntax, `[[30_DECISIONS|DEC-XXX]]`, `brain/systems/README.md` Status column removal, Index sync) **without** erasing project history. Re-run `doctor.py` until exit `0`.
+2. Offer (approval-gated) the pre-commit hook and CI template exactly as in `setup-init.md` Phase 4 "Brain Enforcement" if the hook is not installed (no `# genos-pre-commit` in the repository's pre-commit hook).
+3. Confirm `brain/` history and project-installed Agency Agents remain preserved, then print the Upgrade Health Report:
 
 ```markdown
 🎉 genOS Upgraded Successfully!
