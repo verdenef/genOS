@@ -148,6 +148,10 @@ class TestParseProgress(unittest.TestCase):
         self.assertEqual(data["working_on"], ["Task 1 (owner: a@b, since: 2026-12-12)", "Task 2"])
         self.assertIsNone(data["blocked"])
 
+    def test_null_with_trailing_comment_is_null(self):
+        self.assertIsNone(doctor.parse_progress("blocked: null  # keep me\n")["blocked"])
+        self.assertEqual(doctor.parse_progress("blocked: []  # keep me\n")["blocked"], [])
+
     def test_rejects_unquoted_colon_value(self):
         with self.assertRaises(doctor.ProgressParseError):
             doctor.parse_progress("session_summary: Did things: all of them\n")
@@ -256,6 +260,76 @@ class TestRun(unittest.TestCase):
         self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
         self.assertFalse(doctor.is_empty_brain(self.brain))
         self.assertIn("20_PROGRESS.yaml: current_milestone is null outside template mode", doctor.run(self.brain))
+
+
+class TestFix(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.brain = make_brain(Path(self._tmp.name))
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def edit(self, name: str, old: str, new: str):
+        path = self.brain / name
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new), encoding="utf-8")
+
+    def test_adds_missing_keys_and_nulls_lists(self):
+        self.edit("20_PROGRESS.yaml", "active_plan: null\n", "")
+        self.edit("20_PROGRESS.yaml", "blocked: []", "blocked: null  # keep me")
+        self.edit("20_PROGRESS.yaml", "known_issues: []\n", "")
+        changes = doctor.fix(self.brain)
+        self.assertEqual(len(changes), 3)
+        text = (self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8")
+        self.assertIn("blocked: []  # keep me", text)
+        self.assertIn("\nactive_plan: null\n", text)
+        self.assertIn("\nknown_issues: []\n", text)
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_bare_key_without_items_becomes_empty_list(self):
+        self.edit("20_PROGRESS.yaml", "working_on: []", "working_on:")
+        doctor.fix(self.brain)
+        self.assertIn("working_on: []", (self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
+
+    def test_converts_bare_decision_links_only(self):
+        core = self.brain / "systems" / "Core.md"
+        core.write_text("See [[DEC-001]] and [[DEC-001|alias]].\n", encoding="utf-8")
+        changes = doctor.fix(self.brain)
+        self.assertEqual(changes, ["systems/Core.md: converted 1 bare decision link(s)"])
+        self.assertEqual(core.read_text(encoding="utf-8"), "See [[30_DECISIONS|DEC-001]] and [[DEC-001|alias]].\n")
+
+    def test_never_touches_non_mechanical_issues(self):
+        self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: M9")
+        self.edit("50_ROADMAP.md", "| M1 | — | active |", "| M1 | — | done |")
+        before = {p: p.read_bytes() for p in self.brain.rglob("*") if p.is_file()}
+        self.assertEqual(doctor.fix(self.brain), [])
+        self.assertEqual(before, {p: p.read_bytes() for p in self.brain.rglob("*") if p.is_file()})
+        self.assertTrue(doctor.run(self.brain))
+
+    def test_unparseable_progress_is_left_alone(self):
+        path = self.brain / "20_PROGRESS.yaml"
+        path.write_text("session_summary: Did things: all of them\n", encoding="utf-8")
+        self.assertEqual(doctor.fix(self.brain), [])
+        self.assertEqual(path.read_text(encoding="utf-8"), "session_summary: Did things: all of them\n")
+
+    def test_idempotent_and_preserves_crlf(self):
+        path = self.brain / "20_PROGRESS.yaml"
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n").replace(b"active_plan: null\r\n", b""))
+        self.assertEqual(len(doctor.fix(self.brain)), 1)
+        self.assertEqual(doctor.fix(self.brain), [])
+        raw = path.read_bytes()
+        self.assertIn(b"active_plan: null\r\n", raw)
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+
+    def test_cli_fix_flag(self):
+        self.edit("20_PROGRESS.yaml", "active_plan: null\n", "")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--fix"])
+        self.assertEqual(code, 0)
+        self.assertIn("FIXED: 20_PROGRESS.yaml: added missing key 'active_plan'", out.getvalue())
 
 
 class TestSchemaVersionMatchesTemplate(unittest.TestCase):

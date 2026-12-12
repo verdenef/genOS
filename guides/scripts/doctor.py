@@ -1,7 +1,7 @@
 """Deterministic genOS Project Brain validator (Python 3 stdlib only).
 
 Usage:
-    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--repo-root PATH]
+    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH]
 
 Exit code 0 = healthy, 1 = issues found (each printed as "FAIL: ...").
 Checks mirror the SHUTDOWN Sanity Gate and Doctor Checklist in AGENTS.md.
@@ -43,6 +43,7 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\((?!https?://|mailto:|#)([^)\s]+\.md)(?:#[^
 FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+BARE_DEC_RE = re.compile(r"\[\[(DEC-\d+)\]\]")
 VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 
@@ -52,6 +53,8 @@ class ProgressParseError(ValueError):
 
 def _parse_scalar(raw: str, line_no: int):
     value = raw.strip()
+    if not value.startswith(("'", '"')):
+        value = value.split(" #", 1)[0].rstrip()  # drop trailing comment
     if value in ("", "null", "~"):
         return None
     if value.startswith('"'):
@@ -69,7 +72,6 @@ def _parse_scalar(raw: str, line_no: int):
         if not inner:
             return []
         return [_parse_scalar(part, line_no) for part in inner.split(",")]
-    value = value.split(" #", 1)[0].rstrip()
     if value.startswith(UNQUOTED_FORBIDDEN_START):
         raise ProgressParseError(f"line {line_no}: unquoted value starts with a YAML special character")
     if ": " in value:
@@ -336,16 +338,67 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> l
     return issues
 
 
+def _read_raw(path: Path) -> str:
+    return path.read_bytes().decode("utf-8")  # keeps \r\n intact
+
+
+def _fix_progress(path: Path) -> list[str]:
+    text = _read_raw(path)
+    try:
+        data = parse_progress(text)
+    except ProgressParseError:
+        return []  # malformed YAML is a human decision
+    changes = []
+    lines = text.splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        body = line.rstrip("\r\n")
+        match = KEY_RE.match(body)
+        if match and match.group(1) in LIST_KEYS and data.get(match.group(1)) is None:
+            value, sep, comment = body.partition(" #")
+            spacing = value[len(value.rstrip()):]
+            lines[i] = f"{match.group(1)}: []" + (f"{spacing} #{comment}" if sep else "") + line[len(body):]
+            changes.append(f"20_PROGRESS.yaml: set '{match.group(1)}' to []")
+    newline = "\r\n" if "\r\n" in text else "\n"
+    if lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += newline
+    for key in REQUIRED_KEYS:
+        if key not in data:
+            lines.append(f"{key}: {'[]' if key in LIST_KEYS else 'null'}{newline}")
+            changes.append(f"20_PROGRESS.yaml: added missing key '{key}'")
+    if changes:
+        path.write_bytes("".join(lines).encode("utf-8"))
+    return changes
+
+
+def fix(brain: Path) -> list[str]:
+    """Apply only mechanical, lossless repairs. Returns one line per change."""
+    changes = []
+    progress = brain / "20_PROGRESS.yaml"
+    if progress.exists():
+        changes += _fix_progress(progress)
+    for path in sorted(brain.rglob("*.md")):
+        text = _read_raw(path)
+        new, count = BARE_DEC_RE.subn(r"[[30_DECISIONS|\1]]", text)
+        if count:
+            path.write_bytes(new.encode("utf-8"))
+            changes.append(f"{path.relative_to(brain).as_posix()}: converted {count} bare decision link(s)")
+    return changes
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a genOS Project Brain.")
     default_brain = Path(__file__).resolve().parents[2] / "brain"
     parser.add_argument("brain", nargs="?", type=Path, default=default_brain, help="Brain directory (default: <genOS>/brain)")
     parser.add_argument("--template", action="store_true", help="Template mode: allow null milestone pointer, skip roster check")
+    parser.add_argument("--fix", action="store_true", help="Apply mechanical repairs (missing keys, null lists, bare decision links) before validating")
     parser.add_argument("--repo-root", type=Path, default=None, help="Repository root holding .agents/ and .cursor/")
     args = parser.parse_args(argv)
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
         return 1
+    if args.fix:
+        for change in fix(args.brain):
+            print(f"FIXED: {change}")
     issues = run(args.brain, template=args.template, repo_root=args.repo_root)
     for issue in issues:
         print(f"FAIL: {issue}")
