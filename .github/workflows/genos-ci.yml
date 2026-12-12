@@ -22,3 +22,17 @@ jobs:
       - run: python guides/scripts/doctor.py brain
       - run: python guides/scripts/doctor.py brain --budget
       - run: python guides/scripts/doctor.py templates/brain --template
+
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - name: uvx install-and-init end to end (Python 3.9 floor)
+        shell: bash
+        run: bash tests/e2e_uvx.sh 3.9
