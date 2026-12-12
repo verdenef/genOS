@@ -2,9 +2,9 @@
 
 > **Primary trigger:** Type `batch` in any AI chat where genOS is loaded.
 > **Alternative trigger:** `@workflow-batch.md` for explicit confirmation.
-> **Full protocol definition:** `AGENTS.md` → Autonomous Batch Protocol
+> **Home:** This file is the only home of the Autonomous Batch Protocol (DEC-015). `AGENTS.md` → Commands points here.
 
-This file provides detailed reference for the autonomous batch workflow and serves as an alternative trigger mechanism.
+Run when the user issues `batch` (`TARGET_SCOPE: AUTO_RECOMMENDED` unless explicit IDs or `ACTIVE_MILESTONE` are given, e.g., `batch M1.2, M1.3`).
 
 ---
 
@@ -19,7 +19,7 @@ TARGET_SCOPE: AUTO_RECOMMENDED
 
 Execute the genOS Autonomous Batch Development Workflow.
 
-Follow AGENTS.md strictly.
+Follow AGENTS.md (BOOT, SHUTDOWN, ownership) and this file strictly.
 
 You are operating as a continuous autonomous execution engine. Your objective is to drive uninterrupted progress through the designated batch of tasks while maintaining elite code quality, adversarial QA verification, and atomic memory persistence.
 
@@ -30,16 +30,16 @@ You are operating as a continuous autonomous execution engine. Your objective is
 Before modifying any project files, you must audit the active AI workforce:
 
 1. Read `brain/60_AGENTS.md`.
-2. Verify that an active **Builder** role (e.g., `unity-architect`, `frontend-developer`, `backend-architect`) is registered.
-3. Verify that an active **QA/Auditor** role (e.g., `testing-reality-checker`, `game-tester`, `code-reviewer`, `test-automator`, `qa-engineer`, or any testing/auditing specialist) is registered.
-4. **HARD SAFETY HALT IF QA IS MISSING:**
-   - If no dedicated QA/Auditor role exists in `brain/60_AGENTS.md`, **STOP IMMEDIATELY**.
+2. Verify that an active **Builder** role or discipline (e.g., `unity-architect`, `frontend-developer`, `backend-architect`, `test-driven-development`) is registered **and** its definition file is present on disk (`.agents/skills/<name>/SKILL.md` or `.cursor/rules/<name>.mdc` at repository root).
+3. Verify that an active **QA/Auditor** role (e.g., `testing-reality-checker`, `engineering-code-reviewer`, `requesting-code-review`, `game-tester`, `test-automator`, `qa-engineer`, or any testing/auditing specialist) is registered **and** present on disk.
+4. **HARD SAFETY HALT IF EITHER ROLE IS MISSING:**
+   - If no Builder or no QA/Auditor role is registered and present on disk, **STOP IMMEDIATELY**.
    - Do NOT write or modify any code.
-   - Inspect the active profile in `profiles/` (or query `python <genos>/guides/scripts/install_agent.py --list testing`).
-   - Output a clear warning to the user:
+   - Inspect the active profile in `profiles/` (or query `python <genos>/guides/scripts/install_agent.py --list <keyword>`, e.g. `testing`).
+   - Output the missing role and the exact install command for human approval, e.g.:
      ```markdown
      ⚠️ Pre-flight Safety Gate Triggered: Missing QA Auditor
-     Autonomous batch execution requires a dedicated QA/Auditor specialist to ensure code quality and prevent unreviewed regressions.
+     Autonomous batch execution requires both a Builder and a dedicated QA/Auditor specialist to ensure code quality and prevent unreviewed regressions.
 
      Recommended Agent: <category>/<agent>.md (e.g. testing/testing-reality-checker.md)
      Approve installation? I can install it immediately via:
@@ -55,14 +55,14 @@ Before modifying any project files, you must audit the active AI workforce:
 Once the Workforce Gate passes:
 
 1. **Resolve `TARGET_SCOPE`:**
-   - **Explicit List (`[ID_1, ID_2, ...]`):** Verify that each task exists in `50_ROADMAP.md` or `40_BACKLOG.md`.
-   - **`ACTIVE_MILESTONE`:** Read `20_PROGRESS.yaml` -> `current_milestone` and load its criteria from `50_ROADMAP.md`.
+   - **Explicit List (`[ID_1, ID_2, ...]`):** Verify that each ID exists in `50_ROADMAP.md` or `40_BACKLOG.md` (`TASK-XXX`).
+   - **`ACTIVE_MILESTONE`:** Read `20_PROGRESS.yaml` -> `current_milestone` and execute its deliverables against its criteria from `50_ROADMAP.md`.
    - **`AUTO_RECOMMENDED` (Smart Backlog Clustering):**
      - Read `40_BACKLOG.md` (`## Todo` ONLY — never pull from `## Icebox`) and `50_ROADMAP.md`.
      - Detect the active milestone and systems currently in focus.
-     - Cluster **2 to 4 cohesive, related tasks** to maximize focus and protect context limits.
-     - Present the selected batch and execution order before proceeding, and checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
-2. Confirm the local git working tree is clean (`git status --short`).
+     - Cluster **2 to 4 cohesive, related tasks** from the active milestone deliverables and `## Todo` to maximize focus and protect context limits.
+2. Verify the local git working tree is clean (`git status --short`) before starting.
+3. Present the selected batch and execution order, and checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
 
 ---
 
@@ -73,8 +73,8 @@ Iterate through the batch one task at a time. For each item:
 ### Step A: Builder Persona Execution
 1. Adopt the designated **Builder Persona** from `brain/60_AGENTS.md` (e.g., Unity Architect, Backend Developer). You MUST inspect and read the agent's full definition file (e.g., `.agents/skills/<agent>/SKILL.md` or `.cursor/rules/<agent>.mdc`) to apply its architectural standards, mandatory design rules, and anti-pattern watchlists.
 2. Load the relevant `brain/systems/<System>.md` documents listed in `systems_in_scope` to respect system invariants.
-3. Implement the required code, assets, and configurations.
-4. Run compiler/build commands to verify clean syntax with zero warnings or compile errors.
+3. Implement the required code, assets, and configurations with TDD (failing test first).
+4. Run build and test commands to verify clean syntax with zero warnings or compile errors.
 
 ### Step B: QA Auditor Persona Verification
 1. Shift explicitly into the designated **QA Auditor Persona** from `brain/60_AGENTS.md` (e.g., Game Tester, Code Reviewer). Inspect and read its full definition file (e.g., `.agents/skills/<qa-agent>/SKILL.md`) to apply its testing rigor.
@@ -88,7 +88,7 @@ Iterate through the batch one task at a time. For each item:
    - If any compilation, test, or invariant check fails:
      - Attempt 1: The QA Auditor identifies the defect; the Builder diagnoses and patches it.
      - Attempt 2: Re-test. If a secondary error occurs, apply a targeted fix.
-     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, halt the batch run immediately, and report the issue to the human.
+     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, commit or stash safely (or report the dirty state), halt the batch run immediately, and report the issue to the human.
 
 ---
 
@@ -120,7 +120,7 @@ Immediately after Atomic Brain Persistence:
      - **DO NOT ASK "Should I continue?" or prompt for human input.**
      - Immediately advance to the next item, select the appropriate Builder persona, and loop back to Phase 2.
    - **If all tasks in the batch are finished:**
-     - Run the Brain Doctor diagnostic check (`doctor` protocol in `AGENTS.md`).
+     - Run the Brain Doctor diagnostic check (`doctor` protocol in `guides/prompts/doctor.md`).
      - Print the **Batch Completion Summary**:
        ```markdown
        🎉 Autonomous Batch Completed Successfully!

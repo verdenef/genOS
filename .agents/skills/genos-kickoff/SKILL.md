@@ -5,6 +5,4 @@ description: "Start or resume a genOS development session. Execute the kickoff c
 
 # genOS Kickoff
 
-Execute the `kickoff` command as defined in `AGENTS.md` → Commands.
-
-Read `AGENTS.md` and follow the `kickoff` protocol exactly.
+Execute the `kickoff` command: run BOOT from `AGENTS.md`, then read `guides/prompts/workflow-kickoff.md` and follow the kickoff protocol exactly.

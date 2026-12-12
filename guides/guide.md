@@ -171,24 +171,45 @@ For medium-to-large codebases, Graphify (PyPI `graphifyy`) maps classes, methods
 
 genOS commands work when the agent knows the kernel (`AGENTS.md`) exists. Skills in `.agents/skills/` are read directly off disk during `kickoff`—you do **not** need to upload them manually into Claude settings.
 
-| Your tool | One-time setup | Then just type... |
-|-----------|---------------|-------------------|
-| **Antigravity** | Nothing — auto-loads `AGENTS.md` | `kickoff` |
-| **Cursor** | Keep `.cursor/rules/genos.mdc` (`alwaysApply: true`) at repo root | `kickoff` |
-| **Claude Code** | Keep `CLAUDE.md` pointing to `AGENTS.md` at repo root | `kickoff` |
-| **Claude Desktop** | Use `.mcp.json` in the Code tab, or add `AGENTS.md` + absolute MCP paths for Chat tab | `kickoff` |
-| **Other** (with file access) | Type `Read AGENTS.md and kickoff` | Plain text |
+### Tier 1: Auto-Load (Zero Setup)
+
+IDEs that automatically inject repo-root rules into every session. When genOS lives in a subdirectory (e.g., `genOS/`), Day 0 setup places thin root pointers (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/genos.mdc`) at the repository root pointing to `genOS/AGENTS.md`.
+
+| Tool | Mechanism | User action per session |
+|------|-----------|----------------------|
+| Antigravity | Root `AGENTS.md` auto-loaded as `<RULE>` | Type `kickoff` |
+| Cursor | Root `.cursor/rules/genos.mdc` (`alwaysApply: true`) | Type `kickoff` |
+| Claude Code | Root `CLAUDE.md` references `AGENTS.md` (or `genOS/AGENTS.md`) | Type `kickoff` |
+| Codex | Root `AGENTS.md` auto-detected at repo root | Type `kickoff` |
+
+### Tier 2: File Access, No Auto-Load
+
+Tools that can read files but don't auto-inject rules.
+
+| Tool | One-time setup | User action per session |
+|------|---------------|----------------------|
+| Claude Desktop (with filesystem MCP) | Add `AGENTS.md` (or `genOS/AGENTS.md`) as Project Knowledge | Type `kickoff` |
+| Grok Bot (with file tools) | Pin `AGENTS.md` path in system prompt | Type `kickoff` |
+
+Claude Desktop Code tab: use `.mcp.json` at the repository root. Chat tab: add `AGENTS.md` as Project Knowledge with absolute MCP paths.
+
+If no Project/pin support: type `Read AGENTS.md and kickoff` (or `Read genOS/AGENTS.md and kickoff` for sidecar installs).
+
+### Tier 3: No File Access
+
+Plain web chats without filesystem access cannot read or write brain files. genOS requires filesystem access.
 
 ---
 
 ## Prompt Reference
 
-Prompt files are retained as detailed protocol references and alternative triggers:
+Each prompt file is the only home of its command's protocol (DEC-015); `AGENTS.md` → Commands names the file to read before executing.
 
 | File | Command Equivalent | Purpose |
 |:---|:---|:---|
 | `setup-init.md` | *(Day 0 only — paste)* | One-time interactive setup wizard |
 | `update.md` | `update` | Safely update genOS framework |
+| `doctor.md` | `doctor` | Diagnose and repair the Project Brain |
 | `workflow-kickoff.md` | `kickoff` | Start/resume development session |
 | `workflow-shutdown.md` | `shutdown` | End session, persist state |
 | `workflow-batch.md` | `batch` | Autonomous multi-task execution |

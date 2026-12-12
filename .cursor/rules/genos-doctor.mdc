@@ -3,4 +3,4 @@ description: "genOS doctor — diagnose and repair brain integrity."
 alwaysApply: false
 ---
 
-Execute the `doctor` command as defined in `AGENTS.md` → Doctor Protocol. Include auto-repair and Brain Health Report.
+Execute the `doctor` command: read `guides/prompts/doctor.md` and follow the Doctor Protocol. Include auto-repair and Brain Health Report.
