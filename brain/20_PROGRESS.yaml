@@ -28,13 +28,14 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M4.1 Task 6 completion verification (owner: claude-code@claude-desktop, since: 2026-12-12)"
+  - "M4.1 Task 6 step 3 push to origin for CI criterion (owner: claude-code@claude-desktop, since: 2026-12-12)"
 
 # Known bugs or risks
 known_issues: []
 
 # Blockers requiring human decision or external input
-blocked: []
+blocked:
+  - "M4.1 CI criterion awaits human approval to push main to origin"
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
