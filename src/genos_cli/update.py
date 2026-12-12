@@ -11,6 +11,8 @@ from typing import NamedTuple
 from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_install, framework_version, kernel_files, version_key
 
 AGENCY_MARKER = "<!-- genos:agency-agent"
+# In a root install the project owns its LICENSE (a sidecar's genOS/LICENSE is genOS's own).
+ROOT_OWNED = frozenset({"LICENSE"})
 CHANGELOG_HEADING_RE = re.compile(r"^## ([0-9]+(?:\.[0-9]+)*)\b", re.MULTILINE)
 
 
@@ -35,11 +37,19 @@ def _pruned_profile(genos: Path, rel: str) -> bool:
     return parts[0] == "profiles" and len(parts) > 2 and not (genos / "profiles" / parts[1]).is_dir()
 
 
+def _same(a: bytes, b: bytes) -> bool:
+    return a == b or a.replace(b"\r\n", b"\n") == b.replace(b"\r\n", b"\n")
+
+
 def plan_update(root: Path) -> UpdatePlan:
     """Compare the install under root with the bundled kernel. Shipped files only; brain/ is never shipped."""
     genos = find_install(root)
     if genos is None:
-        raise GenosError(f"no genOS install in {root} (looked for AGENTS.md and genOS/AGENTS.md). Run `genos init` first.")
+        raise GenosError(
+            f"no genOS install in {root} (looked for a Framework Version line in AGENTS.md and genOS/AGENTS.md). "
+            "Run this from the repository root. New repository: `genos init`. "
+            "genOS 3.1 or older has no Framework Version line: type `update` in your AI chat (guides/prompts/update.md) to migrate first."
+        )
     installed = framework_version(genos / "AGENTS.md")
     bundled = framework_version(KERNEL / "AGENTS.md")
     if version_key(installed) > version_key(bundled):
@@ -49,9 +59,11 @@ def plan_update(root: Path) -> UpdatePlan:
     changes, shielded = [], []
     for rel, dst in pairs:
         src = KERNEL / rel
+        if rel in ROOT_OWNED and genos == root and dst.exists():
+            continue
         if not dst.exists():
             changes.append(Change("new", src, dst))
-        elif dst.read_bytes() == src.read_bytes():
+        elif _same(dst.read_bytes(), src.read_bytes()):
             continue
         elif AGENCY_MARKER in dst.read_text(encoding="utf-8", errors="replace"):
             shielded.append(dst)
@@ -61,7 +73,7 @@ def plan_update(root: Path) -> UpdatePlan:
 
 
 def apply_update(plan: UpdatePlan) -> None:
-    for change in plan.changes:
+    for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
         change.dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(change.src, change.dst)
 

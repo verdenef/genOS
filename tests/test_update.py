@@ -1,11 +1,13 @@
+import os
 import re
 import shutil
+import stat
 import tempfile
 import unittest
 from pathlib import Path
 
 from genos_cli import scaffold, update
-from genos_cli.kernel import KERNEL, GenosError
+from genos_cli.kernel import KERNEL, GenosError, framework_version
 
 
 def set_version(agents: Path, version: str) -> None:
@@ -90,6 +92,47 @@ class TestPlanUpdate(UpdateCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(GenosError, "genos init"):
                 update.plan_update(Path(tmp))
+
+    def test_line_ending_only_differences_are_up_to_date(self):
+        for rel in ("AGENTS.md", "guides/prompts/doctor.md"):
+            path = self.genos / rel
+            lf = path.read_bytes().replace(b"\r\n", b"\n")
+            for data in (lf, lf.replace(b"\n", b"\r\n")):
+                path.write_bytes(data)
+                self.assertEqual(update.plan_update(self.root).changes, [], rel)
+
+    def test_pre_3_2_install_points_to_chat_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "AGENTS.md").write_text("# genOS\nlegacy\n", encoding="utf-8")
+            with self.assertRaisesRegex(GenosError, "update.md"):
+                update.plan_update(Path(tmp))
+
+    def test_root_install_license_is_project_owned(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            scaffold.init(root, sidecar=False)
+            (root / "LICENSE").write_text("Proprietary\n", encoding="utf-8")
+            set_version(root / "AGENTS.md", "3.3")
+            plan = update.plan_update(root)
+            update.apply_update(plan)
+            self.assertEqual((root / "LICENSE").read_text(encoding="utf-8"), "Proprietary\n")
+            self.assertNotIn(root / "LICENSE", self.dsts(plan))
+
+    def test_sidecar_license_is_updated(self):
+        (self.genos / "LICENSE").write_text("modified\n", encoding="utf-8")
+        self.assertEqual(self.dsts(update.plan_update(self.root)).get(self.genos / "LICENSE"), "changed")
+
+    def test_agents_md_is_written_last_so_failed_update_can_rerun(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        path = self.genos / "guides" / "prompts" / "doctor.md"
+        path.write_text("old\n", encoding="utf-8")
+        os.chmod(path, stat.S_IREAD)
+        try:
+            with self.assertRaises(OSError):
+                update.apply_update(update.plan_update(self.root))
+        finally:
+            os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
+        self.assertEqual(framework_version(self.genos / "AGENTS.md"), "3.3")
 
 
 class TestChangelogSince(unittest.TestCase):
