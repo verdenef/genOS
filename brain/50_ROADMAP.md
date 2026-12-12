@@ -25,8 +25,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M3 | — | done | Workflow Hardening |
 | M4 | — | active | Real-World Readiness |
 | M4.1 | M4 | done | Enforcement |
-| M4.2 | M4 | active | Token Efficiency |
-| M4.3 | M4 | planned | CLI Distribution |
+| M4.2 | M4 | done | Token Efficiency |
+| M4.3 | M4 | active | CLI Distribution |
 
 ---
 
@@ -141,7 +141,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4.2 — Token Efficiency
 
-- **Status:** active
+- **Status:** done
 - **Objective:** BOOT cost is bounded and no longer grows linearly with project history.
 - **Deliverables:**
   - Lean always-loaded `AGENTS.md`. Update, Batch, Doctor details, kickoff routing detail, Model & Session, and Bootstrapping each move to one on-demand home, reusing existing files ([[30_DECISIONS|DEC-015]]): `guides/prompts/update.md`, `guides/prompts/workflow-batch.md`, new `guides/prompts/doctor.md`, `guides/prompts/workflow-kickoff.md`, and `guides/guide.md`. The Commands table names the file to read before each command.
@@ -155,12 +155,13 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - `doctor.py` passes on `brain/` and on `templates/brain --template`.
 - **Dependencies:** M4.1
 - **Systems:** Kernel, Updater, Skills
+- **Plan:** `docs/superpowers/plans/2026-12-12-genos-m4.2-token-efficiency.md`
 
 ---
 
 ## M4.3 — CLI Distribution
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** One command installs, upgrades, and validates genOS in any repository.
 - **Deliverables:**
   - Stdlib-only Python package on PyPI (run via `uvx` or `pipx`) exposing `init [--sidecar]`, `update`, `doctor [--fix]`, and `install-agent`, reusing `doctor.py` and `install_agent.py`.

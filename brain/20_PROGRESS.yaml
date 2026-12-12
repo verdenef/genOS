@@ -14,28 +14,28 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4.2
+current_milestone: M4.3
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: "docs/superpowers/plans/2026-12-12-genos-m4.2-token-efficiency.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: [Kernel, Updater, Skills, Workforce]
+systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "M4.2 Task 5 Step 8: all tasks committed and reviewed; push to origin awaiting human approval, then SHUTDOWN (owner: claude-code@claude-desktop, since: 2026-12-12)"
+working_on: []
 
 # Known bugs or risks
-known_issues: []
+known_issues:
+  - "BOOT budget headroom is ~1 KB; hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
 blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M4.1 Enforcement is done (plan docs/superpowers/plans/2026-12-12-genos-m4.1-enforcement.md). doctor.py gained schema_version and Empty Brain checks, --fix for mechanical repairs, quote-aware YAML comments, and a roster NOTICE when .agents/.cursor are absent; guides/scripts/hook.py installs a chaining pre-commit hook (installed on this repo); .github/workflows/genos-ci.yml passes on Ubuntu and Windows (run 48988347302); templates/ci/genos-brain.yml is the downstream template. A code review was applied in commit 35605b4. main is pushed to origin. CHANGELOG has an Unreleased entry; the version bump is decided in M4.2. Next: run kickoff in a new session to plan M4.2 Token Efficiency."
+session_summary: "M4.2 Token Efficiency is done (plan docs/superpowers/plans/2026-12-12-genos-m4.2-token-efficiency.md, DEC-015), released as genOS 4.0. AGENTS.md shrank from 42 KB to 20 KB: kickoff routing and Model & Session moved to guides/prompts/workflow-kickoff.md, Doctor to new guides/prompts/doctor.md, Batch to workflow-batch.md, Update to update.md, and Bootstrapping and system guidance to guides/guide.md. BOOT reads the decisions Index plus proposed entries only. doctor.py brain --budget caps LF-normalized BOOT overhead at 32 KiB (human-approved normalization) and runs in CI; test_kernel_layout.py checks one home per protocol and stale pointers. Two code reviews were applied (97cd2c6, 5cb90e9). main is pushed and CI run 48993321925 passed on Ubuntu and Windows. Next: run kickoff in a new session to plan M4.3 CLI Distribution."
