@@ -95,7 +95,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ### DEC-010: Codebase-Aware Graphify Recommendation in Setup & Update
 - **Status:** accepted
 - **Date:** 2026-11-12
-- **Reason:** In greenfield vs mature repos, users onboarding to genOS with existing codebases were not prompted to map code topology unless they manually read optional setup docs. Pure prose manuscripts or blank repos do not need AST graphs, but hybrid code + paper or mature code repositories benefit immensely from pre-mapped call graphs during planning ([[DEC-006]]).
+- **Reason:** In greenfield vs mature repos, users onboarding to genOS with existing codebases were not prompted to map code topology unless they manually read optional setup docs. Pure prose manuscripts or blank repos do not need AST graphs, but hybrid code + paper or mature code repositories benefit immensely from pre-mapped call graphs during planning ([[30_DECISIONS|DEC-006]]).
 - **Impact:** Keyed Graphify recommendation off actual codebase presence in Day 0 setup (`setup-init.md`), framework `update` (`AGENTS.md`, `guides/prompts/update.md`), and `kickoff tooling` without adding new commands or scripts; preserved approval gate, local `--code-only`, zero brain contamination, and verify-first short-circuit; scoped hybrid repos to code paths while ignoring prose/manuscript folders; governed by [[Updater]], [[Skills]], and [[Kernel]].
 - **Supersedes:** none
 
@@ -103,9 +103,9 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 - **Status:** accepted
 - **Date:** 2026-11-12
 - **Reason:**
-  While genOS v3.2 established the Hard Persona Gate (`[[DEC-003]]`) and zero-dependency Agency Agents installer (`[[DEC-007]]`), workforce audits were only executed during initial project setup (`integrations/agency_agents.md`) and relied on static intent (`[[00_PROJECT.md]]`, `[[50_ROADMAP.md]]`). As active development progressed, new domain disciplines (e.g., security audits, accessibility, payment integrations, statistics) emerged in active milestones or user intent without being caught until human operators manually noticed the gap. Furthermore, while `guides/prompts/workflow-kickoff.md` supported `kickoff workforce` and `kickoff tooling` prompts, they lacked native routing in `AGENTS.md` `## Commands` and `### Kickoff Smart Routing`.
+  While genOS v3.2 established the Hard Persona Gate ([[30_DECISIONS|DEC-003]]) and zero-dependency Agency Agents installer ([[30_DECISIONS|DEC-007]]), workforce audits were only executed during initial project setup (`integrations/agency_agents.md`) and relied on static intent (`[[00_PROJECT.md]]`, `[[50_ROADMAP.md]]`). As active development progressed, new domain disciplines (e.g., security audits, accessibility, payment integrations, statistics) emerged in active milestones or user intent without being caught until human operators manually noticed the gap. Furthermore, while `guides/prompts/workflow-kickoff.md` supported `kickoff workforce` and `kickoff tooling` prompts, they lacked native routing in `AGENTS.md` `## Commands` and `### Kickoff Smart Routing`.
 - **Impact:**
-  - Wired native kernel routing in `AGENTS.md` for `kickoff workforce` (progress-based workforce re-audit) and `kickoff tooling` (MCP server configuration refresh) without introducing new top-level commands, preserving the 6 canonical plain-text commands (`[[DEC-001]]`).
+  - Wired native kernel routing in `AGENTS.md` for `kickoff workforce` (progress-based workforce re-audit) and `kickoff tooling` (MCP server configuration refresh) without introducing new top-level commands, preserving the 6 canonical plain-text commands ([[30_DECISIONS|DEC-001]]).
   - Enforced an automatic **Workforce Gap Check** within the Hard Persona Gate during every `kickoff`: compares active milestone, `systems_in_scope`, and user intent against `[[60_AGENTS.md]]` (including Deferred Agents); if an uncovered discipline emerges, the agent queries `guides/scripts/install_agent.py --list <keyword>` and seeks explicit human approval before planning.
   - Expanded project audit scope in `integrations/agency_agents.md` to evaluate live execution state (`[[20_PROGRESS.yaml]]`'s `working_on` and `systems_in_scope`) and active `brain/systems/*.md` documents.
   - Formalized workforce lifecycle management: promoting `Deferred Agents` when their designated milestone activates and retiring completed Milestone Agents under mandatory human approval.
@@ -120,7 +120,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 - **Impact:**
   - Added a `> **Framework Version:** 3.2` marker in `AGENTS.md`.
   - Upgraded `AGENTS.md` and `guides/prompts/update.md` to a self-contained 5-phase flow: Read-Only Fetch -> Verify Drift (stop cleanly if current) -> Propose Upgrade & Migration Plan and Wait for Approval -> Apply Approved Core Updates + Obsolete Prompt Pruning + Root Bootstrapping -> Run Doctor using the newly updated `AGENTS.md`.
-  - Preserved strict Brain, custom profile, and project Agency Agent shielding (`[[DEC-004]]`, `[[DEC-007]]`).
+  - Preserved strict Brain, custom profile, and project Agency Agent shielding ([[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]]).
   - Aligned `.agents/skills/genos-update/SKILL.md`, `.cursor/rules/genos-update.mdc`, `[[Updater]]`, `README.md`, and `guides/guide.md`.
 - **Supersedes:** none
 
@@ -160,21 +160,6 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
   - Formalized in `AGENTS.md` under Model & Session Guidance; integrated into [[Kernel]] and [[Workforce]].
 - **Supersedes:** none
 
-### DEC-002: Timeless 3-Tier Model Guidance
-- **Status:** accepted
-- **Date:** 2026-11-10
-- **Reason:**
-  Hardcoding specific model release identifiers (such as `claude-3-5-sonnet-20241022` or `gpt-4o-2024-08-06`) directly into framework rules leads to rapid obsolescence as model vendors release updates every few months. Additionally, different phases of development exhibit drastically different reasoning requirements: planning and kickoff require deep reasoning; implementation requires fast, standard code generation; and shutdown, doctor, or status audits only need lightweight verification.
-- **Impact:**
-  - Replaced hardcoded model strings with a timeless 3-tier capability model:
-    1. **Flagship / Deep Reasoning Tier:** High reasoning effort / thinking mode for `kickoff`, architectural planning, and autonomous `batch`. Always requires a new session.
-    2. **Balanced / Standard Tier:** Standard reasoning for daily feature implementation, iterative coding, and debugging. Continued session allowed if context remains clean.
-    3. **Fast / Lightweight Tier:** Minimal overhead for `shutdown`, `doctor`, and `status`.
-  - Added explicit cross-platform mapping across Claude Desktop/Code, Antigravity/Gemini, and Cursor/OpenAI in `AGENTS.md`.
-  - Enforced the rule that fresh sessions are always preferred over context compaction.
-  - Managed by [[Kernel]] and referenced by [[Workforce]].
-- **Supersedes:** none
-
 ### DEC-004: Dual-Method Framework Auto-Updater with Strict Brain Shielding
 - **Status:** accepted
 - **Date:** 2026-11-09
@@ -199,6 +184,21 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
   - Integrated the **Ponytail Restraint Filter**: agents must explicitly evaluate the Ladder of Restraint (Rung 1: YAGNI -> Rung 2: Reuse existing code -> Rung 3: Stdlib/primitives -> Rung 4: Minimal one-liner) to prune unnecessary complexity before proposing implementation plans.
   - Prevents over-engineering, enforces codebase minimalism, and aligns multi-agent operations with project standards.
   - Enforced across [[Kernel]], [[Workforce]], and [[Skills]].
+- **Supersedes:** none
+
+### DEC-002: Timeless 3-Tier Model Guidance
+- **Status:** accepted
+- **Date:** 2026-11-10
+- **Reason:**
+  Hardcoding specific model release identifiers (such as `claude-3-5-sonnet-20241022` or `gpt-4o-2024-08-06`) directly into framework rules leads to rapid obsolescence as model vendors release updates every few months. Additionally, different phases of development exhibit drastically different reasoning requirements: planning and kickoff require deep reasoning; implementation requires fast, standard code generation; and shutdown, doctor, or status audits only need lightweight verification.
+- **Impact:**
+  - Replaced hardcoded model strings with a timeless 3-tier capability model:
+    1. **Flagship / Deep Reasoning Tier:** High reasoning effort / thinking mode for `kickoff`, architectural planning, and autonomous `batch`. Always requires a new session.
+    2. **Balanced / Standard Tier:** Standard reasoning for daily feature implementation, iterative coding, and debugging. Continued session allowed if context remains clean.
+    3. **Fast / Lightweight Tier:** Minimal overhead for `shutdown`, `doctor`, and `status`.
+  - Added explicit cross-platform mapping across Claude Desktop/Code, Antigravity/Gemini, and Cursor/OpenAI in `AGENTS.md`.
+  - Enforced the rule that fresh sessions are always preferred over context compaction.
+  - Managed by [[Kernel]] and referenced by [[Workforce]].
 - **Supersedes:** none
 
 ### DEC-001: Plain-Text Keyword Command Architecture

@@ -54,19 +54,19 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Status:** done
 - **Objective:** Overhaul genOS ergonomics with plain-text keyword commands, timeless model tiers, Hard Persona Gate + Ponytail restraint filter, 1-click framework updating with strict Brain shielding, copy-paste execution handoffs, and self-hosted dogfooding.
 - **Deliverables:**
-  - Plain-text keyword commands (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`) supported with optional user intent directives ([[DEC-001]]).
-  - Pre-planning Hard Persona Gate requiring physical inspection of active agent definitions and Ponytail Ladder of Restraint evaluation ([[DEC-003]]).
-  - Timeless 3-Tier Model Guidance (Flagship, Balanced, Fast) mapping platform models to cognitive complexity ([[DEC-002]]).
-  - Dual-method framework auto-updater (`upstream` git tracking or GitHub release archive) with strict shielding of `brain/` and user files ([[DEC-004]]).
-  - Copy-pasteable execution handoff blocks output at planning conclusion for frictionless fresh-session transitions ([[DEC-005]]).
-  - Graphify Code Topology Hook ([[DEC-006]]) with dedicated skill and multi-IDE MCP profile presets.
-  - Zero-dependency Agency Agents stdlib auto-installer (`guides/scripts/install_agent.py`) fetching approved personas into dual `.agents/skills/` and `.cursor/rules/` formats with clean core repository and update shielding ([[DEC-007]]).
-  - Verify-first & plan-gated framework updater (`AGENTS.md` Framework Version `3.2`, self-contained `guides/prompts/update.md`) verifying drift, halting cleanly when current, and supporting legacy `v1`/`v2` migrations after explicit approval ([[DEC-008]]).
-  - Automatic Workforce Gap Check during kickoff and native kernel subcommand routing (`kickoff workforce` / `kickoff tooling`) with progress-based lifecycle audits ([[DEC-009]]).
-  - Codebase-aware Graphify recommendation during Day 0 setup and framework update for existing codebases with approval-gated local extraction and verify-first short-circuit ([[DEC-010]]).
-  - Downstream genOS sidecar Git isolation via nested templates/sidecar.gitignore and Day 0 setup automation ([[DEC-011]]).
-  - Mandatory Recommended Execution Designation in kickoff handoffs and ephemeral scratch isolation ([[DEC-012]]).
-  - Critical evaluation of human proposals before agreeing — anti-sycophancy principle ([[DEC-013]]).
+  - Plain-text keyword commands (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`) supported with optional user intent directives ([[30_DECISIONS|DEC-001]]).
+  - Pre-planning Hard Persona Gate requiring physical inspection of active agent definitions and Ponytail Ladder of Restraint evaluation ([[30_DECISIONS|DEC-003]]).
+  - Timeless 3-Tier Model Guidance (Flagship, Balanced, Fast) mapping platform models to cognitive complexity ([[30_DECISIONS|DEC-002]]).
+  - Dual-method framework auto-updater (`upstream` git tracking or GitHub release archive) with strict shielding of `brain/` and user files ([[30_DECISIONS|DEC-004]]).
+  - Copy-pasteable execution handoff blocks output at planning conclusion for frictionless fresh-session transitions ([[30_DECISIONS|DEC-005]]).
+  - Graphify Code Topology Hook ([[30_DECISIONS|DEC-006]]) with dedicated skill and multi-IDE MCP profile presets.
+  - Zero-dependency Agency Agents stdlib auto-installer (`guides/scripts/install_agent.py`) fetching approved personas into dual `.agents/skills/` and `.cursor/rules/` formats with clean core repository and update shielding ([[30_DECISIONS|DEC-007]]).
+  - Verify-first & plan-gated framework updater (`AGENTS.md` Framework Version `3.2`, self-contained `guides/prompts/update.md`) verifying drift, halting cleanly when current, and supporting legacy `v1`/`v2` migrations after explicit approval ([[30_DECISIONS|DEC-008]]).
+  - Automatic Workforce Gap Check during kickoff and native kernel subcommand routing (`kickoff workforce` / `kickoff tooling`) with progress-based lifecycle audits ([[30_DECISIONS|DEC-009]]).
+  - Codebase-aware Graphify recommendation during Day 0 setup and framework update for existing codebases with approval-gated local extraction and verify-first short-circuit ([[30_DECISIONS|DEC-010]]).
+  - Downstream genOS sidecar Git isolation via nested templates/sidecar.gitignore and Day 0 setup automation ([[30_DECISIONS|DEC-011]]).
+  - Mandatory Recommended Execution Designation in kickoff handoffs and ephemeral scratch isolation ([[30_DECISIONS|DEC-012]]).
+  - Critical evaluation of human proposals before agreeing — anti-sycophancy principle ([[30_DECISIONS|DEC-013]]).
   - Self-hosted Project Brain in `d:\GameOS` with clean starter templates preserved in `templates/brain/`.
   - Canonical system definitions for `Kernel`, `Updater`, `Skills`, and `Workforce` in `brain/systems/`.
 - **Done when:** Self-hosting brain is fully initialized, all canonical systems defined, and passes Doctor with 100% clean check.
@@ -108,4 +108,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - Lightweight CLI runner/tool (`genos init`, `genos update`, `genos doctor`).
   - Zero-dependency project initialization bootstrapping fresh projects from `templates/brain/`.
   - Automatic IDE environment detection and rule/config installation (.cursor, .gemini, etc.).
+- **Completion criteria:**
+  - Running the CLI initializer in a fresh directory scaffolds `brain/` from `templates/brain/` and passes `doctor.py --template`.
+  - IDE discovery files (`.cursor`, `CLAUDE.md`, `AGENTS.md`) are wired for both root and sidecar installs.
 - **Done when:** A developer can execute a single CLI command in an arbitrary project root and immediately begin using genOS with full IDE integration.

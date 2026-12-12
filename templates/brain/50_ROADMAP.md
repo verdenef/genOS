@@ -34,10 +34,12 @@ _TBD_
 
 - **Status:** planned
 - **Objective:** _TBD_
-- **Success criteria:**
+- **Deliverables:**
   - _TBD_
-- **Children:** _TBD_
-- **Done when:** _TBD_
+- **Completion criteria:**
+  - _TBD_
+- **Dependencies:** none
+- **Systems:** _TBD_
 
 ---
 
