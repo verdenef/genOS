@@ -1,0 +1,95 @@
+"""genOS pre-commit hook (Python 3 stdlib only).
+
+Usage (from the repository root):
+    python <genos>/guides/scripts/hook.py install   # install, chaining any existing pre-commit hook
+    python <genos>/guides/scripts/hook.py run       # called by the installed hook
+
+The hook validates <genos>/brain with doctor.py only when brain files are staged,
+so code-only commits are never blocked. Bypass once with `git commit --no-verify`.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+BRAIN = SCRIPTS_DIR.parents[1] / "brain"
+MARKER = "# genos-pre-commit"
+CHAINED = "pre-commit.genos-chained"
+SHIM = """#!/bin/sh
+{marker}
+# Installed by genOS hook.py. Runs the chained original hook first, then validates staged brain files.
+hook_dir=$(dirname "$0")
+if [ -f "$hook_dir/{chained}" ]; then
+  "$hook_dir/{chained}" "$@" || exit $?
+fi
+exec "{python}" "{script}" run
+"""
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+
+
+def repo_root(start: Path) -> Path:
+    return Path(_git(start, "rev-parse", "--show-toplevel").strip())
+
+
+def staged_brain_files(repo: Path, brain: Path) -> list[str]:
+    prefix = brain.resolve().relative_to(repo.resolve()).as_posix() + "/"
+    names = _git(repo, "diff", "--cached", "--name-only", "-z").split("\0")
+    return [name for name in names if name.startswith(prefix)]
+
+
+def run_hook(repo: Path, brain: Path = BRAIN) -> int:
+    if not staged_brain_files(repo, brain):
+        return 0
+    sys.path.insert(0, str(SCRIPTS_DIR))
+    import doctor
+
+    code = doctor.main([str(brain)])
+    if code:
+        doctor_path = (SCRIPTS_DIR / "doctor.py").relative_to(repo.resolve()).as_posix()
+        print("genOS: commit blocked because the staged Project Brain is invalid.")
+        print(f"Fix it (try: python {doctor_path} --fix), or bypass once with --no-verify.")
+    return code
+
+
+def install(repo: Path) -> str:
+    hooks = (repo / _git(repo, "rev-parse", "--git-path", "hooks").strip()).resolve()
+    hooks.mkdir(parents=True, exist_ok=True)
+    hook = hooks / "pre-commit"
+    if hook.exists():
+        if MARKER in hook.read_text(encoding="utf-8", errors="replace"):
+            return f"already installed: {hook}"
+        chained = hooks / CHAINED
+        if chained.exists():
+            raise SystemExit(f"FAIL: {chained} already exists; merge it by hand, then re-run install.")
+        os.replace(hook, chained)
+        message = f"installed {hook} (existing hook chained as {CHAINED})"
+    else:
+        message = f"installed {hook}"
+    script = Path(__file__).resolve().relative_to(repo.resolve()).as_posix()
+    shim = SHIM.format(marker=MARKER, chained=CHAINED, python=Path(sys.executable).as_posix(), script=script)
+    hook.write_bytes(shim.encode("utf-8"))
+    hook.chmod(0o755)
+    return message
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args not in (["install"], ["run"]):
+        print(__doc__)
+        return 2
+    repo = repo_root(Path.cwd())
+    if args == ["run"]:
+        return run_hook(repo)
+    print(install(repo))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
