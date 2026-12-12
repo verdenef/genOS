@@ -423,6 +423,17 @@ class TestBudget(unittest.TestCase):
         self.assertEqual(overhead["AGENTS.md"], "# Kernel\n")
         self.assertIn("## Vision", overhead["00_PROJECT.md"])
 
+    def test_sizes_ignore_crlf_line_endings(self):
+        def total():
+            overhead, _ = doctor.boot_read_set(self.brain)
+            return sum(len(text.encode("utf-8")) for _, text in overhead)
+
+        lf = total()
+        (self.brain.parent / "AGENTS.md").write_bytes(b"# Kernel\r\n")
+        path = self.brain / "00_PROJECT.md"
+        path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.assertEqual(total(), lf)
+
     def test_check_budget_fails_only_over_limit(self):
         overhead, _ = doctor.boot_read_set(self.brain)
         total = sum(len(text.encode("utf-8")) for _, text in overhead)

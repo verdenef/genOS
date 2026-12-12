@@ -20,4 +20,5 @@ jobs:
       - run: python -m pip install pytest
       - run: python -m pytest guides/scripts -q
       - run: python guides/scripts/doctor.py brain
+      - run: python guides/scripts/doctor.py brain --budget
       - run: python guides/scripts/doctor.py templates/brain --template

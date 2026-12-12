@@ -202,7 +202,7 @@ Model tiers and new-session rules: `guides/prompts/workflow-kickoff.md` → Mode
      `session_summary`, `last_agent`, `last_ide`, `known_issues` (`current_scene` is optional for spatial/engine projects).
    - VALIDATE: `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty). If any scalar key is missing, add `null`; if an array key is missing, add `[]` and log a warning.
 4. **Git Reality Check (when in a Git repo):** Run `git status --short` and `git log -n 5 --oneline`. If uncommitted edits or commits newer than `last_updated` exist, report them and reconcile with `working_on` / `active_plan` before proposing next steps.
-5. Read `brain/30_DECISIONS.md` — while the log is small, read **all** non-rejected entries (use Index; skip only clearly irrelevant rejected/superseded noise)
+5. Read the `brain/30_DECISIONS.md` **Index** plus the full entry of every `proposed` decision. Open an `accepted` entry only when the task touches it: a system file or roadmap item you are changing cites it, or your plan would change what it decided. Skip `superseded` and `rejected` entries unless the task revisits them.
    - VALIDATE: Index table row count matches decision section count.
      If mismatched, log warning but continue (Doctor will repair).
 6. Read `brain/50_ROADMAP.md` — Index always; then the section for `PROGRESS.current_milestone` (and its parent program milestone if needed for completion criteria)

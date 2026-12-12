@@ -150,7 +150,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - BOOT budget checker (`doctor.py --budget`) enforced in CI.
   - Decision record for the kernel split and a `CHANGELOG.md` entry with upgrade notes (genOS 4.0).
 - **Completion criteria:**
-  - BOOT overhead for this repository (the BOOT read set excluding `systems_in_scope` files) is at or below 32 KiB (32768 bytes), checked by `doctor.py --budget` in CI.
+  - BOOT overhead for this repository (the BOOT read set excluding `systems_in_scope` files) is at or below 32 KiB (32768 bytes, LF-normalized), checked by `doctor.py --budget` in CI.
   - Every on-demand protocol file named in the Commands table exists, and every moved section has exactly one home (checked by `guides/scripts/test_kernel_layout.py`).
   - `doctor.py` passes on `brain/` and on `templates/brain --template`.
 - **Dependencies:** M4.1

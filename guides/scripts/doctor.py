@@ -31,7 +31,7 @@ DECISION_STATUSES = {"proposed", "accepted", "superseded", "rejected"}
 ROSTER_SECTIONS = ("## Core Agents", "## Milestone Agents", "## Optional Specialists")
 UNQUOTED_FORBIDDEN_START = tuple("{&*!|>@`%")
 SCHEMA_VERSION = 3  # must equal templates/brain/20_PROGRESS.yaml (tested)
-BOOT_BUDGET = 32 * 1024  # bytes of BOOT overhead, systems_in_scope files excluded (DEC-015)
+BOOT_BUDGET = 32 * 1024  # LF-normalized bytes of BOOT overhead, systems_in_scope files excluded (DEC-015)
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*))?$")
 ROADMAP_ROW_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|[^|]*\|\s*([A-Za-z_]+)\s*\|")
@@ -422,8 +422,8 @@ def fix(brain: Path) -> list[str]:
 
 
 def _read_exact(path: Path) -> str:
-    """File text with original line endings, so sizes are on-disk bytes; '' if missing."""
-    return path.read_bytes().decode("utf-8") if path.exists() else ""
+    """File text with CRLF normalized to LF, so sizes match on every OS checkout; '' if missing."""
+    return path.read_bytes().decode("utf-8").replace("\r\n", "\n") if path.exists() else ""
 
 
 def _size(text: str) -> int:
