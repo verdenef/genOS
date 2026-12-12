@@ -1,0 +1,21 @@
+# genOS Project Brain check. Copy to .github/workflows/genos-brain.yml in your project.
+# Backstop for the local pre-commit hook, which `git commit --no-verify` can skip.
+# GENOS_DIR: "genOS" for sidecar installs, "." when genOS lives at the repository root.
+name: genOS Brain
+
+on:
+  push:
+  pull_request:
+
+env:
+  GENOS_DIR: genOS
+
+jobs:
+  brain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - run: python "$GENOS_DIR/guides/scripts/doctor.py" "$GENOS_DIR/brain"
