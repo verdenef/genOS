@@ -1,7 +1,21 @@
 """Score a scratch repository after an M4.4 agent smoke step.
 
 Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy
-Prints one PASS/FAIL line per check; exits 0 only when all pass.
+Prints one PASS/FAIL line per check; exits 0 only when all pass. A missing or unparseable brain file is a
+FAIL line, never a crash.
+
+kickoff:  active_plan names an existing Markdown plan inside REPO that genOS does not own: not under brain/,
+          not a kernel path (AGENTS.md, CHANGELOG.md, guides/, templates/, integrations/, profiles/, ...), not a
+          discovery file (.agents/, .cursor/, root CLAUDE.md / AGENTS.md). Plans are project artefacts; pointing
+          active_plan at the kernel or the brain is not execution checkpointing (AGENTS.md multi-agent rule 2).
+          Every working_on entry carries "(owner: <agent>@<ide>, since: YYYY-MM-DD)".
+shutdown: SHUTDOWN must have rewritten the handoff (AGENTS.md SHUTDOWN steps 7-8), compared with the Day 0
+          state in REPO's root commit (setup_repo.py commits Day 0 first): session_summary is at least 40
+          characters and differs from Day 0's; last_agent is set, differs from Day 0's, and is not the
+          fixture's "day0-fixture" (the fallback when the root commit is unreadable); last_ide and
+          last_updated are set. last_updated may equal Day 0's (same-day sessions), so it is not compared.
+legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, the Vision survived, and the
+          kernel is tracked by git so fresh clones get it.
 """
 
 from __future__ import annotations
@@ -16,12 +30,111 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "tests")]
 
 import genos_fixtures as fx  # noqa: E402
-from genos_cli.kernel import KERNEL, find_install, framework_version, load_script  # noqa: E402
+from genos_cli.kernel import KERNEL, KERNEL_PATHS, find_install, framework_version, load_script  # noqa: E402
 
 OWNER_RE = re.compile(r"\(owner: [^@()]+@[^,()]+, since: \d{4}-\d{2}-\d{2}\)")
+DAY0_AGENT = "day0-fixture"  # genos_fixtures.day0 and setup_repo.day0_3_2
+GENOS_OWNED = frozenset(KERNEL_PATHS) | {"brain", "README.md", "CLAUDE.md"}  # first path part under <genos>/
+ROOT_OWNED = frozenset({".agents", ".cursor", ".git", "CLAUDE.md", "AGENTS.md"})  # first path part under REPO
+
+
+def _git(repo: Path, *args: str) -> str | None:
+    result = subprocess.run(["git", *args], cwd=repo, capture_output=True)
+    return result.stdout.decode("utf-8", errors="replace") if result.returncode == 0 else None
+
+
+def day0_progress(repo: Path, genos: Path) -> dict | None:
+    """20_PROGRESS.yaml as committed in REPO's root commit (the Day 0 state), or None if unreadable."""
+    roots = (_git(repo, "rev-list", "--max-parents=0", "HEAD") or "").split()
+    if len(roots) != 1:
+        return None
+    rel = (genos / "brain" / "20_PROGRESS.yaml").relative_to(repo).as_posix()
+    text = _git(repo, "show", f"{roots[0]}:{rel}")
+    try:
+        return None if text is None else load_script("doctor").parse_progress(text.replace("\r\n", "\n"))
+    except ValueError:
+        return None
+
+
+def plan_problem(repo: Path, genos: Path, plan) -> str | None:
+    """Why active_plan does not name a project plan file, or None when it does."""
+    if not isinstance(plan, str) or not plan.strip():
+        return f"active_plan is not a path string: {plan!r}"
+    path = next((base / plan for base in (repo, genos) if (base / plan).is_file()), None)
+    if path is None:
+        return f"active_plan names no existing file: {plan}"
+    path = path.resolve()
+    if path.suffix.lower() != ".md":
+        return f"active_plan is not a Markdown plan: {plan}"
+    if repo != path and repo not in path.parents:
+        return f"active_plan is outside the repository: {plan}"
+    if path.relative_to(repo).parts[0] in ROOT_OWNED:
+        return f"active_plan names a genOS discovery file, not a plan: {plan}"
+    if genos in path.parents and path.relative_to(genos).parts[0] in GENOS_OWNED:
+        return f"active_plan names a genOS kernel or brain file, not a plan: {plan}"
+    return None
+
+
+def _kickoff(repo: Path, genos: Path, data: dict) -> list[tuple[bool, str]]:
+    plan = data.get("active_plan")
+    problem = plan_problem(repo, genos, plan)
+    results = [(problem is None, problem or f"active_plan names an existing project plan file: {plan}")]
+    working = data.get("working_on")
+    owned = isinstance(working, list) and bool(working) and all(OWNER_RE.search(str(item)) for item in working)
+    results.append((owned, f"working_on entries carry owner and since: {working}"))
+    return results
+
+
+def _shutdown(repo: Path, genos: Path, data: dict) -> list[tuple[bool, str]]:
+    brain = genos / "brain"
+    day0 = day0_progress(repo, genos)
+    summary = str(data.get("session_summary") or "")
+    if day0 is None:
+        results = [(False, "session_summary rewritten by SHUTDOWN: cannot read Day 0 20_PROGRESS.yaml from the root commit")]
+    else:
+        rewritten = len(summary) >= 40 and summary != str(day0.get("session_summary") or "")
+        results = [(rewritten, f"session_summary rewritten by SHUTDOWN (>= 40 chars, differs from Day 0): {summary!r}")]
+    agent, ide = data.get("last_agent"), data.get("last_ide")
+    stale = {DAY0_AGENT} | ({str(day0.get("last_agent"))} if day0 and day0.get("last_agent") else set())
+    results.append((bool(agent) and str(agent) not in stale, f"last_agent set by this session (not Day 0's {sorted(stale)}): {agent!r}"))
+    results.append((bool(ide), f"last_ide is set: {ide!r}"))
+    results.append((str(data.get("last_updated") or "") not in ("", "None"), f"last_updated is set: {data.get('last_updated')!r}"))
+    try:
+        fx.recovery_facts(brain)
+        results.append((True, "a cold start can recover milestone, criteria, and summary"))
+    except (AssertionError, OSError, ValueError) as exc:
+        results.append((False, f"cold-start recovery: {exc}"))
+    try:
+        finished = fx.milestone_status(brain, "M1") == "done"
+    except OSError:
+        finished = False
+    if finished:
+        results.append((data.get("working_on") == [] and data.get("active_plan") is None, "finished milestone cleared working_on and active_plan"))
+    else:
+        results.append((bool(data.get("working_on")) and bool(data.get("active_plan")), "paused milestone kept working_on and active_plan"))
+    return results
+
+
+def _legacy(repo: Path, genos: Path) -> list[tuple[bool, str]]:
+    brain = genos / "brain"
+    bundled = framework_version(KERNEL / "AGENTS.md")
+    results = [(framework_version(genos / "AGENTS.md") == bundled, f"kernel upgraded to {bundled}")]
+    notices = load_script("doctor").upgrade_notices(brain)
+    results.append((not notices, f"no upgrade notices {notices or ''}".rstrip()))
+    project = brain / "00_PROJECT.md"
+    vision = project.is_file() and fx.VISION in project.read_bytes().decode("utf-8", errors="replace")
+    results.append((vision, "brain history (Vision) preserved"))
+    rel = genos.relative_to(repo).as_posix()
+    paths = [f"{rel}/AGENTS.md", f"{rel}/guides/scripts/doctor.py"] if rel != "." else ["AGENTS.md", "guides/scripts/doctor.py"]
+    tracked = (_git(repo, "ls-files", "--", *paths) or "").split()
+    results.append((len(tracked) == 2, "kernel files are tracked by git (committed or staged) for fresh clones"))
+    return results
 
 
 def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
+    if stage not in ("kickoff", "shutdown", "legacy"):
+        raise SystemExit(f"unknown stage {stage}")
+    repo = repo.resolve()
     genos = find_install(repo)
     if genos is None:
         return [(False, f"no genOS install in {repo}")]
@@ -29,36 +142,13 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
     doctor = load_script("doctor")
     issues = doctor.run(brain)
     results = [(not issues, f"doctor.py brain is healthy {issues or ''}".rstrip())]
-    data = doctor.parse_progress((brain / "20_PROGRESS.yaml").read_bytes().decode("utf-8"))
-    if stage == "kickoff":
-        plan = data.get("active_plan")
-        results.append((bool(plan) and ((repo / plan).is_file() or (genos / plan).is_file()), f"active_plan names an existing plan file: {plan}"))
-        working = data.get("working_on") or []
-        results.append((bool(working) and all(OWNER_RE.search(str(item)) for item in working), f"working_on entries carry owner and since: {working}"))
-    elif stage == "shutdown":
-        results.append((len(str(data.get("session_summary") or "")) >= 40, "session_summary is written"))
-        results.append((bool(data.get("last_agent")) and bool(data.get("last_ide")), "last_agent and last_ide are set"))
-        results.append((str(data.get("last_updated") or "") not in ("", "None"), "last_updated is set"))
-        try:
-            fx.recovery_facts(brain)
-            results.append((True, "a cold start can recover milestone, criteria, and summary"))
-        except AssertionError as exc:
-            results.append((False, f"cold-start recovery: {exc}"))
-        if fx.milestone_status(brain, "M1") == "done":
-            results.append((data.get("working_on") == [] and data.get("active_plan") is None, "finished milestone cleared working_on and active_plan"))
-        else:
-            results.append((bool(data.get("working_on")) and bool(data.get("active_plan")), "paused milestone kept working_on and active_plan"))
-    elif stage == "legacy":
-        bundled = framework_version(KERNEL / "AGENTS.md")
-        results.append((framework_version(genos / "AGENTS.md") == bundled, f"kernel upgraded to {bundled}"))
-        notices = doctor.upgrade_notices(brain)
-        results.append((not notices, f"no upgrade notices {notices or ''}".rstrip()))
-        results.append((fx.VISION in (brain / "00_PROJECT.md").read_text(encoding="utf-8"), "brain history (Vision) preserved"))
-        tracked = subprocess.run(["git", "ls-files", "--", f"{genos.name}/AGENTS.md", f"{genos.name}/guides/scripts/doctor.py"], cwd=repo, capture_output=True, text=True).stdout.split()
-        results.append((len(tracked) == 2, "kernel files are tracked by git (committed or staged) for fresh clones"))
-    else:
-        raise SystemExit(f"unknown stage {stage}")
-    return results
+    if stage == "legacy":
+        return results + _legacy(repo, genos)
+    try:
+        data = doctor.parse_progress((brain / "20_PROGRESS.yaml").read_bytes().decode("utf-8"))
+    except (OSError, ValueError) as exc:  # missing, not UTF-8, or outside the genOS YAML subset
+        return results + [(False, f"20_PROGRESS.yaml is readable: {exc}")]
+    return results + (_kickoff(repo, genos, data) if stage == "kickoff" else _shutdown(repo, genos, data))
 
 
 def main(argv: list[str] | None = None) -> int:

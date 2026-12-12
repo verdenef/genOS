@@ -1,8 +1,14 @@
 """Build a scratch repository for the M4.4 agent smoke test.
 
 Usage: python tests/agent_smoke/setup_repo.py DIR --layout root|sidecar|legacy-3.2
-legacy-3.2 rebuilds a genOS 3.2 sidecar from git history (commit b11122f) with the pre-DEC-014
-.gitignore (dae46a9) and a 3.2-schema brain (no schema_version or active_plan keys).
+root and sidecar run `genos init` from this checkout and apply the 4.x Day 0 (genos_fixtures.day0).
+legacy-3.2 rebuilds what genOS 3.2 setup left in a sidecar, from git history: the kernel of commit
+b11122f (Framework Version 3.2) in genOS/, its brain started from b11122f:templates/brain (schema_version 2,
+3.2 roadmap fields), the 3.2 sidecar .gitignore (dae46a9, pre-DEC-014), and the root discovery files 3.2
+setup asked for (README "Quickstart", setup-init.md "Subdirectory Discovery Check"): .agents/, .cursor/,
+and a root CLAUDE.md pointing to genOS/AGENTS.md. 3.2 created no root AGENTS.md pointer. The .agents/ and
+.cursor/ files are 3.2's verbatim, so some still say "AGENTS.md in the project root"; that is how 3.2 shipped.
+DIR must be empty and outside this genOS checkout.
 """
 
 from __future__ import annotations
@@ -20,11 +26,10 @@ sys.path[:0] = [str(REPO / "src"), str(REPO / "tests")]
 
 import genos_fixtures as fx  # noqa: E402
 from genos_cli import scaffold  # noqa: E402
-from genos_cli.kernel import KERNEL  # noqa: E402
 
 LEGACY_COMMIT = "b11122f"
 LEGACY_GITIGNORE = "dae46a9:templates/sidecar.gitignore"
-IDENTITY = ["-c", "user.name=genOS Smoke", "-c", "user.email=smoke@example.invalid"]
+IDENTITY = ["-c", "user.name=genOS Smoke", "-c", "user.email=smoke@example.invalid", "-c", "commit.gpgsign=false"]
 
 
 def git(cwd: Path, *args: str) -> bytes:
@@ -35,6 +40,33 @@ def legacy_available() -> bool:
     return subprocess.run(["git", "cat-file", "-e", f"{LEGACY_COMMIT}^{{commit}}"], cwd=REPO, capture_output=True).returncode == 0
 
 
+LEGACY_M1_TEMPLATE = (
+    "## M1 \u2014 _TBD_\n\n- **Status:** planned\n- **Objective:** _TBD_\n- **Success criteria:**\n  - _TBD_\n"
+    "- **Children:** _TBD_\n- **Done when:** _TBD_"
+)
+# fx.M1_SECTION in the 3.2 roadmap fields (no Deliverables / Completion criteria / Dependencies / Systems in 3.2).
+LEGACY_M1_SECTION = (
+    "## M1 \u2014 Greeter\n\n- **Status:** active\n- **Objective:** Print a greeting from the command line.\n"
+    "- **Success criteria:**\n  - `python hello.py` prints `Hello, genOS`.\n"
+    "- **Children:** none\n- **Done when:** `hello.py` exists and `python hello.py` prints `Hello, genOS`."
+)
+LEGACY_INDEX_ROW = ("| M1 | \u2014 | planned | _TBD_ \u2014 First major program milestone |", "| M1 | \u2014 | active | Greeter |")
+
+
+def day0_3_2(brain: Path) -> None:
+    """fx.day0 for a 3.2 brain: same Vision and M1 Greeter, written in the 3.2 template's own fields."""
+    fx.edit(brain / "00_PROJECT.md", "## Vision\n\n_TBD_", f"## Vision\n\n{fx.VISION}")
+    roadmap = brain / "50_ROADMAP.md"
+    fx.edit(roadmap, *LEGACY_INDEX_ROW)
+    fx.edit(roadmap, LEGACY_M1_TEMPLATE, LEGACY_M1_SECTION)
+    progress = brain / "20_PROGRESS.yaml"
+    fx.set_key(progress, "current_milestone", "M1")
+    fx.set_key(progress, "last_updated", '"2026-12-13"')
+    fx.set_key(progress, "last_agent", "day0-fixture")
+    fx.set_key(progress, "last_ide", "test")
+    fx.set_key(progress, "session_summary", '"Day 0 setup done: Vision set, M1 Greeter active, no code yet."')
+
+
 def _legacy(dest: Path) -> Path:
     genos = dest / "genOS"
     with tarfile.open(fileobj=io.BytesIO(git(REPO, "archive", "--format=tar", LEGACY_COMMIT))) as archive:
@@ -42,22 +74,22 @@ def _legacy(dest: Path) -> Path:
             archive.extractall(genos, filter="data")
         else:
             archive.extractall(genos)
-    for rel in ("brain", "docs", ".github"):
+    for rel in ("brain", "docs", ".github"):  # genOS's own self-hosted brain and design docs, not shipped to projects
         shutil.rmtree(genos / rel, ignore_errors=True)
     for rel in (".agents", ".cursor", "CLAUDE.md"):  # 3.2 sidecars kept discovery files at the repository root
         if (genos / rel).exists():
             shutil.move(str(genos / rel), str(dest / rel))
+    fx.edit(dest / "CLAUDE.md", "Read and follow `AGENTS.md`.", "Read and follow `genOS/AGENTS.md`.")
     (genos / ".gitignore").write_bytes(git(REPO, "show", LEGACY_GITIGNORE))
-    shutil.copytree(KERNEL / "templates" / "brain", genos / "brain")
-    fx.day0(genos / "brain")
-    progress = genos / "brain" / "20_PROGRESS.yaml"
-    text = progress.read_bytes().decode("utf-8").replace("\r\n", "\n")
-    text = "".join(line for line in text.splitlines(keepends=True) if not line.startswith(("schema_version:", "active_plan:")))
-    progress.write_bytes(text.encode("utf-8"))
+    shutil.copytree(genos / "templates" / "brain", genos / "brain")  # b11122f:templates/brain, as 3.2 setup-init did
+    day0_3_2(genos / "brain")
     return genos
 
 
 def build(dest: Path, layout: str) -> Path:
+    dest = dest.resolve()
+    if dest == REPO or REPO in dest.parents:
+        raise SystemExit(f"{dest} is inside the genOS checkout {REPO}; use a directory outside it")
     if dest.exists() and any(dest.iterdir()):
         raise SystemExit(f"{dest} is not empty")
     dest.mkdir(parents=True, exist_ok=True)

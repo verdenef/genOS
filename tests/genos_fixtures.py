@@ -7,6 +7,7 @@ from pathlib import Path
 
 from genos_cli.kernel import load_script
 
+_DOCTOR = load_script("doctor")
 VISION = "A command line greeter that proves genOS end to end."
 _TEMPLATE_M1 = (
     "## M1 — _TBD_\n\n- **Status:** planned\n- **Objective:** _TBD_\n- **Deliverables:**\n  - _TBD_\n"
@@ -67,9 +68,17 @@ def kickoff_checkpoint(brain: Path, plan: str = "docs/plans/greeter.md") -> None
     set_key(progress, "working_on", '\n  - "M1 Task 1: hello.py (owner: claude-code@test, since: 2026-12-13)"')
 
 
+def _sign_handoff(progress: Path, summary: str) -> None:
+    """AGENTS.md SHUTDOWN steps 7-8: who wrote the handoff, when, and the self-contained summary."""
+    set_key(progress, "last_updated", '"2026-12-14"')
+    set_key(progress, "last_agent", "claude-code")
+    set_key(progress, "last_ide", "test")
+    set_key(progress, "session_summary", f'"{summary}"')
+
+
 def pause_shutdown(brain: Path) -> None:
     """SHUTDOWN mid-milestone: keep active_plan and working_on, write the handoff."""
-    set_key(brain / "20_PROGRESS.yaml", "session_summary", '"Paused mid-M1: hello.py drafted; next agent finishes Task 1 of docs/plans/greeter.md."')
+    _sign_handoff(brain / "20_PROGRESS.yaml", "Paused mid-M1: hello.py drafted; next agent finishes Task 1 of docs/plans/greeter.md.")
 
 
 def complete_shutdown(brain: Path) -> None:
@@ -82,26 +91,62 @@ def complete_shutdown(brain: Path) -> None:
     set_key(progress, "current_milestone", "M2")
     set_key(progress, "active_plan", "null")
     set_key(progress, "working_on", "[]")
-    set_key(progress, "session_summary", '"M1 Greeter done: hello.py prints Hello, genOS. Next: kickoff to plan M2 Farewell."')
+    _sign_handoff(progress, "M1 Greeter done: hello.py prints Hello, genOS. Next: kickoff to plan M2 Farewell.")
+
+
+# Doctor's own rule (check_roadmap): a '**Completion criteria:**' label anywhere in the milestone section.
+# Recovery also needs real content after it: inline text, or '-'/'*' bullets at any indentation, optionally
+# after one blank line. A bullet that opens with its own '**Label:**' is the next field, not a criterion.
+_CRITERIA_RE = re.compile(
+    r"^[ \t]*(?:[-*][ \t]+)?\*\*Completion criteria:\*\*(?P<inline>[^\n]*)(?:\n|\Z)"
+    r"(?:[ \t]*\n)?"
+    r"(?P<items>(?:[ \t]*[-*][ \t]+(?!\*\*[^*\n]+:\*\*)[^\n]*(?:\n|\Z))*)",
+    re.MULTILINE,
+)
+
+
+def roadmap_sections(brain: Path) -> dict[str, str]:
+    """Milestone id -> section body, split exactly as doctor.py does ('## <ID> — ' up to the next '## ')."""
+    return _DOCTOR._section_bodies(_text(brain / "50_ROADMAP.md").splitlines())
+
+
+def section_status(body: str) -> str | None:
+    """The first '- **Status:**' line of a section, indented or not (doctor.py's rule)."""
+    for line in body.splitlines():
+        match = _DOCTOR.STATUS_RE.match(line.strip())
+        if match:
+            return match.group(1)
+    return None
+
+
+def completion_criteria(body: str) -> str | None:
+    """The completion criteria text of a section, or None when the label is missing, empty, or _TBD_."""
+    match = _CRITERIA_RE.search(body)
+    if not match:
+        return None
+    content = "\n".join(line.strip() for line in (match.group("inline") + "\n" + match.group("items")).splitlines() if line.strip())
+    return None if not content or "_TBD_" in content else content
 
 
 def milestone_status(brain: Path, mid: str) -> str | None:
-    match = re.search(rf"^## {re.escape(mid)} — .*?^- \*\*Status:\*\*\s*`?(\w+)", _text(brain / "50_ROADMAP.md"), re.MULTILINE | re.DOTALL)
-    return match.group(1) if match else None
+    body = roadmap_sections(brain).get(mid)
+    return None if body is None else section_status(body)
 
 
 def recovery_facts(brain: Path) -> dict:
     """What a cold-start agent needs from the brain alone (AGENTS.md zero-history recovery)."""
-    data = load_script("doctor").parse_progress(_text(brain / "20_PROGRESS.yaml"))
+    data = _DOCTOR.parse_progress(_text(brain / "20_PROGRESS.yaml"))
     mid = data.get("current_milestone")
     if not mid:
         raise AssertionError("no current_milestone")
-    if milestone_status(brain, mid) != "active":
+    body = roadmap_sections(brain).get(str(mid))
+    if body is None:
+        raise AssertionError(f"{mid} has no '## {mid} —' section in 50_ROADMAP.md")
+    if section_status(body) != "active":
         raise AssertionError(f"{mid} is not active")
-    section = re.search(rf"^## {re.escape(mid)} — .*?(?=^---|\Z)", _text(brain / "50_ROADMAP.md"), re.MULTILINE | re.DOTALL).group(0)
-    criteria = re.search(r"^- \*\*Completion criteria:\*\*\n((?:  - .*\n?)+)", section, re.MULTILINE)
-    if not criteria or "_TBD_" in criteria.group(1):
+    criteria = completion_criteria(body)
+    if criteria is None:
         raise AssertionError(f"{mid} has no completion criteria")
     if not data.get("session_summary"):
         raise AssertionError("no session_summary")
-    return {"milestone": mid, "criteria": criteria.group(1).strip(), "summary": data["session_summary"]}
+    return {"milestone": mid, "criteria": criteria, "summary": data["session_summary"]}
