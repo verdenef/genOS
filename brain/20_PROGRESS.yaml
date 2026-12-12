@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "Task 8: M4.4 agent smoke test (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "Task 10: push awaiting human approval (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
