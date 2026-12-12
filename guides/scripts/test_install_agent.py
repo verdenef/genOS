@@ -210,6 +210,37 @@ class TestInstallAgent(unittest.TestCase):
         self.assertTrue(body.startswith("# Frontend Developer Agent Personality"))
         self.assertIn("Always keep components modular.", body)
 
+    def test_installed_files_carry_provenance_marker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            install_agent.install_agent(
+                "engineering/engineering-frontend-developer.md",
+                repo_root=repo_root,
+                fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+            )
+            marker = "<!-- genos:agency-agent source=msitarzewski/agency-agents/engineering/engineering-frontend-developer.md -->"
+            skill_text = (repo_root / ".agents" / "skills" / "engineering-frontend-developer" / "SKILL.md").read_text(encoding="utf-8")
+            rule_text = (repo_root / ".cursor" / "rules" / "engineering-frontend-developer.mdc").read_text(encoding="utf-8")
+            self.assertTrue(skill_text.startswith("---\nname: engineering-frontend-developer\n"))
+            self.assertIn(marker, skill_text)
+            self.assertIn(marker, rule_text)
+
+    def test_refuses_to_overwrite_core_skill_even_with_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            core = repo_root / ".agents" / "skills" / "ponytail" / "SKILL.md"
+            core.parent.mkdir(parents=True)
+            core.write_text("---\nname: ponytail\n---\n\nCore rules.\n", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                install_agent.install_agent(
+                    "engineering/ponytail.md",
+                    repo_root=repo_root,
+                    force=True,
+                    fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+                )
+            self.assertEqual(core.read_text(encoding="utf-8"), "---\nname: ponytail\n---\n\nCore rules.\n")
+            self.assertFalse((repo_root / ".cursor" / "rules" / "ponytail.mdc").exists())
+
     def test_fetch_text_decodes_utf8_bom(self):
         mock_resp = io.BytesIO(b"\xef\xbb\xbf# Hello BOM")
         with patch("urllib.request.urlopen") as mock_urlopen:

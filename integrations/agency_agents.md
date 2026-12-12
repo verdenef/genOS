@@ -31,7 +31,7 @@ When tasked with assembling or reviewing the AI workforce, the AI must follow th
    python <genos>/guides/scripts/install_agent.py <agent_ref_1> [<agent_ref_2> ...]
    ```
    *(e.g., `python guides/scripts/install_agent.py game-development/unity-developer engineering/backend-architect`)*
-   - Accepts `<category>/<slug>.md`, short IDs, GitHub blob URLs, or raw URLs.
+   - Accepts `<category>/<slug>.md`, `<category>/<slug>` (without `.md`), GitHub blob/tree URLs, or raw URLs.
    - Automatically writes verbatim markdown with valid YAML frontmatter to both:
      - `.agents/skills/<slug>/SKILL.md` (for Claude Code, Antigravity, and portable on-disk skills)
      - `.cursor/rules/<slug>.mdc` (for Cursor IDE)

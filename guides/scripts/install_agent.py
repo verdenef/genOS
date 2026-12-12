@@ -17,6 +17,7 @@ TREE_PREFIX = f"https://github.com/{UPSTREAM_REPO}/tree/main/"
 TREE_API_URL = f"https://api.github.com/repos/{UPSTREAM_REPO}/git/trees/main?recursive=1"
 DEFAULT_DESCRIPTION = "Specialist agent persona imported from msitarzewski/agency-agents"
 EXCLUDED_ROOTS = {"docs", ".github", "examples", "scripts", "templates"}
+PROVENANCE_PREFIX = "<!-- genos:agency-agent"
 
 
 def fetch_text(url: str, timeout: int = 15) -> str:
@@ -87,12 +88,16 @@ def detect_repo_root(start_dir: Path | None = None) -> Path:
     return Path.cwd().resolve()
 
 
-def _render_skill_md(slug: str, description: str, body: str) -> str:
-    return f"---\nname: {slug}\ndescription: {json.dumps(description)}\n---\n\n{body}"
+def _provenance(rel: str) -> str:
+    return f"{PROVENANCE_PREFIX} source={UPSTREAM_REPO}/{rel} -->\n\n"
 
 
-def _render_cursor_mdc(description: str, body: str) -> str:
-    return f'---\ndescription: {json.dumps(description)}\nglobs: ""\nalwaysApply: false\n---\n\n{body}'
+def _render_skill_md(slug: str, description: str, body: str, rel: str) -> str:
+    return f"---\nname: {slug}\ndescription: {json.dumps(description)}\n---\n\n{_provenance(rel)}{body}"
+
+
+def _render_cursor_mdc(description: str, body: str, rel: str) -> str:
+    return f'---\ndescription: {json.dumps(description)}\nglobs: ""\nalwaysApply: false\n---\n\n{_provenance(rel)}{body}'
 
 
 def install_agent(
@@ -109,16 +114,22 @@ def install_agent(
     if not force and skill_path.exists() and rule_path.exists():
         return {"slug": slug, "rel": rel, "status": "skipped", "skill": str(skill_path), "rule": str(rule_path)}
 
+    if skill_path.exists() and PROVENANCE_PREFIX not in skill_path.read_text(encoding="utf-8"):
+        raise ValueError(
+            f"Refusing to overwrite '{slug}': {skill_path} exists and is not an installed Agency agent "
+            "(core skill or pre-3.3 install). Delete it manually if you really want to reinstall."
+        )
+
     raw_text = fetcher(raw_url)
     description, body = parse_upstream_agent(raw_text)
 
     if force or not skill_path.exists():
         skill_path.parent.mkdir(parents=True, exist_ok=True)
-        skill_path.write_text(_render_skill_md(slug, description, body), encoding="utf-8")
+        skill_path.write_text(_render_skill_md(slug, description, body, rel), encoding="utf-8")
 
     if force or not rule_path.exists():
         rule_path.parent.mkdir(parents=True, exist_ok=True)
-        rule_path.write_text(_render_cursor_mdc(description, body), encoding="utf-8")
+        rule_path.write_text(_render_cursor_mdc(description, body, rel), encoding="utf-8")
 
     return {"slug": slug, "rel": rel, "status": "installed", "skill": str(skill_path), "rule": str(rule_path)}
 
