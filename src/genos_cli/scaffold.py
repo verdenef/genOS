@@ -1,0 +1,98 @@
+"""`genos init`: scaffold a fresh genOS install from the bundled kernel."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, framework_version, kernel_files
+
+SIDECAR_POINTER = (
+    "# genOS\n\n"
+    "Read and follow `genOS/AGENTS.md`. It is this repository's genOS kernel: commands "
+    "(`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`), BOOT/SHUTDOWN, and project memory rules.\n"
+)
+
+
+def _copy(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+
+
+def _link(path: Path, text: str, target: str) -> str:
+    """Create path with text, or append text when the existing file never mentions target."""
+    if not path.exists():
+        path.write_bytes(text.encode("utf-8"))
+        return f"created {path.name}"
+    existing = path.read_text(encoding="utf-8", errors="replace")
+    if target in existing:
+        return f"kept {path.name} (it already points to {target})"
+    with path.open("a", encoding="utf-8", newline="") as handle:
+        handle.write(("\n" if existing.endswith("\n") else "\n\n") + text)
+    return f"appended a {target} pointer to {path.name}"
+
+
+def init(root: Path, sidecar: bool) -> list[str]:
+    """Scaffold genOS into root (or root/genOS). Writes nothing if any genOS-owned path exists."""
+    genos = root / SIDECAR_DIR if sidecar else root
+    brain = genos / "brain"
+    template_brain = KERNEL / "templates" / "brain"
+    owned = [(KERNEL / rel, genos / rel) for rel in kernel_files(KERNEL_PATHS)]
+    owned += [(src, brain / src.relative_to(template_brain)) for src in sorted(template_brain.rglob("*")) if src.is_file()]
+    if sidecar:
+        owned.append((KERNEL / "templates" / "sidecar.gitignore", genos / ".gitignore"))
+    conflicts = sorted({dst for _, dst in owned if dst.exists()} | ({brain} if brain.exists() else set()))
+    if conflicts:
+        listing = "\n".join(f"  {path}" for path in conflicts)
+        hint = "Upgrade an existing install with `genos update`."
+        if not sidecar:
+            hint += " To keep genOS out of your project root, use `genos init --sidecar`."
+        raise GenosError(f"these paths already exist, so nothing was written:\n{listing}\n{hint}")
+    for src, dst in owned:
+        _copy(src, dst)
+    report = [f"installed genOS {framework_version(genos / 'AGENTS.md')} into {genos}"]
+    for rel in kernel_files(DISCOVERY_PATHS):
+        src, dst = KERNEL / rel, root / rel
+        if not dst.exists():
+            _copy(src, dst)
+        elif dst.read_bytes() != src.read_bytes():
+            report.append(f"kept your {rel} (it differs from the genOS copy)")
+    report.append(_link(root / "CLAUDE.md", (KERNEL / "CLAUDE.md").read_text(encoding="utf-8"), "AGENTS.md"))
+    if sidecar:
+        report.append(_link(root / "AGENTS.md", SIDECAR_POINTER, "genOS/AGENTS.md"))
+    return report
+
+
+def system_python() -> str | None:
+    """A Python on PATH outside this process's environment.
+
+    uvx runs genos from a disposable cached environment, and the hook shim records the
+    interpreter path, so the hook must not be installed with this process's Python.
+    """
+    own = Path(sys.prefix).resolve()
+    for name in ("python3", "python", "py"):
+        exe = shutil.which(name)
+        if not exe:
+            continue
+        try:
+            probe = subprocess.run([exe, "-c", "import sys; print(sys.executable)"], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        found = probe.stdout.strip()
+        if probe.returncode == 0 and found and own not in Path(found).resolve().parents:
+            return found
+    return None
+
+
+def install_hook(root: Path, genos: Path, python: str | None) -> str:
+    """Run the installed copy of hook.py so the shim points into this repository."""
+    script = genos / "guides" / "scripts" / "hook.py"
+    manual = f"python {script.relative_to(root).as_posix()} install"
+    if not (root / ".git").exists():
+        return f"hook skipped: {root} is not a git repository root. After `git init`, run: {manual}"
+    if python is None:
+        return f"hook skipped: no Python found outside the uvx environment. Run: {manual}"
+    result = subprocess.run([python, str(script), "install"], cwd=root, capture_output=True, text=True)
+    return (result.stdout + result.stderr).strip() or f"hook install exited {result.returncode}"
