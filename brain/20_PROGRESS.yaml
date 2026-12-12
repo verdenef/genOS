@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "Task 1: doctor.py upgrade notices and sidecar .gitignore repair (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "Task 5: TASK-004 release notes and records (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
