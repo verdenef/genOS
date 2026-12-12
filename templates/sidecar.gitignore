@@ -1,6 +1,13 @@
-# Ignore all genOS framework scaffolding in downstream projects
+# Ignore genOS setup scaffolding in downstream sidecar installs
 /*
 
-# Allowlist project-specific memory and this ignore file
+# Allowlist project memory and the runtime kernel needed on fresh clones (DEC-014)
 !/brain/
 !/.gitignore
+!/AGENTS.md
+!/CHANGELOG.md
+!/LICENSE
+!/THIRD_PARTY_NOTICES.md
+!/guides/
+!/integrations/
+!/profiles/

@@ -14,28 +14,28 @@ You are executing the genOS Framework Auto-Updater. First verify whether the exi
 
 ### 1. Fetch Upstream Source (Read-Only)
 Do **not** modify any project files yet. Locate the latest official genOS source (`main`):
-- **Git Upstream Method:** If this repository tracks an upstream remote for `verdenef/genOS`, fetch `main`.
+- **Git Upstream Method:** If this repository tracks an upstream remote for `verdenef/genOS`, run `git fetch <remote> main`. **Never `git merge` upstream `main`** (that would pull genOS's self-hosted `brain/` and `docs/`).
 - **Direct Archive Fetch Method:** Otherwise, download and extract `https://github.com/verdenef/genOS/archive/refs/heads/main.zip` into a temporary `_genOS_Update/` folder via `curl` or PowerShell `Invoke-WebRequest`.
 - **Local Drop-In / Path Method:** If `_genOS_Update/` or a local `genOS` source path was provided by the human, inspect it directly.
 
 ### 2. Verify Drift & Detect Installation Generation
 Determine whether the genOS installation lives at repository root or inside a subdirectory (e.g. `genOS/`), then audit it against upstream:
-- **Version Check:** Check `AGENTS.md` for `> **Framework Version:**` and compare all core framework files (`AGENTS.md`, `CLAUDE.md` at repo root, `guides/guide.md`, `guides/scripts/install_agent.py`, canonical prompts in `guides/prompts/`, standard `profiles/`, core `.agents/skills/` and `.cursor/rules/`), **excluding** `brain/` and `sidecar .gitignore` (`genOS/.gitignore`).
-- **Legacy (`v1`/`v2`) Signals:** Note if `AGENTS.md` lacks `## Commands` / `## Framework Update Protocol`, if obsolete replaced prompts exist (`setup-04-framework-upgrade.md`, `setup-tooling.md`, `setup-workforce.md`, `setup-obsidian-migration.md`, `workflow-01-kickoff.md`, `workflow-02-shutdown.md`, `workflow-03-resume-session.md`, `workflow-doctor.md`, `workflow-autonomous-batch.md`), if `CLAUDE.md`/`.agents/`/`.cursor/` are missing from repo root, or if `brain/` has legacy schema issues (`Status` column in `brain/systems/README.md`, missing keys in `20_PROGRESS.yaml`).
+- **Version Check:** Read upstream `AGENTS.md` `> **Framework Version:**` as `<target-version>`. Compare local core files (`AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md` and root `AGENTS.md` pointer if nested, `guides/guide.md`, `guides/scripts/`, canonical prompts in `guides/prompts/`, `templates/`, `integrations/`, `profiles/README.md` + `profiles/templates/` + **only standard `profiles/<name>/` directories still present locally** so profiles pruned in Day 0 setup are never re-added, and core `.agents/skills/` + `.cursor/rules/`) against upstream, **excluding** `brain/` and `sidecar .gitignore` (`genOS/.gitignore`).
+- **Legacy (`v1`/`v2`) Signals:** Note if `AGENTS.md` lacks `## Commands` / `## Framework Update Protocol`, if obsolete replaced prompts exist (`setup-04-framework-upgrade.md`, `setup-tooling.md`, `setup-workforce.md`, `setup-obsidian-migration.md`, `workflow-01-kickoff.md`, `workflow-02-shutdown.md`, `workflow-03-resume-session.md`, `workflow-doctor.md`, `workflow-autonomous-batch.md`), if `CLAUDE.md`/`.agents/`/`.cursor/` (or root `AGENTS.md` pointer when nested) are missing from repo root, or if `brain/` has legacy schema issues (`Status` column in `brain/systems/README.md`, missing keys in `20_PROGRESS.yaml`, missing `60_AGENTS.md`).
 - **Graphify Readiness Check:** Check if the host repository has an existing coding codebase (skip only blank greenfield or pure-prose repos; hybrid code + manuscript repos qualify) that lacks `graphify` CLI or `graphify-out/graph.json`.
-- **Short-Circuit if Up to Date:** If all core framework files and repo-root discovery entries match upstream cleanly and no obsolete prompts remain, delete `_genOS_Update/`. If an existing coding codebase lacks Graphify, append a 1-line tip:
+- **Short-Circuit if Up to Date:** If all checked core framework files and repo-root discovery entries match upstream cleanly and no obsolete prompts remain, delete `_genOS_Update/`. If an existing coding codebase lacks Graphify, output:
   ```
-  ✅ genOS is already up to date. No changes made.
+  ✅ genOS is already up to date (v<target-version>). No changes made.
   (Tip: existing codebase detected without Graphify — run kickoff tooling to configure local --code-only code topology.)
   ```
   Otherwise output:
-  `✅ genOS is already up to date. No changes made.`
+  `✅ genOS is already up to date (v<target-version>). No changes made.`
   and **STOP**.
 
 ### 3. Propose Upgrade & Migration Plan (Wait for Approval)
 If outdated, present a clear plan before modifying any files:
-1. **Detected State → Target:** e.g., `Legacy v1 → v3.2` or `v3 outdated → v3.2`.
-2. **Core Files to Add/Update:** `AGENTS.md`, `guides/guide.md`, `guides/scripts/`, canonical `guides/prompts/` (`setup-init.md`, `update.md`, `workflow-kickoff.md`, `workflow-shutdown.md`, `workflow-batch.md`), standard `profiles/`, repo-root `CLAUDE.md`, and core `.agents/skills/` + `.cursor/rules/`.
+1. **Detected State → Target:** e.g., `Legacy v1 → v<target-version>` or `v3.2 → v<target-version>`, plus relevant `CHANGELOG.md` entries between local and target.
+2. **Core Files to Add/Update:** `AGENTS.md`, `CHANGELOG.md`, `guides/guide.md`, `guides/scripts/`, canonical `guides/prompts/` (`setup-init.md`, `update.md`, `workflow-kickoff.md`, `workflow-shutdown.md`, `workflow-batch.md`), `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and core `.agents/skills/` + `.cursor/rules/`. If local `AGENTS.md` has custom edits not in upstream, show the diff before overwriting.
 3. **Obsolete v1/v2 Files to Remove (if any):** List exact legacy prompts to prune.
 4. **Strict Shield List (Untouched During File Sync):**
    - `brain/` (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`, plus any project-specific subfolders in `brain/`)
@@ -43,21 +43,21 @@ If outdated, present a clear plan before modifying any files:
    - `.obsidian/` configuration
    - Custom profiles in `profiles/`
    - Project source code
-   - Project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/`
+   - Project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identifiable by `<!-- genos:agency-agent` provenance)
 5. **Recommended Graphify Setup (Approval-Gated):** If an existing coding codebase lacks Graphify, offer optional setup in the plan (`uv tool install "graphifyy[mcp]"`, `.graphifyignore` excluding any manuscript/prose paths like `paper/`, `manuscript/`, `*.tex`, `*.bib`, `*.docx`, `.gitignore` `graphify-out/`, `graphify extract . --code-only`, and MCP registration via `profiles/templates/mcp-graphify.json`). Skip recommendation entirely if the repo is blank or pure prose.
-6. **Post-Sync Doctor Check:** Note any non-destructive `v1`/`v2` schema repairs Doctor will run after syncing.
+6. **Post-Sync Doctor Check:** Note any non-destructive `v1`/`v2` schema repairs Doctor will run after syncing (including `templates/brain/60_AGENTS.md` if missing).
 
-**STOP and wait for human approval before applying changes.**
+**STOP and wait for explicit human approval before applying changes.**
 
 ### 4. Apply Approved Upgrade
 Once approved:
 1. Record before-hashes (or line counts/paths) of `brain/` and any project-installed Agency Agents.
-2. Apply approved updates to `AGENTS.md`, `guides/`, standard `profiles/`, repo-root `CLAUDE.md`, and ONLY core skills/rules (`genos*`, `ponytail`, `graphify`, Superpowers in `.agents/skills/` and `.cursor/rules/`). Never copy upstream `brain/` over the project's `brain/`.
+2. Apply approved updates via path-scoped `git checkout <remote>/main -- <core paths>` (if tracking git) or selective copy from `_genOS_Update/`: `AGENTS.md`, `CHANGELOG.md`, `guides/`, `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and ONLY core skills/rules (`genos*`, `ponytail`, `graphify`, Superpowers in `.agents/skills/` and `.cursor/rules/`). Never copy upstream `brain/` over the project's `brain/`.
 3. If approved by the human, configure Graphify: install tool, write `.graphifyignore`, ensure `.gitignore` contains `graphify-out/`, build graph with `graphify extract . --code-only` (offline, AST-only, zero LLM calls), and wire `graphify-mcp` if `.mcp.json` / `.cursor/mcp.json` is present. Never write graph output into `brain/`.
 4. Remove approved obsolete `v1`/`v2` prompt files and delete `_genOS_Update/`.
 
 ### 5. Post-Upgrade Doctor & Proof
-1. Read the **newly updated `AGENTS.md`** (`Doctor Protocol`) and verify/auto-repair any legacy `v1`/`v2` `brain/` schema gaps (missing `20_PROGRESS.yaml` keys, `[[wikilink]]` syntax, `brain/systems/README.md` Status column removal, Index sync) **without** erasing project history.
+1. Read the **newly updated `AGENTS.md`** (`Doctor Protocol`), run `python <genos>/guides/scripts/doctor.py <genos>/brain`, and verify/auto-repair any legacy `v1`/`v2` `brain/` schema gaps (`20_PROGRESS.yaml` keys including `active_plan`, missing `60_AGENTS.md`, `[[wikilink]]` syntax, `[[30_DECISIONS|DEC-XXX]]`, `brain/systems/README.md` Status column removal, Index sync) **without** erasing project history. Re-run `doctor.py` until exit `0`.
 2. Confirm `brain/` history and project-installed Agency Agents remain preserved, then print the Upgrade Health Report:
 
 ```markdown

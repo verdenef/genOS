@@ -1,6 +1,6 @@
 # genOS
 
-[![Framework Version](https://img.shields.io/badge/genOS-v3.2-2563eb?style=flat-square)](AGENTS.md)
+[![Framework Version](https://img.shields.io/badge/genOS-v3.3-2563eb?style=flat-square)](AGENTS.md)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
 [![Supported IDEs](https://img.shields.io/badge/Works%20with-Claude%20Code%20%7C%20Cursor%20%7C%20Antigravity%20%7C%20Codex-4f46e5?style=flat-square)](guides/guide.md#tool-setup-bootstrapping)
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)
@@ -138,6 +138,7 @@ genOS recommends models by capability tier rather than hardcoded version strings
 ```
 genOS/
 ├── AGENTS.md                        # Universal kernel — authoritative operational rules
+├── CHANGELOG.md                     # Framework release history
 ├── CLAUDE.md                        # Claude Code entry point (points to AGENTS.md)
 ├── LICENSE                          # MIT License for genOS
 ├── README.md                        # Repository overview (this file)
@@ -157,7 +158,7 @@ genOS/
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
 ├── guides/                          # User guide (guide.md), workflow prompts, and plans
-│   └── scripts/                     # Framework scripts (install_agent.py: Agency Agents auto-installer)
+│   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
 ```
@@ -172,10 +173,10 @@ genOS/
 Open your project in an AI IDE/CLI with terminal access and paste:
 ```text
 Install genOS into a `genOS/` subfolder in this repository from https://github.com/verdenef/genOS/archive/refs/heads/main.zip (using a temporary `_genOS_Temp/` folder, then deleting it after):
-1. Copy `AGENTS.md`, `guides/`, `profiles/`, `integrations/`, `templates/`, and `README.md` into `genOS/`.
+1. Copy `AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `profiles/`, `integrations/`, `templates/`, and `README.md` into `genOS/`.
 2. Initialize `genOS/brain/` from `templates/brain/` (do NOT copy the upstream repo's self-hosted `brain/`, `docs/superpowers/`, or `scratch/`).
-3. Copy `genOS/templates/sidecar.gitignore` to `genOS/.gitignore` (so Git tracks only `genOS/brain/` and `genOS/.gitignore`), and append `genOS/templates/project-root.gitignore` to your project root `.gitignore` to prevent ephemeral AI execution scratch (`.superpowers/`, `.claude/`, `*.tmp`) from leaking into commits.
-4. Merge `.agents/` and `.cursor/` into the repository root, and create/append root `CLAUDE.md` so it points to `genOS/AGENTS.md` (preserving any existing files/rules in this repo).
+3. Copy `genOS/templates/sidecar.gitignore` to `genOS/.gitignore` (so Git tracks `genOS/brain/`, `genOS/.gitignore`, and the runtime kernel needed on fresh clones while keeping `templates/` and `README.md` ignored), and append `genOS/templates/project-root.gitignore` to your project root `.gitignore` to prevent ephemeral AI execution scratch (`.superpowers/`, `.claude/`, `*.tmp`) from leaking into commits.
+4. Merge `.agents/` and `.cursor/` into the repository root, and create/append root `CLAUDE.md` and a thin root `AGENTS.md` pointer referencing `genOS/AGENTS.md` (preserving any existing files/rules in this repo).
 5. Once installed, read `genOS/AGENTS.md` and begin Day 0 setup following `genOS/guides/prompts/setup-init.md`.
 ```
 
@@ -183,8 +184,8 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 1. Download or clone `verdenef/genOS` into your repository (either at root or inside a `genOS/` subfolder).
 2. Because `brain/` in this upstream repo tracks **genOS itself**, initialize your project's `brain/` directory from [`templates/brain/`](templates/brain/) (or let `setup-init.md` reset it for you).
 3. If installing inside a subfolder like `genOS/`:
-   - Keep `.agents/`, `.cursor/`, and a root `CLAUDE.md` pointing to `genOS/AGENTS.md` at your repo root so Claude Code and Cursor auto-detect them.
-   - Copy [`templates/sidecar.gitignore`](templates/sidecar.gitignore) to `genOS/.gitignore` so Git only tracks `genOS/brain/` and `genOS/.gitignore`. (If scaffolding was previously committed: `git rm -r --cached --ignore-unmatch genOS/guides genOS/profiles genOS/templates genOS/integrations genOS/AGENTS.md genOS/README.md`).
+   - Keep `.agents/`, `.cursor/`, a root `CLAUDE.md`, and a thin root `AGENTS.md` pointer referencing `genOS/AGENTS.md` at your repo root so Antigravity, Codex, Claude Code, and Cursor auto-detect them.
+   - Copy [`templates/sidecar.gitignore`](templates/sidecar.gitignore) to `genOS/.gitignore` so Git tracks `genOS/brain/`, `genOS/.gitignore`, and the runtime kernel needed on fresh clones (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) while keeping setup scaffolding ignored. (If setup scaffolding was previously committed: `git rm -r --cached --ignore-unmatch genOS/templates genOS/README.md`).
    - Append [`templates/project-root.gitignore`](templates/project-root.gitignore) to your repository root's `.gitignore` to isolate ephemeral scratch (`.superpowers/`, `.claude/`, `*.tmp`). (If already committed: `git rm -r --cached --ignore-unmatch .superpowers .claude .worktrees`).
 4. Open your AI chat and paste [`guides/prompts/setup-init.md`](guides/prompts/setup-init.md).
 

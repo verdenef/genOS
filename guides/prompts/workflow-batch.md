@@ -2,7 +2,7 @@
 
 > **Primary trigger:** Type `batch` in any AI chat where genOS is loaded.
 > **Alternative trigger:** `@workflow-batch.md` for explicit confirmation.
-> **Full protocol definition:** `AGENTS.md` → Commands → `batch`
+> **Full protocol definition:** `AGENTS.md` → Autonomous Batch Protocol
 
 This file provides detailed reference for the autonomous batch workflow and serves as an alternative trigger mechanism.
 
@@ -10,9 +10,9 @@ This file provides detailed reference for the autonomous batch workflow and serv
 
 # Target Configuration
 # Set your desired execution scope below:
-# - AUTO_RECOMMENDED : Agent analyzes backlogs and selects a safe, cohesive batch of 2-4 tasks.
+# - AUTO_RECOMMENDED : Agent analyzes active milestone deliverables and 40_BACKLOG.md Todo (never Icebox) and selects 2-4 cohesive tasks.
 # - ACTIVE_MILESTONE  : Executes the current active milestone from 50_ROADMAP.md.
-# - [ID_1, ID_2, ...] : Explicit list of IDs (e.g. [M2.2, M2.3] or [BACKLOG-002, BACKLOG-014]).
+# - [ID_1, ID_2, ...] : Explicit list of IDs (e.g. [M2.2, M2.3] or [TASK-001, TASK-004]).
 TARGET_SCOPE: AUTO_RECOMMENDED
 
 ---
@@ -35,19 +35,18 @@ Before modifying any project files, you must audit the active AI workforce:
 4. **HARD SAFETY HALT IF QA IS MISSING:**
    - If no dedicated QA/Auditor role exists in `brain/60_AGENTS.md`, **STOP IMMEDIATELY**.
    - Do NOT write or modify any code.
-   - Inspect the active profile in `profiles/` (e.g., `profiles/gamedev/` or `profiles/web-fullstack/`).
+   - Inspect the active profile in `profiles/` (or query `python <genos>/guides/scripts/install_agent.py --list testing`).
    - Output a clear warning to the user:
      ```markdown
      ⚠️ Pre-flight Safety Gate Triggered: Missing QA Auditor
      Autonomous batch execution requires a dedicated QA/Auditor specialist to ensure code quality and prevent unreviewed regressions.
-     
-     Recommended Agent: [Agent Name] from msitarzewski/agency-agents
-     Installation Guide:
-     1. Review the agent definition from the Agency Agents catalog: https://github.com/msitarzewski/agency-agents
-     2. Add the approved specialist to brain/60_AGENTS.md under the QA / Testing discipline.
-     3. Re-run this prompt once installed.
+
+     Recommended Agent: <category>/<agent>.md (e.g. testing/testing-reality-checker.md)
+     Approve installation? I can install it immediately via:
+       python <genos>/guides/scripts/install_agent.py <category>/<agent>.md
+     and register it in brain/60_AGENTS.md, then resume batch.
      ```
-   - Halt execution and wait for the user.
+   - Halt execution and wait for human approval.
 
 ---
 
@@ -59,11 +58,11 @@ Once the Workforce Gate passes:
    - **Explicit List (`[ID_1, ID_2, ...]`):** Verify that each task exists in `50_ROADMAP.md` or `40_BACKLOG.md`.
    - **`ACTIVE_MILESTONE`:** Read `20_PROGRESS.yaml` -> `current_milestone` and load its criteria from `50_ROADMAP.md`.
    - **`AUTO_RECOMMENDED` (Smart Backlog Clustering):**
-     - Read `40_BACKLOG.md` (Icebox & Todo) and `50_ROADMAP.md`.
-     - Detect the active project phase and systems currently in focus.
-     - Cluster **2 to 4 cohesive, related tasks** (e.g. grouping UI polish, animation tweaks, or prerequisite mechanics together) to maximize focus and protect context limits.
-     - Present the selected batch and execution order before proceeding.
-2. Confirm the local git working tree is clean.
+     - Read `40_BACKLOG.md` (`## Todo` ONLY — never pull from `## Icebox`) and `50_ROADMAP.md`.
+     - Detect the active milestone and systems currently in focus.
+     - Cluster **2 to 4 cohesive, related tasks** to maximize focus and protect context limits.
+     - Present the selected batch and execution order before proceeding, and checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
+2. Confirm the local git working tree is clean (`git status --short`).
 
 ---
 
@@ -97,20 +96,17 @@ Iterate through the batch one task at a time. For each item:
 
 As soon as the QA Auditor approves the implementation:
 
-1. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md`.
-2. **Update Roadmap or Backlog:**
+1. **Atomic Git Commit:** Commit the verified code and tests for this task (`git commit`) before updating brain handoff state or moving to the next task.
+2. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md` (only if design/status changed).
+3. **Update Roadmap or Backlog:**
    - If the task was a roadmap milestone: mark as `done` in `50_ROADMAP.md` and activate the next milestone.
-   - If the task was a backlog item: move it from `Todo`/`Icebox` to `## Done` in `40_BACKLOG.md`.
-3. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
+   - If the task was a backlog item: move it from `## Todo` to `## Done` in `40_BACKLOG.md`.
+4. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
    - Record completed work in `session_summary`.
    - Update `current_milestone` pointer if advanced.
-   - Clear completed task from `working_on`.
-4. **Sanity Gate (Mandatory Integrity Audit):**
-   - Confirm `20_PROGRESS.yaml` is valid YAML.
-   - Confirm index tables in `50_ROADMAP.md` and `30_DECISIONS.md` match section headers.
-   - Confirm no milestone deliverables leaked into `40_BACKLOG.md`.
-   - Confirm all `systems_in_scope` exist in `brain/systems/`.
-   - Confirm all file cross-references within the Brain use Obsidian `[[wikilink]]` syntax.
+   - Clear completed task from `working_on` (and set `working_on` to the next batch task if more remain).
+5. **Sanity Gate (Mandatory Integrity Audit):**
+   - Run `python <genos>/guides/scripts/doctor.py <genos>/brain` and confirm exit code `0`.
 
 ---
 

@@ -10,9 +10,9 @@ You are the genOS Setup Guide. Your job is to lead me through the entire Day 0 o
 
 1. **Clean Slate & Layout Check:**
    - **Self-Hosted Brain Check:** Inspect `brain/00_PROJECT.md`. If it contains genOS's own self-hosted framework data (e.g. Vision describes genOS itself rather than `_TBD_`) and `templates/brain/` exists, copy all files from `templates/brain/` into `brain/` first so the project starts with a clean `_TBD_` slate.
-   - **Subdirectory Discovery Check:** If genOS is inside a subfolder (e.g. `genOS/`), verify that `.agents/`, `.cursor/`, and a root `CLAUDE.md` pointing to `genOS/AGENTS.md` are placed at the repository root so IDEs auto-discover them.
-   - **Sidecar Git Isolation Check:** If genOS is inside a subfolder (e.g. `genOS/`), verify whether `genOS/.gitignore` exists. If missing, copy `templates/sidecar.gitignore` to `genOS/.gitignore` (or create it with `/*`, `!/brain/`, `!/.gitignore`) so downstream git commits never track framework scaffolding. If framework scaffolding was already tracked in git prior to running setup, run `git rm -r --cached --ignore-unmatch genOS/guides genOS/profiles genOS/templates genOS/integrations genOS/AGENTS.md genOS/README.md` to cleanly untrack it.
-   - **Repository Root Hygiene & Ephemeral Scratch Isolation:** Inspect the project root `.gitignore`. Ensure ephemeral execution scratch (`.superpowers/`, `.worktrees/`, `.claude/`, `*.tmp`) is ignored. For sidecar setups, offer the user the choice to also ignore the root AI discovery files (`.agents/`, `.cursor/`, `CLAUDE.md`) using `templates/project-root.gitignore` if they want zero AI tooling clutter in their project commits. If ephemeral files or unwanted scaffolding were already tracked, run `git rm -r --cached --ignore-unmatch .superpowers .claude .worktrees` to untrack them.
+   - **Subdirectory Discovery Check:** If genOS is inside a subfolder (e.g. `genOS/`), verify that `.agents/`, `.cursor/`, a root `CLAUDE.md`, and a thin root `AGENTS.md` pointing to `genOS/AGENTS.md` are placed at the repository root so Antigravity, Codex, Cursor, and Claude Code auto-discover the kernel.
+   - **Sidecar Git Isolation Check (DEC-014):** If genOS is inside a subfolder (e.g. `genOS/`), verify whether `genOS/.gitignore` exists. If missing, copy `templates/sidecar.gitignore` to `genOS/.gitignore` so Git tracks `genOS/brain/`, `genOS/.gitignore`, and the runtime kernel (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) needed on fresh clones while keeping `templates/` and `README.md` ignored. If setup-only scaffolding was previously tracked, run `git rm -r --cached --ignore-unmatch genOS/templates genOS/README.md`.
+   - **Repository Root Hygiene & Ephemeral Scratch Isolation:** Inspect the project root `.gitignore`. Ensure ephemeral execution scratch (`.superpowers/`, `.worktrees/`, `.claude/`, `*.tmp`) is ignored. For sidecar setups, offer the user the choice to ignore root AI discovery files (`.agents/`, `.cursor/`, `CLAUDE.md`) via `templates/project-root.gitignore` if they want local-only IDE pointers (keeping `genOS/` runtime files tracked per DEC-014). If ephemeral files were already tracked, run `git rm -r --cached --ignore-unmatch .superpowers .claude .worktrees` to untrack them.
 2. **Scan the workspace:**
    - Detect whether this is a brand new project, an existing codebase, a pure prose manuscript repository, or a **hybrid code + research-paper repository**.
    - Note codebase maturity and size (inspect existing source directories or ~20+ source files, excluding `genOS/`, `node_modules/`, `vendor/`, `build/`, `.git/`).
@@ -76,9 +76,7 @@ Immediately after tooling is ready:
 ## Phase 4: Integrity Verification & Day 0 Handoff
 
 1. Run the **Brain Doctor self-check**:
-   - Verify `brain/20_PROGRESS.yaml` is valid YAML and points to the first active milestone in `50_ROADMAP.md`.
-   - Verify index tables in `50_ROADMAP.md` and `30_DECISIONS.md` are synchronized.
-   - Verify system files exist in `brain/systems/`.
+   - Execute `python <genos>/guides/scripts/doctor.py <genos>/brain` and confirm exit code `0` (`OK:`).
 2. **Workspace Hygiene (Prune Unused Profiles):**
    - Delete the unused profile folders in `profiles/`, keeping only `profiles/README.md`, `profiles/templates/` (if Graphify is used), and our active profile (e.g., `profiles/<selected-profile>/`), so the project repository stays clean and unbloated.
 3. **CRITICAL GUARDRAIL:** HALT immediately. Do NOT begin writing implementation code, scaffolding mock files, or executing milestones in this chat session.

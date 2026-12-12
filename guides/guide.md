@@ -46,21 +46,21 @@ Before you can use genOS for daily development, install and initialize it for yo
 Open a brand-new or existing project in Claude Code, Cursor, Antigravity, or Codex and paste:
 ```text
 Install genOS into a `genOS/` subfolder in this repository from https://github.com/verdenef/genOS/archive/refs/heads/main.zip (using a temporary `_genOS_Temp/` folder, then deleting it after):
-1. Copy `AGENTS.md`, `guides/`, `profiles/`, `integrations/`, `templates/`, and `README.md` into `genOS/`.
+1. Copy `AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `profiles/`, `integrations/`, `templates/`, and `README.md` into `genOS/`.
 2. Initialize `genOS/brain/` from `templates/brain/` (do NOT copy the upstream repo's self-hosted `brain/`, `docs/superpowers/`, or `scratch/`).
-3. Copy `genOS/templates/sidecar.gitignore` to `genOS/.gitignore` (so Git tracks only `genOS/brain/` and `genOS/.gitignore`), and append `genOS/templates/project-root.gitignore` to your project root `.gitignore` to prevent ephemeral AI execution scratch (`.superpowers/`, `.claude/`, `*.tmp`) from leaking into commits.
-4. Merge `.agents/` and `.cursor/` into the repository root, and create/append root `CLAUDE.md` so it points to `genOS/AGENTS.md` (preserving any existing files/rules in this repo).
+3. Copy `genOS/templates/sidecar.gitignore` to `genOS/.gitignore` (so Git tracks `genOS/brain/`, `genOS/.gitignore`, and the runtime kernel needed on fresh clones while keeping `templates/` and `README.md` ignored), and append `genOS/templates/project-root.gitignore` to your project root `.gitignore` to prevent ephemeral AI execution scratch (`.superpowers/`, `.claude/`, `*.tmp`) from leaking into commits.
+4. Merge `.agents/` and `.cursor/` into the repository root, and create/append root `CLAUDE.md` and a thin root `AGENTS.md` pointer referencing `genOS/AGENTS.md` (preserving any existing files/rules in this repo).
 5. Once installed, read `genOS/AGENTS.md` and begin Day 0 setup following `genOS/guides/prompts/setup-init.md`.
 ```
 
 ### Option B: Manual Download *(for sandboxed or offline setups)*
 1. **Clean Starter Brain:** Because `brain/` inside the upstream genOS repo tracks genOS itself, copy the clean `_TBD_` files from `templates/brain/` into your project's `brain/` directory (the setup wizard also verifies this).
-2. **Root Discovery (if placed in a subfolder like `genOS/`):** Keep `.agents/`, `.cursor/`, and a root `CLAUDE.md` pointing to `genOS/AGENTS.md` at the repository root.
-3. **Sidecar Git Isolation:** When placing genOS in a subfolder (e.g. `genOS/`), copy `templates/sidecar.gitignore` to `genOS/.gitignore` so Git tracks only `genOS/brain/` and `genOS/.gitignore`, completely ignoring framework scaffolding (`guides/`, `profiles/`, `templates/`, etc.). If an existing project already tracked or pushed scaffolding files to git, untrack them cleanly:
+2. **Root Discovery (if placed in a subfolder like `genOS/`):** Keep `.agents/`, `.cursor/`, a root `CLAUDE.md`, and a thin root `AGENTS.md` pointer referencing `genOS/AGENTS.md` at the repository root.
+3. **Sidecar Git Isolation:** When placing genOS in a subfolder (e.g. `genOS/`), copy `templates/sidecar.gitignore` to `genOS/.gitignore` so Git tracks `genOS/brain/`, `genOS/.gitignore`, and the runtime kernel (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) while keeping setup scaffolding ignored (`templates/`, `README.md`). If setup scaffolding was previously committed, untrack it cleanly:
    ```bash
-   git rm -r --cached --ignore-unmatch genOS/guides genOS/profiles genOS/templates genOS/integrations genOS/AGENTS.md genOS/README.md
+   git rm -r --cached --ignore-unmatch genOS/templates genOS/README.md
    ```
-4. **Root Gitignore Hygiene:** Append [`templates/project-root.gitignore`](templates/project-root.gitignore) to your repository root's `.gitignore` to isolate ephemeral scratch (`.superpowers/`, `.claude/`, `*.tmp`). If already committed, untrack them cleanly:
+4. **Root Gitignore Hygiene:** Append [`templates/project-root.gitignore`](../templates/project-root.gitignore) to your repository root's `.gitignore` to isolate ephemeral scratch (`.superpowers/`, `.claude/`, `*.tmp`). If already committed, untrack them cleanly:
    ```bash
    git rm -r --cached --ignore-unmatch .superpowers .claude .worktrees
    ```
@@ -70,6 +70,7 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 ```
 genOS/
 ├── AGENTS.md                        # Universal kernel — authoritative operational rules
+├── CHANGELOG.md                     # Framework release history
 ├── CLAUDE.md                        # Claude Code entry point (points to AGENTS.md)
 ├── README.md                        # Repository overview
 ├── .agents/skills/                  # On-demand skills (Superpowers, Ponytail, Graphify, genOS commands)
@@ -80,7 +81,7 @@ genOS/
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
 ├── guides/                          # User guide (guide.md), workflow prompts, and plans
-│   └── scripts/                     # Framework scripts (install_agent.py: Agency Agents auto-installer)
+│   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
 ```
@@ -160,7 +161,7 @@ For medium-to-large codebases, Graphify (PyPI `graphifyy`) maps classes, methods
    - Build the initial graph: `graphify extract . --code-only`
    - Refresh incrementally after code edits: `graphify update .`
 3. **Wire MCP (optional alongside CLI `graphify explain`):**
-   - Use [`profiles/templates/mcp-graphify.json`](profiles/templates/mcp-graphify.json) in `.mcp.json` / `.cursor/mcp.json` (for Claude Code / Cursor).
+   - Use [`profiles/templates/mcp-graphify.json`](../profiles/templates/mcp-graphify.json) in `.mcp.json` / `.cursor/mcp.json` (for Claude Code / Cursor).
    - For standalone desktop apps launched outside a project folder (like Claude Desktop's Chat tab), point `command` and `--graph` to their absolute paths.
 4. **Important Limit:** Code graphs are syntactic—agents still run `grep` for string-based lookups (`GameObject.Find`, `FindProperty`, menu paths, scene/prefab files) and Grep-confirm `INFERRED` edges.
 
