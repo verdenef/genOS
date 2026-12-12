@@ -16,6 +16,7 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 
 - [TASK-003] Evaluate ECC (https://github.com/affaan-m/ECC, MIT) security tooling (AgentShield scanner, security-review skill) as an optional genOS security specialist, since genOS has no security discipline today. Evaluation and source review only: do not install packages, run its hooks, or execute its code without explicit human approval (it runs hooks automatically and its README warns about malicious mirrors). Output a recommendation; any adoption that changes the workforce model needs a `DEC-XXX`. Its context-budget / strategic-compact guidance is optional reading when planning M4.2.
 - [TASK-005] Rerun the M4.4 agent smoke scenarios (`tests/agent_smoke/`) through the `claude` CLI in each scratch repository, so the test also proves IDE discovery (auto-loading `CLAUDE.md`, `.cursor/rules/`, `.agents/skills/`); cold subagents are told the repository path and cannot prove it. Needs the CLI installed and spends tokens; ask the human first.
+- [TASK-006] `doctor.py` accepts an active milestone whose `**Completion criteria:**` label is empty or `_TBD_` (it checks only that the label exists; the `templates/brain` M1 is `planned` with `_TBD_`, so a fix must treat active and planned differently). Found by the M4.4 smoke harness (`tests/agent_smoke/`).
 
 ## Done
 

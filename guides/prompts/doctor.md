@@ -27,6 +27,7 @@ Run when the user issues the `doctor` command. First execute `python <genos>/gui
 | Missing YAML keys | Add scalar keys as `null`; list keys as `[]` |
 | Missing `60_AGENTS.md` (v2 migration) | Copy `templates/brain/60_AGENTS.md` into `brain/` |
 | Invalid milestone pointer | Ask human (cannot guess) |
+| Active/planned milestone lacks `- **Completion criteria:**` | Move its existing criteria under `- **Completion criteria:**` (genOS 3.2 roadmaps used `Success criteria` / `Done when`; their outputs go under `- **Deliverables:**`), keeping the content; ask the human if it has none |
 | Index/section desync | Rebuild Index from section headers |
 | State bleed (Doing in Backlog) | Remove the invalid column/markers |
 | Missing system file for scope entry | Remove from `systems_in_scope` |
