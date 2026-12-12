@@ -23,13 +23,16 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M1 | — | done | Core Kernel & Brain Architecture (v1 - v2) |
 | M2 | — | done | genOS v3 Ergonomics, Superpowers Integration & Self-Hosting |
 | M3 | — | done | Workflow Hardening |
-| M4 | — | active | Package Distribution & CLI Bootstrapping |
+| M4 | — | active | Real-World Readiness |
+| M4.1 | M4 | active | Enforcement |
+| M4.2 | M4 | planned | Token Efficiency |
+| M4.3 | M4 | planned | CLI Distribution |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4`
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3`)
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -100,15 +103,70 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ---
 
-## M4 — Package Distribution & CLI Bootstrapping
+## M4 — Real-World Readiness
 
 - **Status:** active
-- **Objective:** Provide a lightweight CLI tool (`npx genos init` or `pip install genos-cli`) to scaffold or upgrade genOS in any project repository with a single command.
+- **Objective:** genOS works correctly for users who do not know its rules, keeps per-session token cost bounded, and installs with one command, so it is ready for wide real-world adoption.
 - **Deliverables:**
-  - Lightweight CLI runner/tool (`genos init`, `genos update`, `genos doctor`).
-  - Zero-dependency project initialization bootstrapping fresh projects from `templates/brain/`.
-  - Automatic IDE environment detection and rule/config installation (.cursor, .gemini, etc.).
+  - Child milestones `M4.1` Enforcement, `M4.2` Token Efficiency, and `M4.3` CLI Distribution, delivered in that order.
+- **Completion criteria:**
+  - `M4.1`, `M4.2`, and `M4.3` are all `done`.
+- **Dependencies:** M3
+- **Systems:** Kernel, Updater, Skills, Workforce
+- **Spec:** `docs/superpowers/specs/2026-12-12-genos-real-world-readiness-design.md`
+- **Deferred:** team collaboration (`TASK-001` in [[40_BACKLOG]]).
+
+---
+
+## M4.1 — Enforcement
+
+- **Status:** active
+- **Objective:** Brain integrity is enforced automatically instead of relying on the agent remembering to run Doctor or SHUTDOWN.
+- **Deliverables:**
+  - `doctor.py --fix` for mechanical, lossless repairs only (missing keys, `null` lists, bare decision links).
+  - New `doctor.py` checks: Empty Brain detection and `schema_version` match.
+  - Git pre-commit hook that runs `doctor.py` only when `brain/` files are staged and blocks invalid brain commits; installer chains onto existing hooks instead of overwriting them.
+  - GitHub Actions CI for this repository plus a copyable downstream workflow template.
+  - Day 0 setup and `update` offer hook installation (approval-gated).
+- **Completion criteria:**
+  - In a temporary repo, an invalid staged brain is blocked, a code-only commit is not blocked, and a valid brain commits.
+  - Installing the hook over an existing pre-commit hook preserves and still runs the original.
+  - `--fix` is covered by tests and never touches non-mechanical issues.
+  - CI passes on this repository.
+- **Dependencies:** M3
+- **Systems:** Kernel
+
+---
+
+## M4.2 — Token Efficiency
+
+- **Status:** planned
+- **Objective:** BOOT cost is bounded and no longer grows linearly with project history.
+- **Deliverables:**
+  - Lean always-loaded `AGENTS.md`; Update, Batch, Doctor details, Model & Session, and Bootstrapping move to on-demand files under `guides/protocols/`, each named explicitly in the Commands table.
+  - Index-first decision loading: BOOT reads the Decisions Index plus entries linked from in-scope systems and any `proposed` decisions.
+  - BOOT budget checker enforced in CI.
+  - Decision record for the kernel split and a `CHANGELOG.md` entry with upgrade notes (likely genOS 4.0).
+- **Completion criteria:**
+  - The BOOT read set for this repository is at or below ~40 KB (~10k tokens), checked in CI.
+  - Every on-demand protocol file named in the Commands table exists, and every moved section has exactly one home.
+  - `doctor.py` passes on `brain/` and on `templates/brain --template`.
+- **Dependencies:** M4.1
+- **Systems:** Kernel, Updater, Skills
+
+---
+
+## M4.3 — CLI Distribution
+
+- **Status:** planned
+- **Objective:** One command installs, upgrades, and validates genOS in any repository.
+- **Deliverables:**
+  - Stdlib-only Python package on PyPI (run via `uvx` or `pipx`) exposing `init [--sidecar]`, `update`, `doctor [--fix]`, and `install-agent`, reusing `doctor.py` and `install_agent.py`.
+  - `init` scaffolds `brain/` from `templates/brain/`, the sidecar `.gitignore`, and root discovery pointers (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules/genos.mdc`), and offers the M4.1 hook.
+  - Tag-triggered GitHub Actions release to PyPI; package version tracks Framework Version.
 - **Completion criteria:**
   - Running the CLI initializer in a fresh directory scaffolds `brain/` from `templates/brain/` and passes `doctor.py --template`.
   - IDE discovery files (`.cursor`, `CLAUDE.md`, `AGENTS.md`) are wired for both root and sidecar installs.
-- **Done when:** A developer can execute a single CLI command in an arbitrary project root and immediately begin using genOS with full IDE integration.
+  - An end-to-end `uvx` install-and-init run passes in CI on Windows, macOS, and Linux.
+- **Dependencies:** M4.2
+- **Systems:** Kernel, Updater, Workforce
