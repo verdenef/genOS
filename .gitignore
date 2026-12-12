@@ -21,3 +21,6 @@ graphify-out/
 __pycache__/
 *.py[cod]
 
+
+# Python package build output (uv build)
+dist/

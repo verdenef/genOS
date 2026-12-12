@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "genos-cli"
+dynamic = ["version"]
+description = "Install, upgrade, and validate the genOS Project Brain kernel for AI-assisted development."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/verdenef/genOS"
+
+[project.scripts]
+genos = "genos_cli.cli:main"
+genos-cli = "genos_cli.cli:main"
+
+[tool.hatch.version]
+path = "AGENTS.md"
+pattern = 'Framework Version:\*\*\s*(?P<version>[0-9]+(?:\.[0-9]+)*)'
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src", "/README.md", "/CLAUDE.md", "/AGENTS.md", "/CHANGELOG.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md",
+  "/guides", "/integrations", "/profiles", "/templates", "/.agents", "/.cursor/rules",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/genos_cli"]
+
+# Keep in sync with KERNEL_PATHS + DISCOVERY_PATHS + CLAUDE.md in src/genos_cli/kernel.py (tested).
+[tool.hatch.build.targets.wheel.force-include]
+"AGENTS.md" = "genos_cli/kernel/AGENTS.md"
+"CHANGELOG.md" = "genos_cli/kernel/CHANGELOG.md"
+"LICENSE" = "genos_cli/kernel/LICENSE"
+"THIRD_PARTY_NOTICES.md" = "genos_cli/kernel/THIRD_PARTY_NOTICES.md"
+"guides" = "genos_cli/kernel/guides"
+"integrations" = "genos_cli/kernel/integrations"
+"profiles" = "genos_cli/kernel/profiles"
+"templates" = "genos_cli/kernel/templates"
+".agents" = "genos_cli/kernel/.agents"
+".cursor/rules" = "genos_cli/kernel/.cursor/rules"
+"CLAUDE.md" = "genos_cli/kernel/CLAUDE.md"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
