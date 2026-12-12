@@ -170,7 +170,7 @@ This does **not** mean:
 
 ## Commands
 
-When the user's message begins with a command keyword below (case-insensitive, optionally followed by context), execute the corresponding protocol. **Before executing a command, read the file named in its row**: it is the only home of that protocol's details (DEC-015). If that file is missing, run `update` from upstream (BOOT step 1). The user does not need to paste a prompt file. Users may also `@`-mention that file as an alternative trigger; both paths produce the same result.
+When the user's message begins with a command keyword below (case-insensitive, optionally followed by context), execute the corresponding protocol. **Before executing a command, read the file named in its row**: it is the only home of that protocol's details (DEC-015). If missing, run `update` from upstream (BOOT step 1). The user does not need to paste a prompt file. Users may also `@`-mention that file as an alternative trigger; both paths produce the same result.
 
 **Syntax:** `<command>` or `<command> <user intent>`
 
@@ -194,7 +194,7 @@ Model tiers and new-session rules: `guides/prompts/workflow-kickoff.md` → Mode
 ## BOOT sequence
 
 1. Read this file (`AGENTS.md`)
-   - VALIDATE: `<genos>/guides/prompts/update.md`, `guides/prompts/doctor.md`, and `guides/scripts/doctor.py` exist. If any is missing, an older updater stopped early: tell the human, then run the `update` protocol from upstream `https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md` (the local copy may be stale) before anything else.
+   - VALIDATE: `<genos>/guides/prompts/update.md`, `guides/prompts/doctor.md`, and `guides/scripts/doctor.py` exist. If any is missing, an older updater stopped early: tell the human, then run the `update` protocol from upstream `https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md` before anything else.
 2. Read `brain/00_PROJECT.md`
    - VALIDATE: If Vision is `_TBD_`, activate Empty Brain Protocol and stop.
 3. Read `brain/20_PROGRESS.yaml`
