@@ -118,6 +118,17 @@ class TestPlanUpdate(UpdateCase):
             self.assertEqual((root / "LICENSE").read_text(encoding="utf-8"), "Proprietary\n")
             self.assertNotIn(root / "LICENSE", self.dsts(plan))
 
+    def test_root_install_deleted_license_is_not_readded(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            scaffold.init(root, sidecar=False)
+            (root / "LICENSE").unlink()
+            set_version(root / "AGENTS.md", "3.3")
+            plan = update.plan_update(root)
+            self.assertNotIn(root / "LICENSE", self.dsts(plan))
+            update.apply_update(plan)
+            self.assertFalse((root / "LICENSE").exists())
+
     def test_sidecar_license_is_updated(self):
         (self.genos / "LICENSE").write_text("modified\n", encoding="utf-8")
         self.assertEqual(self.dsts(update.plan_update(self.root)).get(self.genos / "LICENSE"), "changed")

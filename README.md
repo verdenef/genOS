@@ -1,6 +1,6 @@
 # genOS
 
-[![Framework Version](https://img.shields.io/badge/genOS-v4.0-2563eb?style=flat-square)](AGENTS.md)
+[![Framework Version](https://img.shields.io/badge/genOS-v4.1-2563eb?style=flat-square)](AGENTS.md)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
 [![Supported IDEs](https://img.shields.io/badge/Works%20with-Claude%20Code%20%7C%20Cursor%20%7C%20Antigravity%20%7C%20Codex-4f46e5?style=flat-square)](guides/guide.md#tool-setup-bootstrapping)
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)

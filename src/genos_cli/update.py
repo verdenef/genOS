@@ -59,7 +59,7 @@ def plan_update(root: Path) -> UpdatePlan:
     changes, shielded = [], []
     for rel, dst in pairs:
         src = KERNEL / rel
-        if rel in ROOT_OWNED and genos == root and dst.exists():
+        if rel in ROOT_OWNED and genos == root:
             continue
         if not dst.exists():
             changes.append(Change("new", src, dst))

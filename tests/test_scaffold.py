@@ -142,6 +142,23 @@ class TestHook(ScaffoldCase):
     def test_system_python_rejects_symlinked_env_interpreter(self):
         own = str(Path(sys.prefix).resolve())
         fake = subprocess.CompletedProcess([], 0, stdout=f"/cache/env/bin/python3\n{own}\n", stderr="")
-        which = lambda name: "/fake/python3" if name == "python3" else None  # noqa: E731
+        which = lambda name, path=None: "/fake/python3" if name == "python3" else None  # noqa: E731
         with mock.patch.object(scaffold.shutil, "which", side_effect=which), mock.patch.object(scaffold.subprocess, "run", return_value=fake):
             self.assertIsNone(scaffold.system_python())
+
+    def test_system_python_searches_past_the_env_interpreter_on_path(self):
+        own = str(Path(sys.prefix).resolve())
+        other = str(Path(sys.prefix).resolve().parent / "elsewhere")
+        dir_a, dir_b = "/uvx/env/bin", "/usr/bin"
+        exe_a, exe_b = f"{dir_a}/python3", f"{dir_b}/python3"
+        which = lambda name, path=None: f"{path}/python3" if name == "python3" and path else None  # noqa: E731
+
+        def run(cmd, **kwargs):
+            if cmd[0] == exe_a:
+                return subprocess.CompletedProcess([], 0, stdout=f"{exe_a}\n{own}\n", stderr="")
+            return subprocess.CompletedProcess([], 0, stdout=f"{exe_b}\n{other}\n", stderr="")
+
+        with mock.patch.dict(os.environ, {"PATH": os.pathsep.join([dir_a, dir_b])}), \
+                mock.patch.object(scaffold.shutil, "which", side_effect=which), \
+                mock.patch.object(scaffold.subprocess, "run", side_effect=run):
+            self.assertEqual(scaffold.system_python(), exe_b)

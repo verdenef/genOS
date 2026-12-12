@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -78,19 +79,26 @@ def system_python() -> str | None:
 
     uvx runs genos from a disposable cached environment, and the hook shim records the
     interpreter path, so the hook must not be installed with this process's Python.
+    The environment's own bin directory is usually first on PATH and holds python3 and
+    python, so every PATH entry is searched, not just the first match for each name.
     """
     own = Path(sys.prefix).resolve()
+    seen = set()
     for name in ("python3", "python", "py"):
-        exe = shutil.which(name)
-        if not exe:
-            continue
-        try:
-            probe = subprocess.run([exe, "-c", "import sys; print(sys.executable); print(sys.prefix)"], capture_output=True, text=True, timeout=30)
-        except (OSError, subprocess.TimeoutExpired):
-            continue
-        lines = probe.stdout.splitlines()
-        if probe.returncode == 0 and len(lines) == 2 and Path(lines[1]).resolve() != own:
-            return lines[0]
+        for directory in os.environ.get("PATH", "").split(os.pathsep):
+            if not directory:
+                continue
+            exe = shutil.which(name, path=directory)
+            if not exe or exe in seen:
+                continue
+            seen.add(exe)
+            try:
+                probe = subprocess.run([exe, "-c", "import sys; print(sys.executable); print(sys.prefix)"], capture_output=True, text=True, timeout=30)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            lines = probe.stdout.splitlines()
+            if probe.returncode == 0 and len(lines) == 2 and Path(lines[1]).resolve() != own:
+                return lines[0]
     return None
 
 

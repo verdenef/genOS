@@ -1,14 +1,14 @@
 # genOS Changelog
 
 ## 4.1 (2026-12-13)
-- **CLI distribution (M4.3):** genOS ships on PyPI as `genos-cli` (stdlib only, Python 3.9+). `uvx genos-cli init` installs at the repository root; `uvx genos-cli init --sidecar` installs into `genOS/` with root `AGENTS.md`, `CLAUDE.md`, `.agents/`, and `.cursor/rules/` discovery files. `init` scaffolds `brain/` from `templates/brain/`, never overwrites an existing file (and refuses if genOS is already installed) (existing `CLAUDE.md` / root `AGENTS.md` get a pointer appended), and `--hook` installs the pre-commit hook with a Python outside the uvx cache.
+- **CLI distribution (M4.3):** genOS ships on PyPI as `genos-cli` (stdlib only, Python 3.9+). `uvx genos-cli init` installs at the repository root; `uvx genos-cli init --sidecar` installs into `genOS/` with root `AGENTS.md`, `CLAUDE.md`, `.agents/`, and `.cursor/rules/` discovery files. `init` scaffolds `brain/` from `templates/brain/`, never overwrites an existing file: it refuses when genOS is already installed, and appends a pointer to an existing `CLAUDE.md` or root `AGENTS.md`. `--hook` installs the pre-commit hook with a Python outside the uvx cache.
 - **`genos update`:** compares your install with the files in the package you run, lists new and changed files plus the release notes since your version, and applies only after confirmation (`--yes` for scripts). It never touches `brain/`, the sidecar `.gitignore`, `CLAUDE.md`, the root `AGENTS.md` pointer, a root install's `LICENSE`, profiles you removed, project-installed Agency Agents, or files genOS does not ship; it ignores line-ending-only differences and refuses to downgrade. Run it as `uvx genos-cli@latest update`. The chat `update` protocol remains for migrations from genOS 3.1 and older.
 - **`genos doctor` / `genos install-agent`:** run the bundled `doctor.py` and `install_agent.py` against the install in the current directory; their options pass through.
 - **Release pipeline:** pushing a `v<Framework Version>` tag runs `.github/workflows/release.yml`, which checks the tag, runs the tests and the uvx end-to-end check, and publishes to PyPI with trusted publishing. CI runs the end-to-end check on Windows, macOS, and Linux.
 
 ### Upgrading from 4.0
 
-No brain changes. Either run `uvx genos-cli@latest update` from your repository root, or type `update` in chat as before.
+No brain changes. Either run `uvx genos-cli@latest update` from your repository root, or type `update` in chat as before. `genos update` replaces the "use the updater" step of older upgrade notes; still follow their brain and `.gitignore` steps.
 
 ## 4.0 (2026-12-12)
 - **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure. The roster check is skipped with a `NOTICE` when `.agents/` and `.cursor/` are absent (e.g. gitignored in CI). Trailing YAML comments in `20_PROGRESS.yaml` are now quote-aware (`["Bug #12"]` stays one item).
