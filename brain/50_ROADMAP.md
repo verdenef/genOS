@@ -22,8 +22,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 |----|--------|--------|-------|
 | M1 | — | done | Core Kernel & Brain Architecture (v1 - v2) |
 | M2 | — | done | genOS v3 Ergonomics, Superpowers Integration & Self-Hosting |
-| M3 | — | active | Workflow Hardening |
-| M4 | — | planned | Package Distribution & CLI Bootstrapping |
+| M3 | — | done | Workflow Hardening |
+| M4 | — | active | Package Distribution & CLI Bootstrapping |
 
 ---
 
@@ -76,7 +76,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M3 — Workflow Hardening
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Make every genOS command work end-to-end exactly as specified, with deterministic verification, so cold-start recovery no longer depends on the agent improvising or the human remembering to run `shutdown`.
 - **Deliverables:**
   - Execution checkpointing: `active_plan` and `working_on` written when execution starts; BOOT reads `git status` / `git log` to detect work done since `last_updated`.
@@ -92,7 +92,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - `python -m pytest guides/scripts -q` passes with 0 failures.
   - `python guides/scripts/doctor.py brain` exits 0 and `python guides/scripts/doctor.py templates/brain --template` exits 0.
   - Every `recommended_agents` id in `profiles/*/profile.yaml` appears in `python guides/scripts/install_agent.py --list` output.
-  - No bare `[[DEC-` links remain under `brain/`.
+  - No bare decision wikilinks remain under `brain/` (every decision link uses the `[[30_DECISIONS|DEC-XXX]]` alias form).
   - `AGENTS.md` shows Framework Version `3.3` and `CHANGELOG.md` has a `3.3` entry.
 - **Dependencies:** M2
 - **Systems:** Kernel, Updater, Skills, Workforce
@@ -102,7 +102,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4 — Package Distribution & CLI Bootstrapping
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Provide a lightweight CLI tool (`npx genos init` or `pip install genos-cli`) to scaffold or upgrade genOS in any project repository with a single command.
 - **Deliverables:**
   - Lightweight CLI runner/tool (`genos init`, `genos update`, `genos doctor`).

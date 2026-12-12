@@ -8,16 +8,16 @@ schema_version: 3
 last_updated: "2026-12-12"
 
 # Who last wrote this file (e.g. cursor-agent, agy-agent, agency:unity-specialist)
-last_agent: antigravity
+last_agent: claude-code
 
 # Host that last wrote this file (e.g. cursor, antigravity, other)
-last_ide: antigravity
+last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M3
+current_milestone: M4
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: "docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,8 +27,7 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "Execute M3 Workflow Hardening plan: docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md"
+working_on: []
 
 # Known bugs or risks
 known_issues: []
@@ -38,4 +37,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Completed genOS workflow gap audit (20 findings across P0-P2), closed M2, opened M3 Workflow Hardening, renumbered CLI distribution to M4, recorded DEC-014 (sidecar tracks runtime kernel), updated 60_AGENTS.md (reverted temporary engineering-code-reviewer to keep DEC-007 clean core and assigned Superpowers requesting-code-review as QA/Auditor), and wrote the approved 7-task M3 plan at docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md. Next: execute M3 Tasks 1-7 sequentially in a new Claude Desktop session."
+session_summary: "M3 Workflow Hardening completed via docs/superpowers/plans/2026-12-12-genos-workflow-hardening.md (Tasks 1-7, one atomic commit each): added stdlib brain validator guides/scripts/doctor.py with tests; install_agent.py now writes genos:agency-agent provenance markers and refuses to overwrite core skills; fixed profile agent IDs (all 23 unique IDs verified against the live catalog); AGENTS.md bumped to Framework Version 3.3 with Execute kickoff route, Git Reality Check, execution checkpointing, kernel-owned Autonomous Batch Protocol and doctor.py-backed Sanity Gate; added CHANGELOG.md, DEC-014 templates/sidecar.gitignore, aligned prompts/README/guide; schema_version 3 with active_plan in brain and templates; decision links converted to 30_DECISIONS alias form, DEC-002 reordered, guides/plans deduplicated into docs/superpowers/plans. Verification: 27 tests pass, doctor.py OK on brain and on templates/brain --template, all M3 criteria pass. Plan deviations: profile ID count is 23 not 24 (plan miscount); Task 5 Icebox assertion narrowed because the mandated text says never Icebox; update.md replaced lines 15-60 (not 61) to keep the Upgrade Summary step; M3 criterion reworded to avoid a self-matching literal. M4 Package Distribution and CLI Bootstrapping is now active. Next: run kickoff in a new session to plan M4."
