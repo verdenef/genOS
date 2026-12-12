@@ -13,15 +13,15 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Propose an explicit Upgrade & Migration Plan (core files, repo-root `CLAUDE.md`/`.agents/`/`.cursor/`, obsolete `v1`/`v2` prompt pruning, shield list, post-sync Doctor repairs) and wait for human approval before modifying files.
 - Enforce strict shielding for `brain/`, `.obsidian/`, custom profiles, user code, and project-installed Agency Agents.
 - Preserve sidecar git isolation: Framework updates in nested sidecar deployments must strictly respect and never overwrite or remove the downstream project's sidecar `.gitignore` configuration, which tracks the runtime kernel ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]); project-installed Agency Agents are identified and shielded by their `<!-- genos:agency-agent` provenance marker.
-- Trigger post-upgrade Doctor audits using the **newly installed `AGENTS.md`** so legacy `v1`/`v2` brain schema gaps are migrated safely without losing history.
+- Trigger post-upgrade Doctor audits using the **newly installed `AGENTS.md`** and `guides/prompts/doctor.md` so legacy `v1`/`v2` brain schema gaps are migrated safely without losing history.
 
 ## Dependencies
 - [[Kernel]]: Integrated into kernel commands and version header (`> **Framework Version:**`) in `AGENTS.md`, and verified by the Doctor Protocol.
-- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], and [[30_DECISIONS|DEC-011]].
+- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], and [[30_DECISIONS|DEC-015]].
 
 ## Runtime References
-- `AGENTS.md`: Version header and "Framework Update Protocol" defining the 5-phase Verify → Plan → Approve → Apply → Doctor lifecycle.
-- `guides/prompts/update.md`: Self-contained interactive prompt guide supporting both current `v3` and legacy `v1`/`v2` upgrades.
+- `AGENTS.md`: Version header (`> **Framework Version:**`) and the Commands row that points to the update protocol.
+- `guides/prompts/update.md`: Only home of the 5-phase Framework Update Protocol, self-contained for legacy `v1`/`v2` upgrades ([[30_DECISIONS|DEC-015]]).
 - `.agents/skills/genos-update/SKILL.md`: Packaged skill enabling AI agents to run drift checks and plan-gated updates safely.
 - `.cursor/rules/genos-update.mdc`: Cursor IDE rule trigger for updates.
 - `guides/scripts/doctor.py`: Deterministic post-upgrade validator.
@@ -29,7 +29,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 
 ## Invariants
 - Verify before modifying: Read-only upstream comparison runs first; zero target files change until drift is confirmed and the human approves the Upgrade Plan.
-- Self-contained legacy support: `guides/prompts/update.md` never depends on the target repo's outdated `AGENTS.md` having Doctor or update instructions; Doctor always runs against the newly updated `AGENTS.md`.
+- Self-contained legacy support: `guides/prompts/update.md` never depends on the target repo's outdated `AGENTS.md` having Doctor or update instructions; Doctor always runs against the newly updated `AGENTS.md` and `guides/prompts/doctor.md`.
 - Strict shielding: Never overwrite, modify, or delete `brain/` during file sync (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`). Never delete `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identified by `<!-- genos:agency-agent` provenance), sidecar `.gitignore` configurations ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]), or user source code.
 - Staging cleanliness: Temporary update extraction directories (`_genOS_Update/`) must always be deleted before finishing (both when short-circuiting and after upgrading).
 

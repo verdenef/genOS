@@ -1,6 +1,6 @@
 # genOS
 
-[![Framework Version](https://img.shields.io/badge/genOS-v3.3-2563eb?style=flat-square)](AGENTS.md)
+[![Framework Version](https://img.shields.io/badge/genOS-v4.0-2563eb?style=flat-square)](AGENTS.md)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
 [![Supported IDEs](https://img.shields.io/badge/Works%20with-Claude%20Code%20%7C%20Cursor%20%7C%20Antigravity%20%7C%20Codex-4f46e5?style=flat-square)](guides/guide.md#tool-setup-bootstrapping)
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)
@@ -197,7 +197,7 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 ### Upgrading an Existing Project (`v1`, `v2`, or `v3`)
 Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
 
-See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release. **Upgrading from 3.2?** Follow its [Upgrading from 3.2](CHANGELOG.md#upgrading-from-32) steps: the 3.2 updater cannot apply every 3.3 change on its own.
+See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release. **Upgrading from 3.3 or earlier?** Follow the [Upgrading from 3.3](CHANGELOG.md#upgrading-from-33) steps (and the 3.2 steps below them if you are on 3.2).
 
 ### Optional: Local Code Topology with Graphify
 If you work on large codebases, install Graphify locally (powered by PyPI [`graphifyy`](https://pypi.org/project/graphifyy/)). Both Day 0 setup (`setup-init.md`) and framework upgrade (`update` / `kickoff tooling`) detect existing coding codebases and offer approval-gated configuration:

@@ -1,10 +1,23 @@
 # genOS Changelog
 
-## Unreleased
+## 4.0 (2026-12-12)
 - **Brain Enforcement (M4.1):** `doctor.py --fix` applies mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links). New checks: `schema_version` must match the template, and an Empty Brain is reported as a `NOTICE`, not a failure. The roster check is skipped with a `NOTICE` when `.agents/` and `.cursor/` are absent (e.g. gitignored in CI). Trailing YAML comments in `20_PROGRESS.yaml` are now quote-aware (`["Bug #12"]` stays one item).
 - **Pre-commit hook:** `guides/scripts/hook.py install` adds a hook that validates the brain only when brain files are staged, chaining any existing pre-commit hook. Re-running `install` refreshes the recorded Python path; it refuses when `core.hooksPath` is set. Bypass once with `git commit --no-verify`.
 - **CI:** `.github/workflows/genos-ci.yml` for this repository and a copyable downstream workflow at `templates/ci/genos-brain.yml`.
-- **Upgrading:** after `update`, run `python <genos>/guides/scripts/hook.py install` from your repository root (optional) and copy the CI template if you use GitHub.
+- **Lean kernel (DEC-015):** `AGENTS.md` keeps only what every session needs. Each command's protocol now has exactly one home, named in the Commands table: `guides/prompts/workflow-kickoff.md` (Smart Routing, Hard Persona Gate, Model & Session Guidance), new `guides/prompts/doctor.md`, `guides/prompts/workflow-batch.md`, and `guides/prompts/update.md`. Bootstrapping moved to `guides/guide.md`. The lifecycle skills and Cursor rules point to the same files.
+- **Index-first decisions:** BOOT reads the `30_DECISIONS.md` Index plus `proposed` entries; `accepted` entries are opened when a task touches them.
+- **BOOT budget:** `doctor.py --budget [BYTES]` reports what BOOT reads and fails when overhead (everything except `systems_in_scope` files) exceeds 32 KiB. Sizes are counted with CRLF normalized to LF, so Linux and Windows checkouts agree. This repository's CI enforces it. Here, BOOT used to read ~100 KB (every decision in full); its overhead is now 32,433 bytes, plus the in-scope system files.
+- **Systems README:** `brain/systems/README.md` is navigation only; system authoring guidance lives in `guides/guide.md` → Systems.
+- **Updater fix:** the legacy-install signal now checks for `## Commands` or the `Framework Version` line, since 4.0 kernels no longer contain a `## Framework Update Protocol` heading.
+
+### Upgrading from 3.3
+
+`<genos>` below is your genOS folder: `.` for root installs, `genOS` for sidecar installs.
+
+1. **Use the 4.0 updater.** Paste the upstream [`guides/prompts/update.md`](https://github.com/verdenef/genOS/blob/main/guides/prompts/update.md) into your AI chat instead of typing `update`. Your 3.3 `AGENTS.md` still holds the old inline update protocol, and the 4.0 file set adds `guides/prompts/doctor.md` and rewrites the `workflow-*.md` prompts and lifecycle skills.
+2. **Brain:** no schema change (`schema_version: 3`). Your `brain/systems/README.md` is shielded, so it keeps its old guidance text. To cut ~3 KB from every BOOT, replace everything above its `## Systems Index` with the head of `templates/brain/systems/README.md`.
+3. **Optional budget gate:** add `python <genos>/guides/scripts/doctor.py <genos>/brain --budget` to your CI to fail when BOOT overhead passes 32 KiB.
+4. **M4.1 enforcement ships in this release too:** optionally run `python <genos>/guides/scripts/hook.py install` from your repository root, and copy `templates/ci/genos-brain.yml` to `.github/workflows/` if you use GitHub.
 
 ## 3.3 (2026-12-12)
 - **Execution Checkpointing & Git Reality Check:** Added `active_plan` (`schema_version: 3`) and owned `working_on` checkpointing on execution start; BOOT now runs `git status --short` and `git log -n 5 --oneline` to catch work done outside SHUTDOWN.
