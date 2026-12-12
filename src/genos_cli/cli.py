@@ -1,0 +1,99 @@
+"""genos command line: init, update, doctor, install-agent (run in the repository root)."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from . import scaffold, update
+from .kernel import KERNEL, SIDECAR_DIR, GenosError, find_install, framework_version, load_script
+
+
+def _rel(path: Path, root: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _init(root: Path, args: argparse.Namespace) -> int:
+    for line in scaffold.init(root, sidecar=args.sidecar):
+        print(line)
+    genos = find_install(root)
+    if args.hook:
+        print(scaffold.install_hook(root, genos, scaffold.system_python()))
+    else:
+        hook = _rel(genos / "guides" / "scripts" / "hook.py", root)
+        print(f"optional: block commits that stage an invalid brain: python {hook} install")
+    setup = _rel(genos / "guides" / "prompts" / "setup-init.md", root)
+    print(f"next: open this repository in your AI IDE and paste {setup} to run Day 0 setup.")
+    return 0
+
+
+def _update(root: Path, args: argparse.Namespace) -> int:
+    plan = update.plan_update(root)
+    print(f"genOS {plan.installed} is installed; this package ships {plan.bundled}.")
+    for path in plan.shielded:
+        print(f"  shielded  {_rel(path, root)} (project-installed Agency Agent)")
+    if not plan.changes:
+        print("Already up to date.")
+        return 0
+    for change in plan.changes:
+        print(f"  {change.kind:<8}  {_rel(change.dst, root)}")
+    notes = update.changelog_since((KERNEL / "CHANGELOG.md").read_text(encoding="utf-8"), plan.installed)
+    if notes:
+        print(f"\nRelease notes since {plan.installed}:\n\n{notes}\n")
+    print("Never touched: brain/, the sidecar .gitignore, CLAUDE.md, the root AGENTS.md pointer, a root install's LICENSE, profiles you removed, and files genOS does not ship.")
+    if not args.yes:
+        if not sys.stdin.isatty():
+            print("No terminal to confirm in; re-run with --yes to apply.")
+            return 1
+        if input(f"Apply {len(plan.changes)} change(s)? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("No changes made.")
+            return 1
+    update.apply_update(plan)
+    print(f"Updated {len(plan.changes)} file(s). Validating the brain:")
+    return load_script("doctor").main([str(plan.genos / "brain")])
+
+
+def _doctor(root: Path, rest: list[str]) -> int:
+    genos = find_install(root)
+    if genos is None:
+        raise GenosError(f"no genOS install in {root}. Run `genos init` first.")
+    return load_script("doctor").main([str(genos / "brain"), *rest])
+
+
+def _install_agent(root: Path, rest: list[str]) -> int:
+    if not any(arg == "--root" or arg.startswith("--root=") for arg in rest):
+        rest = [*rest, "--root", str(root)]
+    return load_script("install_agent").main(rest)
+
+
+def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")  # CHANGELOG text on legacy Windows code pages
+    parser = argparse.ArgumentParser(prog="genos", description="Install, upgrade, and validate genOS in the current repository.")
+    parser.add_argument("--version", action="version", version=f"genOS {framework_version(KERNEL / 'AGENTS.md')}")
+    commands = parser.add_subparsers(dest="command", metavar="COMMAND", required=True)
+    init_parser = commands.add_parser("init", help="scaffold genOS here: kernel, brain from templates, IDE discovery files")
+    init_parser.add_argument("--sidecar", action="store_true", help=f"install into {SIDECAR_DIR}/ and keep only discovery pointers at the root")
+    init_parser.add_argument("--hook", action="store_true", help="also install the pre-commit hook that blocks invalid brain commits")
+    update_parser = commands.add_parser("update", help="refresh framework files from this package; brain/ and your files are never touched")
+    update_parser.add_argument("--yes", action="store_true", help="apply without asking")
+    commands.add_parser("doctor", add_help=False, help="validate the brain (doctor.py options such as --fix and --budget pass through)")
+    commands.add_parser("install-agent", add_help=False, help="install Agency Agents (install_agent.py arguments pass through)")
+    args, rest = parser.parse_known_args(argv)
+    root = Path.cwd()
+    try:
+        if args.command == "doctor":
+            return _doctor(root, rest)
+        if args.command == "install-agent":
+            return _install_agent(root, rest)
+        if rest:
+            parser.error(f"unrecognized arguments: {' '.join(rest)}")
+        return _init(root, args) if args.command == "init" else _update(root, args)
+    except GenosError as exc:
+        print(f"genos: error: {exc}", file=sys.stderr)
+        return 1
