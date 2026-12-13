@@ -86,7 +86,7 @@ genOS/
 ├── templates/sidecar.gitignore      # Git isolation template for downstream sidecars
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
-├── guides/                          # User guide (guide.md), workflow prompts, and plans
+├── guides/                          # User guide (guide.md), and workflow prompts
 │   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
@@ -123,7 +123,7 @@ Open a new session and type `kickoff`. The agent will:
 
 ### 2. Execution
 
-Once you approve the plan, start a fresh execution session and paste the designated **Recommended Execution Command** (or select an alternative if your preferences differ).
+Once you approve the plan, paste the designated **Recommended Execution Command** in the session the recommendation names (new or continued), or just approve in chat to execute in place (or select an alternative if your preferences differ).
 
 ### 3. Ending Work (`shutdown`)
 
@@ -141,7 +141,7 @@ Open a new session. Type `kickoff`. The agent picks up exactly where you left of
 
 ### 5. Autonomous Batch Development
 
-Type `batch` for hands-free execution. The agent alternates between a Builder persona and an adversarial QA Auditor with a 2-retry self-healing budget. Requires a QA agent in `brain/60_AGENTS.md`.
+Type `batch` for hands-free execution. The agent alternates between a Builder persona and an adversarial QA Auditor with a 2-retry self-healing budget. Requires both a Builder and a QA/Auditor agent registered in `brain/60_AGENTS.md` and installed on disk.
 
 ### 6. Diagnostics
 

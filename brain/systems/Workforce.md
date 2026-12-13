@@ -15,7 +15,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - Enforce the pre-planning Workforce Gap Check during `kickoff` and progress-based re-audits via `kickoff workforce` ([[30_DECISIONS|DEC-009]]), detecting uncovered disciplines against active milestones, `systems_in_scope`, and user intent, promoting Deferred Agents, and retiring completed Milestone Agents under mandatory human approval.
 
 ## Dependencies
-- [[Kernel]]: Integrated into BOOT Sequence step 6 and Kickoff protocol pre-planning validation.
+- [[Kernel]]: Integrated into BOOT Sequence step 7 and Kickoff protocol pre-planning validation.
 - [[Skills]]: Leverages skill definitions to supply behavioral rules and capabilities for workforce personas.
 - [[Updater]]: Coordinates with the framework updater to ensure project-installed Agency Agents are shielded from overwrites during framework upgrades.
 - [[30_DECISIONS.md]]: Governed by canonical architectural decisions [[30_DECISIONS|DEC-003]], [[30_DECISIONS|DEC-007]], and [[30_DECISIONS|DEC-009]].
@@ -43,4 +43,4 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - Works synergistically with the Ponytail restraint filter to ensure specialized agents remain lean and disciplined.
 
 ## Future Changes
-- M4: Automatic workforce profile recommendations during project initialization based on detected languages and frameworks.
+None planned.

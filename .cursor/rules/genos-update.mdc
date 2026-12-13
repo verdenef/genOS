@@ -3,4 +3,4 @@ description: "genOS update — verify if outdated, propose an upgrade plan, wait
 alwaysApply: false
 ---
 
-Execute the `update` command as defined in `guides/prompts/update.md` (self-contained, also for legacy `v1`/`v2` upgrades and for finishing 3.x upgrades an older updater left incomplete). Fetch upstream read-only, verify drift (stop cleanly if already current, with a tip if an existing codebase lacks Graphify), present an Upgrade & Migration Plan (with approval-gated Graphify setup if an existing coding codebase lacks it) and wait for human approval, apply core updates while strictly shielding `brain/`, custom profiles, and project-installed Agency Agents, and run the Doctor health check using the new `AGENTS.md` and `guides/prompts/doctor.md`.
+Execute the `update` command. Read `guides/prompts/update.md` (relative to the directory holding `AGENTS.md`) and follow the Update Protocol exactly, including the approval gate and the shields for `brain/` and project Agency Agents.

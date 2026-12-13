@@ -99,7 +99,7 @@ As soon as the QA Auditor approves the implementation:
 1. **Atomic Git Commit:** Commit the verified code and tests for this task (`git commit`) before updating brain handoff state or moving to the next task.
 2. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md` (only if design/status changed).
 3. **Update Roadmap or Backlog:**
-   - If the task was a roadmap milestone: mark as `done` in `50_ROADMAP.md` and activate the next milestone.
+   - If the task was a roadmap milestone: follow `workflow-shutdown.md` → "When advancing milestones" (completion evidence, `_TBD_`-criteria guard).
    - If the task was a backlog item: move it from `## Todo` to `## Done` in `40_BACKLOG.md`.
 4. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
    - Record completed work in `session_summary`.

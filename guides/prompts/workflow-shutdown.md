@@ -18,7 +18,7 @@ Mandatory. Incomplete SHUTDOWN breaks the next agent.
 1. Update relevant `brain/systems/<Name>.md` if design intent, invariants, dependencies, or **Status** changed (not for pure code edits)
 2. Update `brain/20_PROGRESS.yaml` (execution fields only, including honest `session_summary` and `current_milestone` ID)
 3. Record decisions in `brain/30_DECISIONS.md` when applicable; keep Index in sync with entries
-4. Update `brain/50_ROADMAP.md` when a milestone is started, completed, cancelled, or its definition changes (status + Index row)
+4. Update `brain/50_ROADMAP.md` when a milestone is started, completed, cancelled, or its definition changes (status + Index row); before marking one `done`, see When advancing milestones below
 5. Update `brain/40_BACKLOG.md` for ad-hoc queue columns only — never milestone status
 
 ### Sanity Gate (Mandatory — Zero Tolerance)
@@ -72,4 +72,4 @@ When advancing milestones: first verify that every completion criterion of the f
 
 If PROJECT intent must change, ask the human first. If a new **program-level** roadmap phase needs invented scope, ask the human first (do not fill `_TBD_` stubs).
 
-Do not modify implementation source code during SHUTDOWN.
+Only update genOS brain files. Do not modify implementation source code during SHUTDOWN.

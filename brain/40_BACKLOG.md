@@ -34,6 +34,8 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 
 - [TASK-001] Team collaboration for multi-developer GitHub PR workflows. Deferred until real-world readiness and optimization land. Design constraints found so far: `20_PROGRESS.yaml` is single-writer session RAM, so every PR would conflict on it (needs per-developer working state); `DEC-XXX` / `TASK-XXX` numbering and the Index tables collide across parallel branches (needs collision-free IDs); `working_on` ownership does not coordinate across forks or branches. Likely a breaking brain schema change; promote to a roadmap milestone with human approval before starting.
 - [TASK-002] Study GitHub spec-kit (https://github.com/github/spec-kit, MIT) per-feature-branch numbered spec folders as a model for collision-free brain artifacts when designing TASK-001. Borrow the layout idea only: adopting spec-kit itself was ruled out because its own memory (`memory/constitution.md`, `.specify/`) and auto-created branches would compete with `brain/` as the single source of truth.
+- [TASK-012] Automatic workforce profile recommendations during project initialization, based on detected languages and frameworks. Moved from `Workforce.md` Future Changes. Reason: M4 closed without it; no milestone needs it yet.
+- [TASK-013] Dynamic skill installation and capability dependency resolution via CLI tooling. Moved from `Skills.md` Future Changes. Reason: M4 closed without it; no milestone needs it yet.
 
 ## Rejected
 

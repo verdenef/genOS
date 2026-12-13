@@ -2,7 +2,7 @@
 
 Stack Profiles provide curated, plug-and-play defaults for specific software engineering domains. 
 
-When you run `guides/prompts/setup-init.md`, genOS detects your project environment and asks you to confirm or select a profile. The profile automatically pre-configures:
+When you run `guides/prompts/setup-init.md`, genOS detects your project environment and asks you to confirm or select a profile. After you confirm, the profile proposes (each item needs your approval):
 - **Recommended MCP Tooling:** Live runtime observers tailored to the stack.
 - **Starter Systems:** Architectural baseline templates for `brain/systems/`.
 - **Specialist AI Workforce:** Tailored roles for `brain/60_AGENTS.md`.

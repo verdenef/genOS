@@ -157,7 +157,7 @@ genOS/
 ├── templates/sidecar.gitignore      # Git isolation template for downstream sidecars
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
-├── guides/                          # User guide (guide.md), workflow prompts, and plans
+├── guides/                          # User guide (guide.md), and workflow prompts
 │   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
@@ -199,7 +199,7 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 
 ### Day 1+: Daily Workflow
 1. Open a fresh chat and type **`kickoff`**.
-2. Review the plan, then copy-paste the designated **Recommended Execution Command** into a fresh session.
+2. Review the plan, then copy-paste the designated **Recommended Execution Command** into the session it recommends (new or continued), or approve in chat to execute in place.
 3. When done, type **`shutdown`**.
 
 ### Upgrading an Existing Project (`v1`, `v2`, or `v3`)

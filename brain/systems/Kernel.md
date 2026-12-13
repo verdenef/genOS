@@ -10,7 +10,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Define and enforce the core genOS protocol in `AGENTS.md`.
 - Manage session initialization through the BOOT sequence and zero-history recovery.
 - Govern session termination through the SHUTDOWN protocol and mandatory Sanity Gate verification.
-- Provide Smart Kickoff routing (Resume, Fresh Start, Advance, Scoped Intent) for automated context switching.
+- Provide Smart Kickoff routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`) for automated context switching.
 - Enforce timeless 3-tier Model & Session guidance (Flagship, Balanced, Fast) and generate copy-pasteable execution handoff blocks with mandatory designation of exactly ONE recommended execution method ([[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-012]]).
 - Guarantee single source of truth ownership across all Project Brain files.
 - Support sidecar git isolation: in nested downstream installations, track `brain/`, `.gitignore`, and runtime kernel files (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) on downstream clones while setup scaffolding (`templates/`, `README.md`) stays untracked ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]).
