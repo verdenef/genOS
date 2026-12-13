@@ -13,7 +13,7 @@ from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_inst
 AGENCY_MARKER = "<!-- genos:agency-agent"
 # In a root install the project owns its LICENSE (a sidecar's genOS/LICENSE is genOS's own).
 ROOT_OWNED = frozenset({"LICENSE"})
-# Files earlier genOS versions shipped and this one does not (update.md lists the same set).
+# Files earlier genOS versions shipped and this one does not. update.md lists the same obsolete prompts; for 3.x it offers to delete the whole guides/plans/ folder, while the CLI removes only the genOS plans listed here.
 OBSOLETE = (
     *(f"guides/prompts/{name}" for name in (
         "setup-04-framework-upgrade.md", "setup-tooling.md", "setup-workforce.md", "setup-obsidian-migration.md",

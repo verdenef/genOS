@@ -144,10 +144,9 @@ Never write “as discussed in chat.” Use `DEC-XXX`, `TASK-XXX`, roadmap IDs (
 
 1. `brain/` is the only shared handoff surface.
 2. **Execution Checkpointing:** When execution begins on an approved plan or milestone, immediately set `active_plan` (if executing a plan file) and write an owned entry to `PROGRESS.working_on` formatted as `"<task> (owner: <agent>@<ide>, since: YYYY-MM-DD)"`, updating it as tasks complete so abrupt session termination preserves recovery state.
-3. SHUTDOWN must set a self-contained `session_summary`.
-4. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, `claude-code`, `claude-desktop`, or other host name as appropriate).
-5. Before writing `working_on`, check existing entries. If `working_on` shows another owner/session in flight, confirm with the human before overlapping.
-6. Prefer short, atomic brain updates.
+3. SHUTDOWN sets `last_agent`, `last_ide`, and `session_summary` (`guides/prompts/workflow-shutdown.md` → Post-Gate).
+4. Before writing `working_on`, check existing entries. If `working_on` shows another owner/session in flight, confirm with the human before overlapping.
+5. Prefer short, atomic brain updates.
 
 ---
 

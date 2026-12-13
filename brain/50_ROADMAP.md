@@ -35,7 +35,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5`
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6`
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -196,7 +196,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater, Workforce
 - **Plan:** `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md`
 - **Report:** `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md`
-- **Deferred:** visual workflow animation, until this proof passes (now M5).
+- **Deferred:** visual workflow animation, until this proof passes (now M6).
 
 ---
 

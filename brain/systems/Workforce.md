@@ -18,7 +18,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - [[Kernel]]: Integrated into BOOT Sequence step 7 and Kickoff protocol pre-planning validation.
 - [[Skills]]: Leverages skill definitions to supply behavioral rules and capabilities for workforce personas.
 - [[Updater]]: Coordinates with the framework updater to ensure project-installed Agency Agents are shielded from overwrites during framework upgrades.
-- [[30_DECISIONS.md]]: Governed by canonical architectural decisions [[30_DECISIONS|DEC-003]], [[30_DECISIONS|DEC-007]], and [[30_DECISIONS|DEC-009]].
+- [[30_DECISIONS.md]]: Governed by canonical architectural decisions [[30_DECISIONS|DEC-003]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-009]], and [[30_DECISIONS|DEC-019]].
 
 ## Runtime References
 - `brain/60_AGENTS.md`: Authoritative roster of active, deferred, and removed agents for the project.

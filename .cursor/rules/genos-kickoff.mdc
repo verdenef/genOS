@@ -3,4 +3,4 @@ description: "genOS kickoff — start or resume a development session."
 alwaysApply: false
 ---
 
-Execute the `kickoff` command: run BOOT from `AGENTS.md`, then read `guides/prompts/workflow-kickoff.md` and follow the full kickoff protocol.
+Execute the `kickoff` command: run BOOT from `AGENTS.md`, then read `guides/prompts/workflow-kickoff.md` (relative to the directory holding `AGENTS.md`) and follow the full kickoff protocol.
