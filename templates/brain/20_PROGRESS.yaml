@@ -16,7 +16,7 @@ last_ide: null
 # ID only — resolve objective/criteria in 50_ROADMAP.md
 current_milestone: null
 
-# Relative path to the active implementation plan while executing, or null
+# Repository-root-relative path to the active implementation plan while executing, or null
 active_plan: null
 
 # Active scene or primary file in focus, if any

@@ -16,8 +16,8 @@ last_ide: claude-desktop
 # ID only — resolve objective/criteria in 50_ROADMAP.md
 current_milestone: M4
 
-# Relative path to the active implementation plan while executing, or null
-active_plan: null
+# Repository-root-relative path to the active implementation plan while executing, or null
+active_plan: "docs/plans/2026-12-13-m4-closeout.md"
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,7 +27,8 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "Task 1: TASK-006 doctor empty criteria (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:

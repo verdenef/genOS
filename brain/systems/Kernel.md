@@ -39,7 +39,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 ## Invariants
 - Zero-history recovery: Every agent recovers state completely from the Project Brain alone without relying on chat history.
 - Single source of truth: Domain ownership strictly follows the `AGENTS.md` Ownership table; no state mirroring across files.
-- Location-agnostic pathing: All relative paths are evaluated relative to the directory containing `AGENTS.md`.
+- Location-agnostic pathing: Kernel and brain paths are relative to the directory containing the full `AGENTS.md` (`<genos>/`); IDE discovery entries and project paths (`active_plan`, `docs/plans/`, source code) are relative to the repository root.
 - Sidecar git isolation: When genOS is deployed as a subfolder in downstream projects, the project brain, nested `.gitignore`, and runtime kernel needed on fresh clones (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) are git-tracked; setup scaffolding (`templates/`, `README.md`) remains untracked ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]).
 - Obsidian compatibility: All internal brain cross-references must use `[[wikilink]]` syntax.
 - Mandatory Sanity Gate: SHUTDOWN must execute all Sanity Gate checks with zero tolerance for errors or desynchronization.

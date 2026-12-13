@@ -48,7 +48,7 @@ Otherwise, before writing any code:
 5. Identify any architectural risks or dependencies.
 6. State your **Model & Session recommendation** per Model & Session Guidance below (`"💡 Recommended Model & Session: [Platform Model] (Thinking/Effort: [Level]) in a [new/continued] session."`).
 7. **Designate and output the Recommended Execution Command:** Evaluate task independence and codebase constraints, explicitly designate **exactly ONE** command, naming the saved plan file's real path (never a placeholder), as **`💡 Recommended Execution Command`** with a 1-sentence rationale, present that copy-pasteable block first and prominent, and list the alternatives under `Alternative execution options:` (command blocks and tier routing in Model & Session Guidance → Rules below).
-8. Wait for human approval before modifying the implementation. If the human approves in chat instead of typing the command, proceed as on the Execute route with the saved plan file as `<path>`: set `active_plan` to it and checkpoint `working_on`.
+8. Wait for human approval before modifying the implementation. If the human approves in chat instead of typing the command, proceed in this session (even if step 6 recommended a new one) as on the Execute route with the saved plan file as `<path>`: set `active_plan` to it and checkpoint `working_on`.
 
 ---
 

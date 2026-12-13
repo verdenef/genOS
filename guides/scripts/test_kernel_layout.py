@@ -75,6 +75,14 @@ class TestKernelLayout(unittest.TestCase):
         self.assertIn("never a placeholder", text)
         self.assertIn("set `active_plan` to it", text)
 
+    def test_project_paths_are_repository_root_relative(self):
+        # TASK-007: a sidecar's active_plan lives at the repository root, not under genOS/.
+        kernel = KERNEL.read_text(encoding="utf-8")
+        self.assertIn("- **Project paths** (`active_plan`, `docs/plans/`", kernel)
+        self.assertIn("relative to the **repository root**, never `<genos>/`", kernel)
+        template = (ROOT / "templates/brain/20_PROGRESS.yaml").read_text(encoding="utf-8")
+        self.assertIn("# Repository-root-relative path to the active implementation plan", template)
+
     def test_commands_section_names_existing_protocol_files(self):
         text = KERNEL.read_text(encoding="utf-8")
         commands = text[text.index("## Commands") : text.index("## BOOT sequence")]
