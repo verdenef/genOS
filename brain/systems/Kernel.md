@@ -43,7 +43,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Sidecar git isolation: When genOS is deployed as a subfolder in downstream projects, the project brain, nested `.gitignore`, and runtime kernel needed on fresh clones (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) are git-tracked; setup scaffolding (`templates/`, `README.md`) remains untracked ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]).
 - Obsidian compatibility: All internal brain cross-references must use `[[wikilink]]` syntax.
 - Mandatory Sanity Gate: SHUTDOWN must execute all Sanity Gate checks with zero tolerance for errors or desynchronization.
-- Bounded BOOT: BOOT overhead (the BOOT read set excluding `systems_in_scope` files) stays at or below 32 KiB, enforced by `doctor.py --budget` in CI; each on-demand protocol has exactly one home ([[30_DECISIONS|DEC-015]]). Headroom is about 0.7 KB after the 4.1 release, and neither the pre-commit hook nor the Sanity Gate runs `--budget`, so run `python guides/scripts/doctor.py brain --budget` before pushing changes to `AGENTS.md` or `brain/`.
+- Bounded BOOT: BOOT overhead (the BOOT read set excluding `systems_in_scope` files) stays at or below 32 KiB, enforced by `doctor.py --budget` in CI; each on-demand protocol has exactly one home ([[30_DECISIONS|DEC-015]]). Headroom is about 0.4 KB since M5 was added, and neither the pre-commit hook nor the Sanity Gate runs `--budget`, so run `python guides/scripts/doctor.py brain --budget` before pushing changes to `AGENTS.md` or `brain/`.
 
 ## Notes
 - Serves as the central operating system for all AI agents working in the repository.

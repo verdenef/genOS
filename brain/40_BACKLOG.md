@@ -16,6 +16,7 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 
 - [TASK-003] Evaluate ECC (https://github.com/affaan-m/ECC, MIT) security tooling (AgentShield scanner, security-review skill) as an optional genOS security specialist, since genOS has no security discipline today. Evaluation and source review only: do not install packages, run its hooks, or execute its code without explicit human approval (it runs hooks automatically and its README warns about malicious mirrors). Output a recommendation; any adoption that changes the workforce model needs a `DEC-XXX`. Its context-budget / strategic-compact guidance is optional reading when planning M4.2.
 - [TASK-008] `genos update` (CLI) never removes obsolete files: neither the v1/v2 prompts nor the 3.x `<genos>/guides/plans/` folder, which the 4.1 sidecar allowlist then makes git track. The chat `update.md` now offers to delete them. Add the same, with confirmation, to the CLI. Found by the TASK-005 CLI smoke run.
+- [TASK-010] M5 audit seeds, found 2026-12-13 after TASK-009: SHUTDOWN has a second home in `guides/prompts/workflow-shutdown.md` (Sanity Gate) although `AGENTS.md` names itself (DEC-015; `Kernel.md`, `guides/guide.md` and `update.md` link it); `Kernel.md` lists an "Advance" kickoff route that `workflow-kickoff.md` lacks; `Workforce.md` says the roster is read at BOOT step 6 (it is step 7) and keeps an M4 Future Change that M4 closed without; `install_agent.py` fetches the catalog `main` branch unpinned (TASK-009 F12). Resolve inside the M5 audit.
 
 ## Done
 

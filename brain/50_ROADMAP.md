@@ -28,7 +28,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.2 | M4 | done | Token Efficiency |
 | M4.3 | M4 | done | CLI Distribution |
 | M4.4 | M4 | done | Workflow Proof |
-| M5 | — | active | Visual Workflow Animation |
+| M5 | — | active | Workflow Consistency |
+| M6 | — | planned | Visual Workflow Animation |
 
 ---
 
@@ -199,9 +200,27 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ---
 
-## M5 — Visual Workflow Animation
+## M5 — Workflow Consistency
 
 - **Status:** active
+- **Objective:** Make the workflow and the genOS side of its integrations (Superpowers, Ponytail, Agency, Graphify, profiles) consistent and proven by agent runs before M6 animates it. Upstream skill and persona text stays verbatim.
+- **Deliverables:** an audit plan, fixes (test-first for code), findings in the M4.4 smoke report, a patch release.
+- **Completion criteria:**
+  - One home per protocol (DEC-015); kernel, prompts, skills, rules, profiles and systems agree; each audit finding is fixed or backlogged with a reason.
+  - TASK-008 fixed; installer pinning settled by a decision.
+  - Checker-graded CLI runs pass: `kickoff workforce`, milestone-completing SHUTDOWN, Scenario D sidecar, 3.2 second-pass update.
+  - Profile agent paths resolve in the live Agency catalog.
+  - Graphify `kickoff tooling` runs on a scratch codebase if the human approves installing it, else the human records why it waits.
+  - Fixes ship in a patch release.
+- **Dependencies:** M4
+- **Systems:** Kernel, Updater, Skills, Workforce
+- **Approved:** human, 2026-12-13. Cursor/Antigravity discovery out of scope.
+
+---
+
+## M6 — Visual Workflow Animation
+
+- **Status:** planned
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
@@ -209,6 +228,6 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Completion criteria:**
   - The human approves the design spec for the animation.
   - The animation is built and meets the completion criteria the approved spec adds to this milestone.
-- **Dependencies:** M4
+- **Dependencies:** M5
 - **Systems:** _TBD_ (set by the spec)
 - **Approved:** human, 2026-12-13 ("Brainstorm first"); start with a brainstorm session, not implementation.

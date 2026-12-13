@@ -24,18 +24,18 @@ current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: [Kernel, Updater, Workforce]
+systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on: []
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is about 0.6 KB (32175 of 32768 with M5 current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 0.4 KB (32324 of 32768 with M5 current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
 blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "TASK-009 done (integration proof): live install_agent.py list/install against the real Agency catalog passed; new check.py --stage workforce (tests); Scenario D through the claude CLI (sonnet) passed first session: a cold-start kickoff found no security specialist, ran --list security, asked, installed on approval, rostered it, planned and stopped. Fixed doctor roster_names taking prose code spans as agent names (F11). Report: docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md, section Integration proof (TASK-009). The next release CHANGELOG should note the F11 doctor fix. Open: TASK-008 (CLI update removes no obsolete files). Next: M5 Visual Workflow Animation is active; start with a brainstorm session for its design spec (human approves the spec first)."
+session_summary: "TASK-009 done: live Agency install and a cold-start kickoff that finds, asks for and installs a missing specialist both pass (report section Integration proof (TASK-009)); fixed doctor roster_names (F11); next CHANGELOG should note it. Unpushed: 412c404, 939c530 (human said not yet). Human approved a new M5 Workflow Consistency; the animation is now M6. Next: kickoff M5 in a new session; audit seeds are TASK-010."
