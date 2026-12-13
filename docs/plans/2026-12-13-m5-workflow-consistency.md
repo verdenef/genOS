@@ -34,7 +34,7 @@
 **Files:**
 - Modify: `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md` (append `## M5 consistency audit (2026-12-13)`)
 
-- [ ] **Step 1: Seed the table with the known findings.** Columns: `ID | Finding | Kind | Resolution`. Rows:
+- [x] **Step 1: Seed the table with the known findings.** Columns: `ID | Finding | Kind | Resolution`. Rows:
   - A1: SHUTDOWN has two homes; `guide.md` (prompts table), `update.md` (core file list), `Kernel.md` (Runtime References), the `genos-shutdown` skill and rule, `tests/agent_smoke/check.py` and `tests/genos_fixtures.py` docstrings ("AGENTS.md SHUTDOWN steps 7-8") point at one or the other. → Task 2 (D1).
   - A2: `brain/systems/Kernel.md` Responsibilities list an "Advance" kickoff route; `workflow-kickoff.md` routes are Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`. → Task 3.
   - A3: `brain/systems/Workforce.md` Dependencies say the roster is read at BOOT step 6 (it is step 7). → Task 3.
@@ -43,12 +43,12 @@
   - A6: `integrations/agency_agents.md` says `kickoff workforce` retires completed Milestone Agents but never says what retiring does (roster section, files). → Task 3: retired agents move to `## Removed Agents` with date and reason; their `.agents/skills/<slug>/` and `.cursor/rules/<slug>.mdc` are deleted after the human approves (reinstall is one command).
   - A7: TASK-008, `genos update` leaves obsolete files. → Task 4.
   - A8: F11 (doctor `roster_names`) shipped after the 4.1 notes. → Task 10 CHANGELOG.
-- [ ] **Step 2: Sweep for more.** For each command (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`) and each integration (Superpowers, Ponytail, Agency, Graphify, profiles), read the home file and grep every other genOS-owned file that describes it:
+- [x] **Step 2: Sweep for more.** For each command (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`) and each integration (Superpowers, Ponytail, Agency, Graphify, profiles), read the home file and grep every other genOS-owned file that describes it:
   ```
   grep -rn -i "<command or integration name>" AGENTS.md README.md guides integrations profiles templates .agents/skills/genos-* .agents/skills/ponytail .agents/skills/graphify .cursor/rules brain/systems
   ```
   A finding is a statement that contradicts the home, a pointer to a wrong or moved section, a wrong step number, or a protocol rule stated in two places. Do not report upstream Superpowers files except where genOS points at them wrongly. Add each as A9, A10, … with a resolution: a task number here, or `TASK-0xx` in `40_BACKLOG.md` Todo with the reason it waits.
-- [ ] **Step 3: Commit.** `git add docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md brain/40_BACKLOG.md && git commit -m "docs(report): M5 consistency audit findings"`
+- [x] **Step 3: Commit.** `git add docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md brain/40_BACKLOG.md && git commit -m "docs(report): M5 consistency audit findings"`
 
 ### Task 2: SHUTDOWN has one home (A1, D1)
 
@@ -58,7 +58,7 @@
 
 Written for D1 as recommended; on the alternative, swap the home to `AGENTS.md` and leave `MOVED_HEADINGS` alone.
 
-- [ ] **Step 1: Write the failing test.** In `test_kernel_layout.py` add to `HOMES` and `MOVED_HEADINGS`, and to `COMMAND_FILES`:
+- [x] **Step 1: Write the failing test.** In `test_kernel_layout.py` add to `HOMES` and `MOVED_HEADINGS`, and to `COMMAND_FILES`:
   ```python
   HOMES["### Sanity Gate (Mandatory"] = "guides/prompts/workflow-shutdown.md"
   HOMES["### Post-Gate"] = "guides/prompts/workflow-shutdown.md"
@@ -66,27 +66,27 @@ Written for D1 as recommended; on the alternative, swap the home to `AGENTS.md` 
   COMMAND_FILES.add("guides/prompts/workflow-shutdown.md")
   ```
   (edit the literals in place, not by appending statements), and add `SHUTDOWN sequence` to `MOVED_NAMES` so `AGENTS.md → SHUTDOWN sequence` pointers count as stale.
-- [ ] **Step 2: Run it, expect FAIL** on all four: `python -m unittest guides.scripts.test_kernel_layout -v`.
-- [ ] **Step 3: Move the section.** Replace `workflow-shutdown.md` with the `AGENTS.md` SHUTDOWN sequence verbatim (State Updates, Sanity Gate, Post-Gate, When advancing milestones), under a header in the style of `workflow-kickoff.md` ("Home: this file is the only home of the SHUTDOWN protocol (DEC-018)"), then add from the old file what `AGENTS.md` lacked: the session report contents (milestone status, files changed, systems updated, debt or blockers, next command) and "Do not modify implementation source code during SHUTDOWN". In `AGENTS.md` replace the section with:
+- [x] **Step 2: Run it, expect FAIL** on all four: `python -m unittest guides.scripts.test_kernel_layout -v`.
+- [x] **Step 3: Move the section.** Replace `workflow-shutdown.md` with the `AGENTS.md` SHUTDOWN sequence verbatim (State Updates, Sanity Gate, Post-Gate, When advancing milestones), under a header in the style of `workflow-kickoff.md` ("Home: this file is the only home of the SHUTDOWN protocol (DEC-018)"), then add from the old file what `AGENTS.md` lacked: the session report contents (milestone status, files changed, systems updated, debt or blockers, next command) and "Do not modify implementation source code during SHUTDOWN". In `AGENTS.md` replace the section with:
   ```markdown
   ## SHUTDOWN
 
   Mandatory: an incomplete SHUTDOWN breaks the next agent. Read `guides/prompts/workflow-shutdown.md` and follow it, including the Sanity Gate (`python <genos>/guides/scripts/doctor.py <genos>/brain` must exit `0`).
   ```
   Commands row: `| shutdown | guides/prompts/workflow-shutdown.md | Run SHUTDOWN, including the mandatory Sanity Gate. |`. Fix the other pointers listed in A1 to name `workflow-shutdown.md` (the docstrings: "workflow-shutdown.md Post-Gate steps 7-8").
-- [ ] **Step 4: Record DEC-018** "SHUTDOWN Moves to Its Own Protocol Home" (accepted, human approval date, Reason: two homes plus 437-byte headroom; Impact: list the file moves; Supersedes: none, amends DEC-015 Impact list) with its Index row; cite it in `Kernel.md`.
-- [ ] **Step 5: Verify.** Layout tests PASS; full suite PASS; `python guides/scripts/doctor.py brain --budget` exits 0 and the AGENTS.md line drops by about 3.5 KB; `grep -rn "SHUTDOWN sequence" --include=*.md --include=*.mdc --include=*.py . | grep -v "^./docs\|CHANGELOG"` shows only the new home.
-- [ ] **Step 6: Commit** `refactor(kernel): SHUTDOWN has one home in workflow-shutdown.md (DEC-018)`.
+- [x] **Step 4: Record DEC-018** "SHUTDOWN Moves to Its Own Protocol Home" (accepted, human approval date, Reason: two homes plus 437-byte headroom; Impact: list the file moves; Supersedes: none, amends DEC-015 Impact list) with its Index row; cite it in `Kernel.md`.
+- [x] **Step 5: Verify.** Layout tests PASS; full suite PASS; `python guides/scripts/doctor.py brain --budget` exits 0 and the AGENTS.md line drops by about 3.5 KB; `grep -rn "SHUTDOWN sequence" --include=*.md --include=*.mdc --include=*.py . | grep -v "^./docs\|CHANGELOG"` shows only the new home.
+- [x] **Step 6: Commit** `refactor(kernel): SHUTDOWN has one home in workflow-shutdown.md (DEC-018)`.
 
 ### Task 3: System and integration text fixes (A2, A3, A4, A6, sweep findings)
 
 **Files:** `brain/systems/Kernel.md`, `brain/systems/Workforce.md`, `brain/systems/Skills.md`, `integrations/agency_agents.md`, `brain/40_BACKLOG.md`, plus files named by Task 1 sweep findings.
 
-- [ ] **Step 1:** Kernel.md: "Smart Kickoff routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`)".
-- [ ] **Step 2:** Workforce.md: "BOOT Sequence step 7". Workforce.md and Skills.md Future Changes → "None planned."; add the two Icebox items (A4) with reason "M4 closed without it; no milestone needs it yet".
-- [ ] **Step 3:** `agency_agents.md` `kickoff workforce` bullet: add the A6 retirement rule in one sentence.
-- [ ] **Step 4:** Apply each Task 1 sweep finding resolved "Task 3". Where a finding is a layout rule (a marker that must live in one file), add it to `HOMES` first and watch the test fail.
-- [ ] **Step 5: Verify** full suite, `doctor.py brain --budget`. **Commit** `docs: align systems and Agency integration with the protocol homes (M5 audit)`.
+- [x] **Step 1:** Kernel.md: "Smart Kickoff routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`)".
+- [x] **Step 2:** Workforce.md: "BOOT Sequence step 7". Workforce.md and Skills.md Future Changes → "None planned."; add the two Icebox items (A4) with reason "M4 closed without it; no milestone needs it yet".
+- [x] **Step 3:** `agency_agents.md` `kickoff workforce` bullet: add the A6 retirement rule in one sentence.
+- [x] **Step 4:** Apply each Task 1 sweep finding resolved "Task 3". Where a finding is a layout rule (a marker that must live in one file), add it to `HOMES` first and watch the test fail.
+- [x] **Step 5: Verify** full suite, `doctor.py brain --budget`. **Commit** `docs: align systems and Agency integration with the protocol homes (M5 audit)`.
 
 ### Task 4: `genos update` removes obsolete files (TASK-008, A7)
 
@@ -94,7 +94,7 @@ Written for D1 as recommended; on the alternative, swap the home to `AGENTS.md` 
 
 Obsolete files are exactly what genOS once shipped and no longer does; never a whole folder the project might own.
 
-- [ ] **Step 1: Write failing tests** in `UpdateCase`:
+- [x] **Step 1: Write failing tests** in `UpdateCase`:
   ```python
   def test_obsolete_shipped_files_are_planned_for_removal_then_removed(self):
       old = self.genos / "guides" / "plans" / "2026-11-10-self-hosting-genos-plan.md"
@@ -118,8 +118,8 @@ Obsolete files are exactly what genOS once shipped and no longer does; never a w
       self.assertTrue(mine.exists())
   ```
   and in the CLI tests (`tests/test_cli.py`) one case: with only an obsolete file present, `genos update --yes` prints `  remove    genOS/guides/plans/...` and removes it; "Already up to date." prints only when there are no changes and no obsolete files.
-- [ ] **Step 2: Run, expect FAIL** (`AttributeError: obsolete`): `python -m unittest tests.test_update tests.test_cli -v`.
-- [ ] **Step 3: Implement.** In `update.py`:
+- [x] **Step 2: Run, expect FAIL** (`AttributeError: obsolete`): `python -m unittest tests.test_update tests.test_cli -v`.
+- [x] **Step 3: Implement.** In `update.py`:
   ```python
   # Files earlier genOS versions shipped and this one does not (update.md lists the same set).
   OBSOLETE = (
@@ -134,8 +134,8 @@ Obsolete files are exactly what genOS once shipped and no longer does; never a w
   )
   ```
   `UpdatePlan` gains `obsolete: list[Path]`; `plan_update` sets `[genos / rel for rel in OBSOLETE if (genos / rel).is_file()]`; `apply_update` unlinks each, then `rmdir`s `genos / "guides" / "plans"` if it exists and is empty. In `cli._update`, print `  remove    <path>` per obsolete file, treat "up to date" as `not plan.changes and not plan.obsolete`, and count both in the confirm prompt.
-- [ ] **Step 4: Run, expect PASS**, then the full suite.
-- [ ] **Step 5:** Move TASK-008 to Done in `40_BACKLOG.md`. **Commit** `fix(cli): update removes files earlier genOS versions shipped (TASK-008)`.
+- [x] **Step 4: Run, expect PASS**, then the full suite.
+- [x] **Step 5:** Move TASK-008 to Done in `40_BACKLOG.md`. **Commit** `fix(cli): update removes files earlier genOS versions shipped (TASK-008)`.
 
 ### Task 5: Installer records and reproduces the catalog commit (A5, D2)
 
@@ -143,21 +143,21 @@ Obsolete files are exactly what genOS once shipped and no longer does; never a w
 
 Written for D2 as recommended.
 
-- [ ] **Step 1: Write failing tests** with a fake fetcher (the existing tests inject `fetcher`; follow their pattern):
+- [x] **Step 1: Write failing tests** with a fake fetcher (the existing tests inject `fetcher`; follow their pattern):
   - `resolve_ref("main", fetcher)` calls `https://api.github.com/repos/msitarzewski/agency-agents/commits/main` and returns the JSON `sha`; a 40-hex input is returned without a fetch.
   - `install_agent(..., ref="main")` fetches `https://raw.githubusercontent.com/msitarzewski/agency-agents/<sha>/<rel>` and both written files carry `<!-- genos:agency-agent source=msitarzewski/agency-agents/<rel>@<sha> -->`.
   - A file with the old marker (no `@sha`) is still recognized as project-installed (`PROVENANCE_PREFIX` unchanged), so the update shield and `check.py --stage workforce` keep working.
   - `main(["--ref", "<sha>", "engineering/x"])` passes the ref through.
-- [ ] **Step 2: Run, expect FAIL:** `python -m unittest guides.scripts.test_install_agent -v`.
-- [ ] **Step 3: Implement** `resolve_ref`, a `ref` parameter on `install_agent` and `list_catalog` (tree API at the SHA), `_provenance(rel, sha)`, and `--ref` (default `main`) in `main`. `normalize_agent_ref` keeps accepting `/blob/main/` URLs; only the fetch uses the SHA.
-- [ ] **Step 4: Run, expect PASS**; full suite.
-- [ ] **Step 5: Record DEC-019** "Agency Installs Record the Catalog Commit" with Index row; Workforce.md invariant "Installs are reproducible: the provenance marker records the catalog commit, and `--ref <sha>` reinstalls it ([[30_DECISIONS|DEC-019]])". **Commit** `feat(install-agent): record and reproduce the catalog commit (DEC-019)`.
+- [x] **Step 2: Run, expect FAIL:** `python -m unittest guides.scripts.test_install_agent -v`.
+- [x] **Step 3: Implement** `resolve_ref`, a `ref` parameter on `install_agent` and `list_catalog` (tree API at the SHA), `_provenance(rel, sha)`, and `--ref` (default `main`) in `main`. `normalize_agent_ref` keeps accepting `/blob/main/` URLs; only the fetch uses the SHA.
+- [x] **Step 4: Run, expect PASS**; full suite.
+- [x] **Step 5: Record DEC-019** "Agency Installs Record the Catalog Commit" with Index row; Workforce.md invariant "Installs are reproducible: the provenance marker records the catalog commit, and `--ref <sha>` reinstalls it ([[30_DECISIONS|DEC-019]])". **Commit** `feat(install-agent): record and reproduce the catalog commit (DEC-019)`.
 
 ### Task 6: Profile agent paths resolve in the live catalog
 
 **Files:** Create `tests/test_profiles_live.py`
 
-- [ ] **Step 1: Write the test**, skipped unless `GENOS_LIVE=1` (network):
+- [x] **Step 1: Write the test**, skipped unless `GENOS_LIVE=1` (network):
   ```python
   """Every profile's recommended agent exists in the live Agency catalog (GENOS_LIVE=1; network)."""
   import os, re, sys, unittest
@@ -182,17 +182,17 @@ Written for D2 as recommended.
           self.assertEqual(missing, [])
   ```
   (Check what `list_catalog` returns, with or without `.md`, and keep the comparison that matches; `str.removesuffix` needs 3.9, which is the floor.)
-- [ ] **Step 2: Run live:** `GENOS_LIVE=1 python -m unittest tests.test_profiles_live -v`. Fix any profile path that fails (a moved catalog file) and rerun until PASS; record the result and any fixed paths in the report.
-- [ ] **Step 3: Commit** `test(profiles): live check that profile agents exist in the Agency catalog`.
+- [x] **Step 2: Run live:** `GENOS_LIVE=1 python -m unittest tests.test_profiles_live -v`. Fix any profile path that fails (a moved catalog file) and rerun until PASS; record the result and any fixed paths in the report.
+- [x] **Step 3: Commit** `test(profiles): live check that profile agents exist in the Agency catalog`.
 
 ### Task 7: Checker stages for the M5 runs (test-first)
 
 **Files:** Test `tests/test_agent_smoke_check.py`; Modify `tests/agent_smoke/check.py`
 
-- [ ] **Step 1: Write failing tests** (follow the file's fixture helpers):
+- [x] **Step 1: Write failing tests** (follow the file's fixture helpers):
   - `shutdown` stage, finished branch: also requires `current_milestone == "M2"` and M2 `active` in the roadmap; FAIL when the pointer still names M1.
   - New stage `retire`: given an install where M1 is `done` and `security-appsec-engineer` was a Milestone agent for M1, PASS only when the slug is absent from `doctor.roster_names` (active sections), appears under `## Removed Agents`, and its `.agents/skills/<slug>/` and `.cursor/rules/<slug>.mdc` are gone; FAIL on each missing piece.
-- [ ] **Step 2: Run, expect FAIL**; **Step 3:** implement (`_retire`, add `"retire"` to both stage tuples and the docstring); **Step 4:** PASS + full suite; **Step 5: Commit** `test(smoke): checker stages for milestone-completing SHUTDOWN and kickoff workforce retirement`.
+- [x] **Step 2: Run, expect FAIL**; **Step 3:** implement (`_retire`, add `"retire"` to both stage tuples and the docstring); **Step 4:** PASS + full suite; **Step 5: Commit** `test(smoke): checker stages for milestone-completing SHUTDOWN and kickoff workforce retirement`.
 
 ### Task 8: Checker-graded CLI runs (coordinator only)
 
