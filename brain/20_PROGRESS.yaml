@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "Task 1: TASK-006 doctor empty criteria (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "Task 3: review fixes for TASK-006/007, then Task 5 (TASK-005, waits on claude auth login) and Task 6 release (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
