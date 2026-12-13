@@ -28,11 +28,11 @@ systems_in_scope: [Kernel]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "Brownfield digest plan Task 1: roadmap and decision records (owner: claude-code@claude-desktop, since: 2026-12-14)"
+  - "Brownfield digest plan Task 6: push main and tag v4.2 await the human's go; then SHUTDOWN marks M6 done and activates M7 (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is about 4 KB (28729 of 32768 after DEC-018); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 2.9 KB (29869 of 32768 at the M6 pause); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
   - "The 3.x BOOT second-pass trigger (DEC-017) is still unproven by a live agent (TASK-014): M5 Run H graded the 3.2 upgrade but the agent took the upstream update.md path."
 
 # Blockers requiring human decision or external input
@@ -40,4 +40,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M5 done: genOS 4.1.1 released 2026-12-14 (tag v4.1.1, release workflow green, on PyPI). Audit A1-A21 fixed or backlogged (TASK-011, TASK-014); DEC-018 SHUTDOWN home; DEC-019 installer pins the catalog commit; TASK-008 update removes obsolete files; live runs E/F/G/H and Graphify pass (report M5 sections). Run H counted as evidence for the 3.2 criterion; the trigger stays TASK-014. M6 Visual Workflow Animation is active: start a new session with a brainstorm for the design spec, not implementation; its Systems are set by the spec."
+session_summary: "M6 Brownfield Codebase Digest paused before release (plan docs/plans/2026-12-14-brownfield-digest.md, Tasks 1-5 done, Task 6 release commit 45ba1f7 plus final-review fixes 309a124 and 54a9435, all local). Built: guides/prompts/digest.md (only home, DEC-020) reached by kickoff digest, setup-init Phase 1 step 4 and BOOT step 11; doctor.py --coverage plus Excluded Paths in the systems README template; check.py --stage digest and setup_repo.py --codebase. Live CLI runs I (Day 0 brownfield, sidecar) and J (kickoff digest, root) on pallets/click 8.1.8 both passed 7/7 first attempt for $4.19 (report docs/superpowers/reports/2026-12-14-brownfield-digest.md). Final review: Ready to merge. Remaining: on the human's go, git push origin main, then git tag v4.2 and git push origin v4.2, confirm the release workflow and PyPI, then SHUTDOWN marks M6 done (criterion: fixes ship in 4.2) and makes M7 Visual Workflow Animation active (brainstorm first). Backlog: TASK-015 coverage granularity, TASK-016 hardening."
