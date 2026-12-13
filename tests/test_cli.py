@@ -65,6 +65,17 @@ class TestCli(CliCase):
         self.assertEqual(code, 0, out)
         self.assertIn("Already up to date", out)
 
+    def test_update_removes_obsolete_files(self):
+        self.run_cli("init", "--sidecar")
+        old = self.root / "genOS" / "guides" / "plans" / "2026-11-10-self-hosting-genos-plan.md"
+        old.parent.mkdir(parents=True)
+        old.write_text("old", encoding="utf-8")
+        code, out = self.run_cli("update", "--yes")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("Already up to date", out)
+        self.assertIn("  remove    genOS/guides/plans/2026-11-10-self-hosting-genos-plan.md", out)
+        self.assertFalse(old.exists())
+
     def test_update_without_terminal_needs_yes(self):
         self.run_cli("init", "--sidecar")
         doctor_md = self.root / "genOS" / "guides" / "prompts" / "doctor.md"

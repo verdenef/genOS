@@ -13,6 +13,17 @@ from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_inst
 AGENCY_MARKER = "<!-- genos:agency-agent"
 # In a root install the project owns its LICENSE (a sidecar's genOS/LICENSE is genOS's own).
 ROOT_OWNED = frozenset({"LICENSE"})
+# Files earlier genOS versions shipped and this one does not (update.md lists the same set).
+OBSOLETE = (
+    *(f"guides/prompts/{name}" for name in (
+        "setup-04-framework-upgrade.md", "setup-tooling.md", "setup-workforce.md", "setup-obsidian-migration.md",
+        "workflow-01-kickoff.md", "workflow-02-shutdown.md", "workflow-03-resume-session.md",
+        "workflow-doctor.md", "workflow-autonomous-batch.md")),
+    *(f"guides/plans/{name}" for name in (
+        "2026-11-10-agency-agents-auto-installer-plan.md", "2026-11-10-graphify-code-topology-plan.md",
+        "2026-11-10-self-hosting-genos-plan.md", "2026-11-10-verify-plan-update-plan.md",
+        "2026-11-12-workforce-gap-and-lifecycle-routing-plan.md")),
+)
 CHANGELOG_HEADING_RE = re.compile(r"^## ([0-9]+(?:\.[0-9]+)*)\b", re.MULTILINE)
 
 
@@ -29,6 +40,7 @@ class UpdatePlan:
     bundled: str
     changes: list[Change]
     shielded: list[Path]
+    obsolete: list[Path]
 
 
 def _pruned_profile(genos: Path, rel: str) -> bool:
@@ -68,13 +80,19 @@ def plan_update(root: Path) -> UpdatePlan:
             shielded.append(dst)
         else:
             changes.append(Change("changed", src, dst))
-    return UpdatePlan(genos, installed, bundled, changes, shielded)
+    obsolete = [genos / rel for rel in OBSOLETE if (genos / rel).is_file()]
+    return UpdatePlan(genos, installed, bundled, changes, shielded, obsolete)
 
 
 def apply_update(plan: UpdatePlan) -> None:
     for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
         change.dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(change.src, change.dst)
+    for path in plan.obsolete:
+        path.unlink()
+    plans = plan.genos / "guides" / "plans"
+    if plans.is_dir() and not any(plans.iterdir()):
+        plans.rmdir()
 
 
 def changelog_since(text: str, installed: str) -> str:

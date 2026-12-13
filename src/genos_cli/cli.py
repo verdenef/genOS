@@ -36,11 +36,13 @@ def _update(root: Path, args: argparse.Namespace) -> int:
     print(f"genOS {plan.installed} is installed; this package ships {plan.bundled}.")
     for path in plan.shielded:
         print(f"  shielded  {_rel(path, root)} (project-installed Agency Agent)")
-    if not plan.changes:
+    if not plan.changes and not plan.obsolete:
         print("Already up to date.")
         return 0
     for change in plan.changes:
         print(f"  {change.kind:<8}  {_rel(change.dst, root)}")
+    for path in plan.obsolete:
+        print(f"  {'remove':<8}  {_rel(path, root)}")
     notes = update.changelog_since((KERNEL / "CHANGELOG.md").read_text(encoding="utf-8"), plan.installed)
     if notes:
         print(f"\nRelease notes since {plan.installed}:\n\n{notes}\n")
@@ -50,14 +52,14 @@ def _update(root: Path, args: argparse.Namespace) -> int:
             print("No terminal to confirm in; re-run with --yes to apply.")
             return 1
         try:
-            answer = input(f"Apply {len(plan.changes)} change(s)? [y/N] ")
+            answer = input(f"Apply {len(plan.changes) + len(plan.obsolete)} change(s)? [y/N] ")
         except (EOFError, KeyboardInterrupt):
             answer = ""
         if answer.strip().lower() not in ("y", "yes"):
             print("No changes made.")
             return 1
     update.apply_update(plan)
-    print(f"Updated {len(plan.changes)} file(s). Validating the brain:")
+    print(f"Updated {len(plan.changes) + len(plan.obsolete)} file(s). Validating the brain:")
     return load_script("doctor").main([str(plan.genos / "brain")])
 
 

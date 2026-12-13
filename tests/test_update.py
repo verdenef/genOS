@@ -30,6 +30,27 @@ class UpdateCase(unittest.TestCase):
 
 
 class TestPlanUpdate(UpdateCase):
+    def test_obsolete_shipped_files_are_planned_for_removal_then_removed(self):
+        old = self.genos / "guides" / "plans" / "2026-11-10-self-hosting-genos-plan.md"
+        prompt = self.genos / "guides" / "prompts" / "workflow-01-kickoff.md"
+        for path in (old, prompt):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("old", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        self.assertEqual(sorted(plan.obsolete), sorted([old, prompt]))
+        update.apply_update(plan)
+        self.assertFalse(old.exists() or prompt.exists())
+        self.assertFalse(old.parent.exists())  # emptied guides/plans/ goes too
+
+    def test_project_files_in_guides_plans_are_kept(self):
+        mine = self.genos / "guides" / "plans" / "my-plan.md"
+        mine.parent.mkdir(parents=True)
+        mine.write_text("mine", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.obsolete, [])
+        update.apply_update(plan)
+        self.assertTrue(mine.exists())
+
     def test_fresh_install_is_up_to_date(self):
         plan = update.plan_update(self.root)
         self.assertEqual(plan.changes, [])
