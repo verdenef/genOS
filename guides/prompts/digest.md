@@ -35,7 +35,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 
 - Propose systems along real boundaries: package, service, layer, or bounded context. For each, give a PascalCase name, a one-line purpose, the source areas it owns, and the systems it depends on.
 - Assign every source area to exactly one system, or to `## Excluded Paths` with a reason.
-- An area with no rules of its own is not a system. Fold test roots into the system they test (the main one if they span several). Exclude examples, docs tooling and similar areas, as well as generated, vendored and third-party code.
+- An area whose code enforces no rules of its own is not a system. Fold test roots into the system they test (the main one if they span several). Exclude examples, docs tooling and similar areas, as well as generated, vendored and third-party code.
 - **Stop.** Ask the human to approve or change the map. Write nothing in `brain/systems/` before approval.
 
 ### 4. Write systems
@@ -45,7 +45,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 - **Dependencies:** `[[SystemName]]` wikilinks.
 - **Runtime References:** paths that exist: every source area the system owns (`--coverage` reads this section) plus its entry points. Backtick only paths; `--coverage` reads every backticked span as one.
 - **Status:** `active` if the git log or the human shows ongoing work in it; otherwise `stable`.
-- **Invariants:** at least one rule the code enforces (validations, guards, asserts), each ending with `(inferred from code; confirm)`. If a system has none, revisit the map (merge or exclude it); never invent one.
+- **Invariants:** at least one rule the code enforces (validations, guards, asserts), each ending with `(inferred from code; confirm)`. If a system has none, propose a merge to the human and get the map re-approved; never invent one, and never exclude production code to avoid this.
 - **Notes:** only non-obvious quirks. **Future Changes:** only what the human names; otherwise `None known.`
 - Add a row for each system to the Systems Index in `brain/systems/README.md`. List excluded areas under its `## Excluded Paths` (add the section if missing) as ``- `path/`: reason``, and delete the `_TBD_` line.
 
