@@ -732,12 +732,16 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
         return any(p == a or p.startswith(a + "/") for p in paths)
 
     missing = [a for a in areas if not within(a, mapped) and not within(a, excluded)]
+    missing = [f"{a} (files directly in it)" if a.rstrip("/") in CONTAINER_DIRS else a for a in missing]
     if missing:
         issues.append(f"coverage: {len(missing)} source area(s) not mapped by any system's Runtime References or excluded: {', '.join(missing)}")
     if issues:
         return issues, []
     skipped = sum(1 for a in areas if not within(a, mapped))
-    return [], [f"OK: coverage: {len(areas)} source areas mapped" + (f", {skipped} excluded" if skipped else "")]
+    total = len(areas)
+    if not skipped:
+        return [], [f"OK: coverage: {total} source areas mapped"]
+    return [], [f"OK: coverage: {total} source areas: {total - skipped} mapped, {skipped} excluded"]
 
 
 def _git_toplevel(brain: Path) -> Path:

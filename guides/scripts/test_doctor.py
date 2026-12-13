@@ -611,7 +611,28 @@ class TestCoverage(unittest.TestCase):
         self.track("api/routes.py", "vendor/lib/x.py")
         self.system("- `api/`")
         self.excluded("- `vendor/`: third-party")
-        self.assertEqual(self.cov(), ([], ["OK: coverage: 2 source areas mapped, 1 excluded"]))
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 2 source areas: 1 mapped, 1 excluded"]))
+
+    def test_ok_line_separates_mapped_from_excluded(self):
+        self.track("api/a.py", "web/b.py", "vendor/c.py", "gen/d.py")
+        self.system("- `api/`\n- `web/`")
+        self.excluded("- `vendor/`: third-party\n- `gen/`: generated")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 4 source areas: 2 mapped, 2 excluded"]))
+
+    def test_container_own_area_is_named_as_its_direct_files(self):
+        self.track("src/main.rs", "src/core/x.rs")
+        self.system("- `src/core/`")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(issues[0].endswith("src/ (files directly in it)"), issues[0])
+        self.assertNotIn("src/core/", issues[0])
+
+    def test_container_own_area_is_covered_only_by_its_direct_files(self):
+        self.track("src/main.rs", "src/core/x.rs")
+        for ref, covered in (("src/main.rs", True), ("`src/`", True), ("src/core/x.rs", False)):
+            with self.subTest(ref=ref):
+                self.system(f"- {ref}\n- `src/core/`")
+                self.assertEqual(self.cov()[0] == [], covered)
 
     def test_excluded_path_without_reason_fails(self):
         self.track("api/routes.py", "vendor/x.py")
@@ -663,7 +684,7 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(code, 1)
         issues, _ = self.cov()
         self.assertIn("2 source area(s)", issues[0])
-        self.assertTrue(issues[0].endswith("src/, src/billing/"), issues[0])
+        self.assertTrue(issues[0].endswith("src/ (files directly in it), src/billing/"), issues[0])
         self.assertNotIn("src/core/", issues[0])
 
     def test_container_listing_does_not_cover_its_children(self):
