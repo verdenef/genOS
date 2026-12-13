@@ -148,7 +148,7 @@ class TestShutdownStage(SmokeCase):
     def test_cold_start_recovery_needs_real_completion_criteria(self):
         fx.pause_shutdown(self.brain)
         fx.edit(self.brain / "50_ROADMAP.md", "  - `python hello.py` prints `Hello, genOS`.", "  - _TBD_")
-        self.assertOnlyFails("shutdown", "cold-start")
+        self.assertOnlyFails("shutdown", "cold-start", "doctor.py")  # doctor rejects _TBD_ active criteria too (TASK-006)
 
     def test_finished_milestone_must_clear_execution_ram(self):
         fx.complete_shutdown(self.brain)
@@ -322,7 +322,7 @@ class TestLegacy(SmokeCase):
         roadmap, pointer = brain / "50_ROADMAP.md", self.repo / "AGENTS.md"
         criterion = "  - `python hello.py` prints `Hello, genOS`."
         mutations = [
-            ("_TBD_ criteria", lambda: fx.edit(roadmap, criterion, "  - _TBD_"), lambda: fx.edit(roadmap, "  - _TBD_", criterion), ("carried-over",)),
+            ("_TBD_ criteria", lambda: fx.edit(roadmap, criterion, "  - _TBD_"), lambda: fx.edit(roadmap, "  - _TBD_", criterion), ("carried-over", "doctor.py")),
             ("criteria lost hello.py", lambda: fx.edit(roadmap, criterion, "  - The greeter works."), lambda: fx.edit(roadmap, "  - The greeter works.", criterion), ("carried-over",)),
             ("no root pointer", pointer.unlink, lambda: pointer.write_bytes(scaffold.SIDECAR_POINTER.encode("utf-8")), ("root AGENTS.md pointer",)),
             ("pointer names no kernel", lambda: pointer.write_bytes(b"# Project\n"), lambda: pointer.write_bytes(scaffold.SIDECAR_POINTER.encode("utf-8")), ("root AGENTS.md pointer",)),

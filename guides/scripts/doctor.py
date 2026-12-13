@@ -211,6 +211,23 @@ def _section_bodies(lines: list[str]) -> dict[str, str]:
     return {key: "\n".join(value) for key, value in bodies.items()}
 
 
+def _criteria_items(body: str) -> list[str]:
+    """Real criteria under '- **Completion criteria:**' (blank and _TBD_ entries dropped)."""
+    items: list[str] = []
+    inside = False
+    for line in HTML_COMMENT_RE.sub("", body).splitlines():
+        if "**Completion criteria:**" in line:
+            inside = True
+            line = line.split("**Completion criteria:**", 1)[1]
+        elif inside and (line.startswith("- **") or line.startswith("---")):
+            break
+        if inside:
+            item = line.strip().lstrip("-*").strip()
+            if item and item != "_TBD_":
+                items.append(item)
+    return items
+
+
 def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
     issues = []
     lines = text.splitlines()
@@ -234,6 +251,8 @@ def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
     for mid, status in sections.items():
         if status in ("active", "planned") and "**Completion criteria:**" not in bodies.get(mid, ""):
             issues.append(f"50_ROADMAP.md: {status} milestone {mid} lacks '- **Completion criteria:**'")
+        elif status == "active" and not _criteria_items(bodies.get(mid, "")):
+            issues.append(f"50_ROADMAP.md: active milestone {mid} has empty or _TBD_ '- **Completion criteria:**'")
     if current_milestone and not template:
         if current_milestone not in index:
             issues.append(f"50_ROADMAP.md: current_milestone '{current_milestone}' not found in Index")

@@ -212,6 +212,18 @@ class TestRun(unittest.TestCase):
         self.assertIn("50_ROADMAP.md: M2 status mismatch (Index 'done' vs section 'planned')", issues)
         self.assertIn("50_ROADMAP.md: active milestone M1 lacks '- **Completion criteria:**'", issues)
 
+    def test_active_milestone_needs_real_completion_criteria(self):
+        # TASK-006: the label alone is not enough for the active milestone.
+        for empty in ("- **Completion criteria:**\n", "- **Completion criteria:** _TBD_\n", "- **Completion criteria:**\n  - _TBD_\n"):
+            with self.subTest(empty=empty):
+                (self.brain / "50_ROADMAP.md").write_text(ROADMAP, encoding="utf-8")
+                self.edit("50_ROADMAP.md", "- **Completion criteria:**\n  - Tests pass.\n", empty)
+                self.assertIn("50_ROADMAP.md: active milestone M1 has empty or _TBD_ '- **Completion criteria:**'", doctor.run(self.brain))
+
+    def test_planned_milestone_may_have_tbd_criteria(self):
+        self.edit("50_ROADMAP.md", "- **Completion criteria:**\n  - Released.\n", "- **Completion criteria:** _TBD_\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
     def test_decision_without_index_row(self):
         self.edit("30_DECISIONS.md", "- **Reason:** See [[Core]].\n", "- **Reason:** x\n\n### DEC-002: Second\n- **Status:** proposed\n")
         self.assertIn("30_DECISIONS.md: section DEC-002 has no Index row", doctor.run(self.brain))
