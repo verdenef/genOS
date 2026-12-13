@@ -19,7 +19,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - [[Updater]]: Invoked for framework maintenance and upgrades via the `update` command.
 - [[Skills]]: Leverages operational skills for plan authoring, execution, and verification.
 - [[Workforce]]: Reads and verifies active agent personas during BOOT and pre-planning gates.
-- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-018]]).
+- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-018]], [[30_DECISIONS|DEC-020]]).
 
 ## Runtime References
 - `AGENTS.md`: Canonical genOS operating kernel specification, ownership table, lifecycle protocols, and commands.

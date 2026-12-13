@@ -29,13 +29,14 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.3 | M4 | done | CLI Distribution |
 | M4.4 | M4 | done | Workflow Proof |
 | M5 | — | done | Workflow Consistency |
-| M6 | — | active | Visual Workflow Animation |
+| M6 | — | active | Brownfield Codebase Digest |
+| M7 | — | planned | Visual Workflow Animation |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6`
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7`
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -196,14 +197,14 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater, Workforce
 - **Plan:** `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md`
 - **Report:** `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md`
-- **Deferred:** visual workflow animation, until this proof passes (now M6).
+- **Deferred:** visual workflow animation, until this proof passes (now M7).
 
 ---
 
 ## M5 — Workflow Consistency
 
 - **Status:** done
-- **Objective:** Make the workflow and the genOS side of its integrations (Superpowers, Ponytail, Agency, Graphify, profiles) consistent and proven by agent runs before M6 animates it. Upstream skill and persona text stays verbatim.
+- **Objective:** Make the workflow and the genOS side of its integrations (Superpowers, Ponytail, Agency, Graphify, profiles) consistent and proven by agent runs before M7 animates it. Upstream skill and persona text stays verbatim.
 - **Deliverables:** an audit plan, fixes (test-first for code), findings in the M4.4 smoke report, a patch release.
 - **Completion criteria:**
   - One home per protocol (DEC-015); kernel, prompts, skills, rules, profiles and systems agree; each audit finding is fixed or backlogged with a reason.
@@ -218,9 +219,31 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ---
 
-## M6 — Visual Workflow Animation
+## M6 — Brownfield Codebase Digest
 
 - **Status:** active
+- **Objective:** genOS digests a mature codebase into the brain at Day 0 or later, with checkable coverage and without storing what the code already states.
+- **Deliverables:**
+  - `digest.md` (`guides/prompts/digest.md`), the only home of the digest protocol, with its three entry points (`setup-init.md` Phase 1 step 4, a `kickoff digest` route, BOOT step 11) only pointing to it.
+  - `doctor.py --coverage`, which lists every source area not named in a system file and not excluded in `brain/systems/README.md`.
+  - The `digest` checker stage.
+  - Live CLI runs on a pinned open-source codebase: a Day 0 brownfield run and a `kickoff digest` run.
+  - Release 4.2.
+- **Completion criteria:**
+  - `digest.md` is the only home, and its three entry points only point to it.
+  - `doctor.py --coverage` is tested.
+  - Two checker-graded CLI runs on the pinned codebase pass `--stage digest`: a Day 0 brownfield run and a `kickoff digest` run.
+  - The fixes ship in release 4.2.
+- **Dependencies:** M5
+- **Systems:** Kernel
+- **Approved:** human, 2026-12-14 (with the plan)
+- **Plan:** `docs/plans/2026-12-14-brownfield-digest.md`
+
+---
+
+## M7 — Visual Workflow Animation
+
+- **Status:** planned
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
@@ -228,6 +251,6 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Completion criteria:**
   - The human approves the design spec for the animation.
   - The animation is built and meets the completion criteria the approved spec adds to this milestone.
-- **Dependencies:** M5
+- **Dependencies:** M6
 - **Systems:** _TBD_ (set by the spec)
 - **Approved:** human, 2026-12-13 ("Brainstorm first"); start with a brainstorm session, not implementation.

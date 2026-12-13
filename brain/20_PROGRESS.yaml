@@ -17,17 +17,18 @@ last_ide: claude-desktop
 current_milestone: M6
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: null
+active_plan: "docs/plans/2026-12-14-brownfield-digest.md"
 
 # Active scene or primary file in focus, if any
 current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: []
+systems_in_scope: [Kernel]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "Brownfield digest plan Task 1: roadmap and decision records (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:

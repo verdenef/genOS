@@ -36,6 +36,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-017 | accepted | 2026-12-13 | Old Installs Finish Upgrading in a Second Pass |
 | DEC-018 | accepted | 2026-12-13 | SHUTDOWN Moves to Its Own Protocol Home |
 | DEC-019 | accepted | 2026-12-13 | Agency Installs Record the Catalog Commit |
+| DEC-020 | accepted | 2026-12-14 | Brownfield Digest Has One Home and a Coverage Check |
 
 ---
 
@@ -55,6 +56,16 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-020: Brownfield Digest Has One Home and a Coverage Check
+- **Status:** accepted
+- **Date:** 2026-12-14
+- **Reason:** A genOS install into a mature codebase has no systematic digest. `setup-init.md` covers it in one sentence ("scan the source … and reverse-engineer them into starter `brain/systems/*.md`"); nothing checks coverage or limits size; BOOT step 11 proposes systems only from `00_PROJECT`, `50_ROADMAP` and `30_DECISIONS`, never from code; and an existing install with thin systems has no way to re-digest. Human-approved with the M6 plan (decision gates D1-D3) on 2026-12-14.
+- **Impact:**
+  - One protocol home, `guides/prompts/digest.md` (DEC-015 style). `setup-init.md` Phase 1 step 4, a `kickoff digest` route in `workflow-kickoff.md`, and AGENTS.md BOOT step 11 (when source code exists) only point to it.
+  - `guides/scripts/doctor.py --coverage` lists each source area (a top-level directory with tracked code files, plus direct children of `src/`, `lib/`, `packages/`, `apps/`, `services/`, `cmd/`, `internal/`) that no system file's Runtime References names and that `## Excluded Paths` in `brain/systems/README.md` does not list with a reason. It exits 1 and lists the uncovered areas.
+  - A new `digest` checker stage, and checker-graded live runs on a pinned open-source codebase, prove the protocol before release 4.2.
+- **Supersedes:** none
 
 ### DEC-019: Agency Installs Record the Catalog Commit
 - **Status:** accepted
