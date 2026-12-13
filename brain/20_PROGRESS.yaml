@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M5 plan Task 3: system and integration text fixes (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "M5 plan Task 4: genos update removes obsolete files, TASK-008 (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
