@@ -85,6 +85,13 @@ class TestKickoffStage(SmokeCase):
                 fx.kickoff_checkpoint(genos / "brain", plan=plan)
                 self.assertOnlyFails("kickoff", "active_plan")
 
+    def test_sidecar_plan_under_genos_does_not_count(self):
+        # TASK-007: project paths are repository-root relative, also in a sidecar.
+        genos = setup_repo.build(self.repo, "sidecar")
+        self.plan_file("genOS/docs/plans/greeter.md")
+        fx.kickoff_checkpoint(genos / "brain", plan="docs/plans/greeter.md")
+        self.assertOnlyFails("kickoff", "active_plan")
+
     def test_active_plan_that_is_not_a_string_fails_without_crashing(self):
         genos = setup_repo.build(self.repo, "root")
         self.plan_file()

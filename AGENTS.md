@@ -280,7 +280,7 @@ If ANY check fails, repair it before completing SHUTDOWN and re-run `doctor.py`.
 8. Write self-contained `session_summary`.
 9. Brief human summary in chat; durable record is ROADMAP + PROGRESS + Backlog + Decisions. Recommend a new session for the next milestone; never compact as a substitute for SHUTDOWN.
 
-When advancing milestones: set the finished milestone to `done` in ROADMAP, set the next to `active`, and point `PROGRESS.current_milestone` at the new ID.
+When advancing milestones: set the finished milestone to `done` in ROADMAP, set the next to `active` (if its criteria are `_TBD_`, ask the human for them first), and point `PROGRESS.current_milestone` at the new ID.
 
 If PROJECT intent must change, ask the human first. If a new **program-level** roadmap phase needs invented scope, ask the human first (do not fill `_TBD_` stubs).
 
@@ -291,7 +291,7 @@ If PROJECT intent must change, ask the human first. If a new **program-level** r
 - genOS may be installed at the repository root or inside a subdirectory (e.g., `genOS/`).
 - **Kernel & Brain paths** (`brain/`, `guides/`, `profiles/`, `templates/`, `integrations/`): always relative to the directory containing the full `AGENTS.md` kernel (`<genos>/`).
 - **IDE Discovery paths** (`.agents/skills/`, `.cursor/rules/`, root `CLAUDE.md`, and root `AGENTS.md` pointer): always live at the **repository root** (parent of `genOS/` in sidecar layout) so IDEs discover them automatically.
-- **Project paths** (`active_plan`, `docs/plans/`, source code): relative to the **repository root**, never `<genos>/`.
+- **Project paths** (`active_plan`, `docs/plans/`, source code): relative to the **repository root** (in a sidecar, never under `<genos>/`).
 - Do not store project truth in IDE-local memory or chat.
 
 ---

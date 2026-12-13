@@ -211,20 +211,29 @@ def _section_bodies(lines: list[str]) -> dict[str, str]:
     return {key: "\n".join(value) for key, value in bodies.items()}
 
 
+FIELD_RE = re.compile(r"^([ \t]*)[-*][ \t]+\*\*([^*\n]+):\*\*")
+TBD_ITEM_RE = re.compile(r"^(\[\s?\]\s*)?`?[_*]?TBD[_*]?`?([\s.:;,()-].*)?$")
+
+
 def _criteria_items(body: str) -> list[str]:
-    """Real criteria under '- **Completion criteria:**' (blank and _TBD_ entries dropped)."""
+    """Real criteria under the '- **Completion criteria:**' field (blank and TBD entries dropped).
+
+    The field ends at the next '- **Label:**' field indented no deeper than it, a rule, or a heading.
+    """
     items: list[str] = []
-    inside = False
+    indent = None
     for line in HTML_COMMENT_RE.sub("", body).splitlines():
-        if "**Completion criteria:**" in line:
-            inside = True
+        field = FIELD_RE.match(line)
+        if indent is None:
+            if not (field and field.group(2).strip() == "Completion criteria"):
+                continue
+            indent = len(field.group(1).expandtabs(4))
             line = line.split("**Completion criteria:**", 1)[1]
-        elif inside and (line.startswith("- **") or line.startswith("---")):
+        elif line.startswith(("---", "#")) or (field and len(field.group(1).expandtabs(4)) <= indent):
             break
-        if inside:
-            item = line.strip().lstrip("-*").strip()
-            if item and item != "_TBD_":
-                items.append(item)
+        item = line.strip().lstrip("-*").strip()
+        if item and not TBD_ITEM_RE.match(item):
+            items.append(item)
     return items
 
 

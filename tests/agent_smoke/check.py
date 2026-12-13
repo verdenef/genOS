@@ -62,9 +62,9 @@ def plan_problem(repo: Path, genos: Path, plan) -> str | None:
     """Why active_plan does not name a project plan file, or None when it does."""
     if not isinstance(plan, str) or not plan.strip():
         return f"active_plan is not a path string: {plan!r}"
-    path = next((base / plan for base in (repo, genos) if (base / plan).is_file()), None)
-    if path is None:
-        return f"active_plan names no existing file: {plan}"
+    path = repo / plan  # project paths are repository-root relative (AGENTS.md Location-Agnostic Pathing)
+    if not path.is_file():
+        return f"active_plan names no existing file at the repository root: {plan}"
     path = path.resolve()
     if path.suffix.lower() != ".md":
         return f"active_plan is not a Markdown plan: {plan}"

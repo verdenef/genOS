@@ -79,7 +79,7 @@ class TestKernelLayout(unittest.TestCase):
         # TASK-007: a sidecar's active_plan lives at the repository root, not under genOS/.
         kernel = KERNEL.read_text(encoding="utf-8")
         self.assertIn("- **Project paths** (`active_plan`, `docs/plans/`", kernel)
-        self.assertIn("relative to the **repository root**, never `<genos>/`", kernel)
+        self.assertIn("relative to the **repository root** (in a sidecar, never under `<genos>/`)", kernel)
         template = (ROOT / "templates/brain/20_PROGRESS.yaml").read_text(encoding="utf-8")
         self.assertIn("# Repository-root-relative path to the active implementation plan", template)
 

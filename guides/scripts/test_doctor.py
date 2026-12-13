@@ -220,6 +220,35 @@ class TestRun(unittest.TestCase):
                 self.edit("50_ROADMAP.md", "- **Completion criteria:**\n  - Tests pass.\n", empty)
                 self.assertIn("50_ROADMAP.md: active milestone M1 has empty or _TBD_ '- **Completion criteria:**'", doctor.run(self.brain))
 
+    def test_criteria_items_formats(self):
+        # TASK-006: real criteria in any common Markdown shape count; empty or TBD-only ones do not.
+        real = {
+            "canonical": "- **Completion criteria:**\n  - Tests pass.\n- **Dependencies:** none",
+            "inline": "- **Completion criteria:** Tests pass.\n- **Dependencies:** none",
+            "label is the last line": "- **Status:** active\n- **Completion criteria:** Tests pass.",
+            "star bullets": "- **Completion criteria:**\n    * Tests pass.\n",
+            "blank line, column-0 bullets": "- **Completion criteria:**\n\n- Tests pass.\n- **Dependencies:** none",
+            "column-0 bold criterion": "- **Completion criteria:**\n\n- **All** tests pass.\n- **Dependencies:** none",
+            "bold code criterion": "- **Completion criteria:**\n- **`doctor.py` exits 0** on brain/\n- **Dependencies:** none",
+            "indented label": "  - **Completion criteria:**\n      - Tests pass.\n  - **Dependencies:** none",
+            "TBD mixed with a real item": "- **Completion criteria:**\n  - _TBD_\n  - Tests pass.\n",
+        }
+        empty = {
+            "bare label": "- **Completion criteria:**\n- **Dependencies:** none",
+            "inline _TBD_": "- **Completion criteria:** _TBD_\n- **Dependencies:** none",
+            "HTML comment only": "- **Completion criteria:** <!-- fill in -->\n- **Dependencies:** none",
+            "indented next field": "  - **Completion criteria:**\n    - _TBD_\n  - **Dependencies:** none",
+            "tab-indented next field": "\t- **Completion criteria:**\n\t\t- _TBD_\n\t- **Dependencies:** none",
+            "TBD variants": "- **Completion criteria:**\n  - _TBD_.\n  - `_TBD_`\n  - [ ] _TBD_\n  - _TBD_ (ask human)\n  - TBD\n  - *TBD*\n",
+            "label only mentioned in prose": "- **Objective:** Set the **Completion criteria:** later.\n- **Dependencies:** none",
+        }
+        for name, body in real.items():
+            with self.subTest(real=name):
+                self.assertTrue(doctor._criteria_items(body), body)
+        for name, body in empty.items():
+            with self.subTest(empty=name):
+                self.assertEqual(doctor._criteria_items(body), [], body)
+
     def test_planned_milestone_may_have_tbd_criteria(self):
         self.edit("50_ROADMAP.md", "- **Completion criteria:**\n  - Released.\n", "- **Completion criteria:** _TBD_\n")
         self.assertEqual(doctor.run(self.brain), [])
