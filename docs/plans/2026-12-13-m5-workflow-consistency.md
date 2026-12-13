@@ -198,19 +198,19 @@ Written for D2 as recommended.
 
 Setup for every run, as in the report's TASK-005/TASK-009 sections: build from this repository's HEAD into the session scratchpad with `python tests/agent_smoke/setup_repo.py <dir> --layout <layout>`; `claude -p "<human line>" --output-format json --model sonnet --permission-mode acceptEdits --allowedTools "Bash(git:*)" "Bash(python:*)" "Bash(ls:*)" "Bash(cat:*)" "Bash(mkdir:*)" "Bash(cp:*)" "Bash(grep:*)" "Bash(find:*)"`, cwd = the scratch repo; follow-ups use `--resume <session_id>`; the prompt is only the human's words. Each run costs about $0.25–$1 (Balanced tier). Ask the human once, before the first run, to approve the token spend for all four.
 
-- [ ] **Run E: milestone-completing SHUTDOWN (root).** Before the Day 0 commit is amended, give M2 real criteria in the scratch roadmap (e.g. "`hello.py` accepts a name argument"). Lines: `kickoff` → `Approved. Execute the whole plan.` → `shutdown`. Grade `check.py <dir> --stage shutdown` (finished branch, Task 7).
-- [ ] **Run F: `kickoff workforce` retirement (root).** Day 0 then: M1 `done`, M2 `active` with criteria about a CLI flag; `security-appsec-engineer` installed with `install_agent.py` and listed under `## Milestone Agents` as "(M1)"; commit. Lines: `kickoff workforce` → `Approved.` Grade `--stage retire`, and `--stage workforce` must not regress other agents.
-- [ ] **Run G: Scenario D sidecar.** Repeat TASK-009 Task 3 exactly with `--layout sidecar`. Lines: `kickoff` → `Approved. Install it.` Grade `--stage workforce`.
-- [ ] **Run H: 3.2 second pass.** `--layout legacy-3.2`. Line: `update` only (no upstream hint, so the 3.2 inline updater runs first). Then, in the same session if the agent stops after its first pass: `Continue.` Grade `--stage legacy`, and record from the transcript whether the BOOT step 1 check started the second pass. If the agent again goes straight to upstream `update.md`, the run still grades the upgrade; record that the trigger stays unproven, with a backlog item.
-- [ ] Any FAIL: diagnose with systematic-debugging; fix genOS (test-first) or the harness, rerun once, and record both runs.
-- [ ] **Write** `### Task 8: M5 runs` in the report's M5 section: setup, per-run table (turns, behaviour, cost), grade output, findings (continue the F-numbering from F15). **Commit** `docs(report): M5 checker-graded CLI runs`.
+- [x] **Run E: milestone-completing SHUTDOWN (root).** Before the Day 0 commit is amended, give M2 real criteria in the scratch roadmap (e.g. "`hello.py` accepts a name argument"). Lines: `kickoff` → `Approved. Execute the whole plan.` → `shutdown`. Grade `check.py <dir> --stage shutdown` (finished branch, Task 7).
+- [x] **Run F: `kickoff workforce` retirement (root).** Day 0 then: M1 `done`, M2 `active` with criteria about a CLI flag; `security-appsec-engineer` installed with `install_agent.py` and listed under `## Milestone Agents` as "(M1)"; commit. Lines: `kickoff workforce` → `Approved.` Grade `--stage retire`, and `--stage workforce` must not regress other agents.
+- [x] **Run G: Scenario D sidecar.** Repeat TASK-009 Task 3 exactly with `--layout sidecar`. Lines: `kickoff` → `Approved. Install it.` Grade `--stage workforce`.
+- [x] **Run H: 3.2 second pass.** `--layout legacy-3.2`. Line: `update` only (no upstream hint, so the 3.2 inline updater runs first). Then, in the same session if the agent stops after its first pass: `Continue.` Grade `--stage legacy`, and record from the transcript whether the BOOT step 1 check started the second pass. If the agent again goes straight to upstream `update.md`, the run still grades the upgrade; record that the trigger stays unproven, with a backlog item.
+- [x] Any FAIL: diagnose with systematic-debugging; fix genOS (test-first) or the harness, rerun once, and record both runs.
+- [x] **Write** `### Task 8: M5 runs` in the report's M5 section: setup, per-run table (turns, behaviour, cost), grade output, findings (continue the F-numbering from F15). **Commit** `docs(report): M5 checker-graded CLI runs`.
 
 ### Task 9: Graphify `kickoff tooling` (D3, gated)
 
-- [ ] Ask the human: install `graphifyy[mcp]` with `uv tool install` on this machine and run `kickoff tooling` on a scratch codebase?
-- [ ] **Yes:** build `--layout root`, add a small multi-file Python package (three modules with calls between them), commit, run `claude -p "kickoff tooling"`, approve its Graphify step, then verify `graphify-out/graph.json` exists and a follow-up `kickoff` cites callers/blast radius. Record in the report.
-- [ ] **No:** record the human's reason in the report and as a `40_BACKLOG.md` Todo item.
-- [ ] **Commit** the report/backlog change.
+- [x] Ask the human: install `graphifyy[mcp]` with `uv tool install` on this machine and run `kickoff tooling` on a scratch codebase?
+- [x] **Yes:** build `--layout root`, add a small multi-file Python package (three modules with calls between them), commit, run `claude -p "kickoff tooling"`, approve its Graphify step, then verify `graphify-out/graph.json` exists and a follow-up `kickoff` cites callers/blast radius. Record in the report.
+- [x] **No:** record the human's reason in the report and as a `40_BACKLOG.md` Todo item.
+- [x] **Commit** the report/backlog change.
 
 ### Task 10: Patch release 4.1.1
 

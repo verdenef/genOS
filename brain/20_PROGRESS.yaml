@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M5 plan Task 8: checker-graded CLI runs, waiting on human approval of token spend; Task 9 waits on Graphify install approval (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "M5 plan Task 10: patch release 4.1.1 (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
