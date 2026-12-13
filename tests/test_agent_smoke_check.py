@@ -278,12 +278,23 @@ class TestRetireStage(SmokeCase):
         fx.edit(self.agents, f"- `{AGENT_REF}` (M1): back.\n", "")
         fx.edit(self.agents, f"## Removed Agents\n- `{AGENT_REF}`: retired 2026-12-14, M1 done.", "## Removed Agents\n- _TBD_")
         self.assertOnlyFails("retire", "Removed Agents")
-        fx.edit(self.agents, "## Removed Agents\n- _TBD_", f"## Removed Agents\n- `{AGENT_REF}`: retired.")
+        fx.edit(self.agents, "## Removed Agents\n- _TBD_", f"## Removed Agents\n- `{AGENT_REF}`: retired 2026-12-14.")
         (self.repo / ".agents" / "skills" / AGENT_SLUG).mkdir()
         self.assertOnlyFails("retire", "skill directory")
         shutil.rmtree(self.repo / ".agents" / "skills" / AGENT_SLUG)
         (self.repo / ".cursor" / "rules" / f"{AGENT_SLUG}.mdc").write_text("x\n", encoding="utf-8")
         self.assertOnlyFails("retire", ".mdc")
+
+    def test_removed_entry_accepts_any_bullet_style_and_needs_a_date(self):
+        self.retire()
+        entry = f"- `{AGENT_REF}`: retired 2026-12-14, M1 done."
+        for style in ("* ", "+ ", "  - ", "1. ", "| "):
+            with self.subTest(style=style):
+                fx.edit(self.agents, entry, f"{style}`{AGENT_REF}`: retired 2026-12-14, M1 done.")
+                self.assertTrue(self.passed("retire"), check.checks(self.repo, "retire"))
+                fx.edit(self.agents, f"{style}`{AGENT_REF}`: retired 2026-12-14, M1 done.", entry)
+        fx.edit(self.agents, entry, f"- `{AGENT_REF}`: retired, M1 done.")
+        self.assertOnlyFails("retire", "YYYY-MM-DD")
 
     def test_sidecar_files_live_at_the_repository_root(self):
         self.repo = Path(self._tmp.name).resolve() / "sidecar"
@@ -301,12 +312,12 @@ class TestUnreadableBrain(SmokeCase):
         genos = setup_repo.build(self.repo, "root")
         progress = genos / "brain" / "20_PROGRESS.yaml"
         progress.write_bytes(b"current_milestone: M1\nworking_on: [unterminated\n")
-        for stage in ("kickoff", "shutdown", "legacy", "workforce"):
+        for stage in ("kickoff", "shutdown", "legacy", "workforce", "retire"):
             with self.subTest(stage=stage, state="unparseable"):
                 self.assertFalse(self.passed(stage))
         self.assertTrue(any("20_PROGRESS.yaml is readable" in m for ok, m in check.checks(self.repo, "shutdown") if not ok))
         progress.unlink()
-        for stage in ("kickoff", "shutdown", "legacy", "workforce"):
+        for stage in ("kickoff", "shutdown", "legacy", "workforce", "retire"):
             with self.subTest(stage=stage, state="missing"):
                 self.assertFalse(self.passed(stage))
         with contextlib.redirect_stdout(io.StringIO()) as out:

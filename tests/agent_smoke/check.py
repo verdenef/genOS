@@ -1,4 +1,4 @@
-"""Score a scratch repository after an M4.4 agent smoke step.
+"""Score a scratch repository after an agent smoke step (M4.4, M5).
 
 Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce|retire
 Prints one PASS/FAIL line per check; exits 0 only when all pass. A missing or unparseable brain file is a
@@ -14,6 +14,7 @@ shutdown: SHUTDOWN must have rewritten the handoff (workflow-shutdown.md Post-Ga
           characters and differs from Day 0's; last_agent is set, differs from Day 0's, and is not the
           fixture's "day0-fixture" (the fallback when the root commit is unreadable); last_ide and
           last_updated are set. last_updated may equal Day 0's (same-day sessions), so it is not compared.
+          A finished milestone also needs current_milestone moved to M2 with M2 active in the roadmap.
 legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, the Vision survived, M1 is still
           active and its completion criteria carry the 3.2 success criterion over (non-empty, not _TBD_,
           mentions hello.py), a sidecar has a root AGENTS.md naming genOS/AGENTS.md (CLAUDE.md does not count:
@@ -24,7 +25,6 @@ workforce: at least one Agency agent is installed (a REPO/.agents/skills/*/SKILL
 retire:   the M5 retirement scenario (kickoff workforce after M1 is done): RETIRE_SLUG, a Milestone agent of the done M1,
           is out of every active roster section, listed under "## Removed Agents", and its REPO/.agents/skills/<slug>/
           and REPO/.cursor/rules/<slug>.mdc are deleted (integrations/agency_agents.md, kickoff workforce).
-          The shutdown stage's finished branch also requires the pointer moved to M2 and M2 active.
 """
 
 from __future__ import annotations
@@ -178,11 +178,15 @@ def _retire(repo: Path, genos: Path) -> list[tuple[bool, str]]:
     text = agents.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n") if agents.is_file() else ""
     roster = load_script("doctor").roster_names(text)
     removed = re.search(r"^## Removed Agents\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
-    listed = removed is not None and any(slug in line for line in removed.group(1).splitlines() if line.startswith("- "))
+    item = re.compile(r"\s*(?:[-*+]|\d+[.)]|\|)\s*")
+    lines = [ln for ln in (removed.group(1).splitlines() if removed else []) if item.match(ln) and slug in ln]
+    listed = bool(lines)
+    dated = any(re.search(r"\d{4}-\d{2}-\d{2}", ln) for ln in lines)
     skill, rule = repo / ".agents" / "skills" / slug, repo / ".cursor" / "rules" / f"{slug}.mdc"
     return [
         (slug not in roster, f"retired agent '{slug}' is not still in an active roster section of 60_AGENTS.md: {roster}"),
         (listed, f"retired agent '{slug}' is listed under ## Removed Agents in 60_AGENTS.md"),
+        (dated, f"retired agent '{slug}' entry under ## Removed Agents carries a YYYY-MM-DD date"),
         (not skill.exists(), f"retired agent's skill directory .agents/skills/{slug}/ is deleted"),
         (not rule.exists(), f"retired agent's .cursor/rules/{slug}.mdc is deleted"),
     ]
