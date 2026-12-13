@@ -209,7 +209,7 @@ Setup for every run, as in the report's TASK-005/TASK-009 sections: build from t
 
 - [x] Ask the human: install `graphifyy[mcp]` with `uv tool install` on this machine and run `kickoff tooling` on a scratch codebase?
 - [x] **Yes:** build `--layout root`, add a small multi-file Python package (three modules with calls between them), commit, run `claude -p "kickoff tooling"`, approve its Graphify step, then verify `graphify-out/graph.json` exists and a follow-up `kickoff` cites callers/blast radius. Record in the report.
-- [x] **No:** record the human's reason in the report and as a `40_BACKLOG.md` Todo item.
+- [x] (not applicable: the Yes path ran) **No:** record the human's reason in the report and as a `40_BACKLOG.md` Todo item.
 - [x] **Commit** the report/backlog change.
 
 ### Task 10: Patch release 4.1.1
