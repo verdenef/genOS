@@ -12,7 +12,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 ### Rules for every phase
 
 - **Evidence:** State only what you can point to in a file. Quote names exactly as the code spells them. Mark anything you infer: invariants with `(inferred from code; confirm)`, anything else with `(inferred)`.
-- **Pointers, not dumps:** BOOT loads a system file every time it is in `systems_in_scope`, so each line costs tokens and goes stale when the code changes. In system files, never paste code, never list APIs, endpoints, fields or config values, never copy schemas or file lists, and write no fenced code blocks. Point to the path instead.
+- **Pointers, not dumps:** BOOT loads a system file every time it is in `systems_in_scope`, so each line costs tokens and goes stale when the code changes. In system files, never paste code, never list APIs, endpoints, fields or config values, never copy schemas or file lists (Runtime References excepted), and write no fenced code blocks. Point to the path instead.
 
 ### 0. Preconditions
 
@@ -23,7 +23,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 
 - Run `git ls-files`. Then run `python <genos>/guides/scripts/doctor.py <genos>/brain --coverage` (CLI installs: `genos doctor --coverage`). It lists the source areas that no system maps yet; that list is your work list.
 - Find the manifests, the entry points (mains, CLIs, servers, routes), the test roots, and any generated or vendored code.
-- Size: about 150 source files or fewer is one session. Larger: save a digest plan with `- [ ]` tasks (inventory, map, one task per system) at `docs/plans/YYYY-MM-DD-digest.md` and set `active_plan` to it in `brain/20_PROGRESS.yaml`, so another session can resume it.
+- Size: about 150 source files or fewer is one session. Larger: save a digest plan (inventory, map, one task per system) per `workflow-kickoff.md` step 4b, checkpoint `active_plan` and `working_on` (`AGENTS.md` Execution Checkpointing), and resume it in later sessions through the Resume Plan route.
 
 ### 2. Topology
 
@@ -34,7 +34,8 @@ Turn an existing codebase into brain system files that hold design-level facts a
 ### 3. System map (approval gate)
 
 - Propose systems along real boundaries: package, service, layer, or bounded context. For each, give a PascalCase name, a one-line purpose, the source areas it owns, and the systems it depends on.
-- Assign every source area to exactly one system, or to `## Excluded Paths` with a reason (generated, vendored, third-party).
+- Assign every source area to exactly one system, or to `## Excluded Paths` with a reason.
+- An area with no rules of its own is not a system. Fold test roots into the system they test (the main one if they span several). Exclude examples, docs tooling and similar areas, as well as generated, vendored and third-party code.
 - **Stop.** Ask the human to approve or change the map. Write nothing in `brain/systems/` before approval.
 
 ### 4. Write systems
@@ -42,9 +43,9 @@ Turn an existing codebase into brain system files that hold design-level facts a
 - Write one file per approved system, copied from `brain/systems/SYSTEM.md`. In a hybrid code + paper repository, use a category folder (e.g. `brain/systems/code/`).
 - **Purpose, Responsibilities:** facts you can point to.
 - **Dependencies:** `[[SystemName]]` wikilinks.
-- **Runtime References:** backticked paths that exist: every source area the system owns (`--coverage` reads this section) plus its entry points.
+- **Runtime References:** paths that exist: every source area the system owns (`--coverage` reads this section) plus its entry points. Backtick only paths; `--coverage` reads every backticked span as one.
 - **Status:** `active` if the git log or the human shows ongoing work in it; otherwise `stable`.
-- **Invariants:** only rules the code enforces (validations, guards, asserts), each ending with `(inferred from code; confirm)`.
+- **Invariants:** at least one rule the code enforces (validations, guards, asserts), each ending with `(inferred from code; confirm)`. If a system has none, revisit the map (merge or exclude it); never invent one.
 - **Notes:** only non-obvious quirks. **Future Changes:** only what the human names; otherwise `None known.`
 - Add a row for each system to the Systems Index in `brain/systems/README.md`. List excluded areas under its `## Excluded Paths` (add the section if missing) as ``- `path/`: reason``, and delete the `_TBD_` line.
 
@@ -65,7 +66,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 
 ### 8. Hand-off
 
-- The domains you found feed the kickoff Workforce Gap Check (`workflow-kickoff.md` step 3).
+- Carry the domains you found into the workforce review: on Day 0, the `setup-init.md` Phase 3 workforce audit; on `kickoff digest`, the Workforce Gap Check (`workflow-kickoff.md` step 3).
 - For codebases above about 150 source files, mention `engineering/engineering-codebase-onboarding-engineer` as an optional specialist; install it only with the human's approval (`integrations/agency_agents.md`).
 - Return to the step that sent you here. From `setup-init.md`, present the roadmap for approval. From `kickoff digest` or BOOT, report the systems written, the exclusions and the open questions.
 
