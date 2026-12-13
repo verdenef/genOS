@@ -27,13 +27,13 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.1 | M4 | done | Enforcement |
 | M4.2 | M4 | done | Token Efficiency |
 | M4.3 | M4 | done | CLI Distribution |
-| M4.4 | M4 | active | Workflow Proof |
+| M4.4 | M4 | done | Workflow Proof |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3`)
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`)
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -181,7 +181,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4.4 — Workflow Proof
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Automated evidence that genOS works for a new user, from install through cold-start recovery and update.
 - **Deliverables:**
   - CI lifecycle test: root, sidecar, every profile, hook, `doctor --fix`, Agency install, CI template, update.

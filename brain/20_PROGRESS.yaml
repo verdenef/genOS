@@ -14,10 +14,10 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4.4
+current_milestone: M4
 
 # Relative path to the active implementation plan while executing, or null
-active_plan: "docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,16 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "Task 10: push awaiting human approval (owner: claude-code@claude-desktop, since: 2026-12-13)"
+working_on: []
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is about 1.5 KB; hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 1 KB (32374 of 32768 while M4.4 was current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
-blocked: []
+blocked:
+  - "M4 criteria met (M4.1-M4.4 done); human to approve closing M4 and define the next program (candidate: the deferred visual workflow animation)."
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M4.3 done and pushed (genOS 4.1, DEC-016); PyPI publish awaits the human trusted-publisher setup and a v4.1 tag. Human approved M4.4 Workflow Proof (2026-12-13), after TASK-004. Next: new session runs kickoff execute on docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md; local commits from 60d3fcf on are unpushed."
+session_summary: "M4.4 Workflow Proof done and pushed (e85fa8b, genOS CI green). TASK-004/DEC-017: 3.x installs now finish upgrading to 4.1. Lifecycle test runs in CI; cold-start agent smoke test passed root, sidecar and a 3.2 upgrade (report docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md); kickoff now saves plans to docs/plans/. Backlog: TASK-005 (CLI rerun), TASK-006, TASK-007. Next: human approves closing M4 and picks the next program; PyPI trusted-publisher setup and v4.1 tag still await the human."
