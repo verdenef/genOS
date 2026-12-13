@@ -1,5 +1,17 @@
 # genOS Changelog
 
+## 4.1.1 (2026-12-13)
+- **SHUTDOWN has one home (DEC-018):** the protocol now lives only in `guides/prompts/workflow-shutdown.md`; `AGENTS.md` keeps a pointer, so BOOT reads about 3.8 KB less. SHUTDOWN also sets `last_updated` and checks that every completion criterion has evidence before it marks a milestone done. Nothing for you to do.
+- **`genos update` removes obsolete files:** files earlier genOS versions shipped and this one does not are deleted: 9 old v1/v2 prompts and 5 genOS development plans in `guides/plans/` (the folder goes only if it is then empty; your own files there stay).
+- **Installs record their source (DEC-019):** `install_agent.py` resolves the catalog ref to a commit, fetches from it, and records `source=...@<sha>` in the provenance marker. `--ref <sha>` reinstalls the same version. Old markers still count. Behaviour change: every install command now makes one GitHub API call to resolve the ref, even when all agents are already installed; offline or rate-limited runs fail with a clear error naming the ref.
+- **Doctor `roster_names` fix:** only the code spans that lead a roster bullet count as agent names.
+- **Retirement rule:** `kickoff workforce` moves a retired agent to `## Removed Agents` with date and reason; after approval its skill and rule files are deleted.
+- **Audit fixes:** protocol pointers and docs aligned (kickoff routes, BOOT step numbers, the update skill and rule now point to `update.md`, the Agency offline fallback writes the installer's frontmatter and marker, `kickoff tooling` cites the Graphify steps' home, guide and README fixes). Live proof added: profile agents are checked against the live catalog (`tests/test_profiles_live.py`, `GENOS_LIVE=1`), and checker-graded CLI runs (milestone-completing SHUTDOWN, `kickoff workforce` retirement, Scenario D sidecar, 3.2 update, Graphify `kickoff tooling`) all passed.
+
+### Upgrading from 4.1
+
+Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat. No brain changes.
+
 ## 4.1 (2026-12-13)
 - **CLI distribution (M4.3):** genOS ships on PyPI as `genos-cli` (stdlib only, Python 3.9+). `uvx genos-cli init` installs at the repository root; `uvx genos-cli init --sidecar` installs into `genOS/` with root `AGENTS.md`, `CLAUDE.md`, `.agents/`, and `.cursor/rules/` discovery files. `init` scaffolds `brain/` from `templates/brain/`, never overwrites an existing file: it refuses when genOS is already installed, and appends a pointer to an existing `CLAUDE.md` or root `AGENTS.md`. `--hook` installs the pre-commit hook with a Python outside the uvx cache.
 - **`genos update`:** compares your install with the files in the package you run, lists new and changed files plus the release notes since your version, and applies only after confirmation (`--yes` for scripts). It never touches `brain/`, the sidecar `.gitignore`, `CLAUDE.md`, the root `AGENTS.md` pointer, a root install's `LICENSE`, profiles you removed, project-installed Agency Agents, or files genOS does not ship; it ignores line-ending-only differences and refuses to downgrade. Run it as `uvx genos-cli@latest update`. The chat `update` protocol remains for migrations from genOS 3.1 and older.
