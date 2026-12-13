@@ -14,7 +14,7 @@ last_agent: claude-code
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M4
+current_milestone: M5
 
 # Repository-root-relative path to the active implementation plan while executing, or null
 active_plan: "docs/plans/2026-12-13-m4-closeout.md"
@@ -35,8 +35,7 @@ known_issues:
   - "BOOT budget headroom is about 1 KB (32374 of 32768 while M4.4 was current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
-blocked:
-  - "M4 criteria met (M4.1-M4.4 done); human to approve closing M4 and define the next program (candidate: the deferred visual workflow animation)."
+blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent

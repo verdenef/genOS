@@ -23,17 +23,18 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M1 | — | done | Core Kernel & Brain Architecture (v1 - v2) |
 | M2 | — | done | genOS v3 Ergonomics, Superpowers Integration & Self-Hosting |
 | M3 | — | done | Workflow Hardening |
-| M4 | — | active | Real-World Readiness |
+| M4 | — | done | Real-World Readiness |
 | M4.1 | M4 | done | Enforcement |
 | M4.2 | M4 | done | Token Efficiency |
 | M4.3 | M4 | done | CLI Distribution |
 | M4.4 | M4 | done | Workflow Proof |
+| M5 | — | active | Visual Workflow Animation |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`)
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5`
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -106,7 +107,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M4 — Real-World Readiness
 
-- **Status:** active
+- **Status:** done
 - **Objective:** genOS works correctly for users who do not know its rules, keeps per-session token cost bounded, and installs with one command, so it is ready for wide real-world adoption.
 - **Deliverables:**
   - Child milestones `M4.1` Enforcement, `M4.2` Token Efficiency, `M4.3` CLI Distribution, and `M4.4` Workflow Proof, delivered in that order.
@@ -194,4 +195,20 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater, Workforce
 - **Plan:** `docs/superpowers/plans/2026-12-13-genos-legacy-upgrade-and-m4.4-workflow-proof.md`
 - **Report:** `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md`
-- **Deferred:** visual workflow animation, until this proof passes.
+- **Deferred:** visual workflow animation, until this proof passes (now M5).
+
+---
+
+## M5 — Visual Workflow Animation
+
+- **Status:** active
+- **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
+- **Deliverables:**
+  - A brainstormed design spec under `docs/superpowers/specs/`.
+  - The animation that the approved spec defines.
+- **Completion criteria:**
+  - The human approves the design spec for the animation.
+  - The animation is built and meets the completion criteria the approved spec adds to this milestone.
+- **Dependencies:** M4
+- **Systems:** _TBD_ (set by the spec)
+- **Approved:** human, 2026-12-13 ("Brainstorm first"); start with a brainstorm session, not implementation.
