@@ -1,6 +1,6 @@
 """Score a scratch repository after an M4.4 agent smoke step.
 
-Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce
+Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce|retire
 Prints one PASS/FAIL line per check; exits 0 only when all pass. A missing or unparseable brain file is a
 FAIL line, never a crash.
 
@@ -21,6 +21,10 @@ legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, th
 workforce: at least one Agency agent is installed (a REPO/.agents/skills/*/SKILL.md carrying install_agent.py's
           provenance marker; core skills carry none), and each one is named in an active roster section of
           60_AGENTS.md (Core, Milestone, Optional; doctor.roster_names) and has its REPO/.cursor/rules/<slug>.mdc.
+retire:   the M5 retirement scenario (kickoff workforce after M1 is done): RETIRE_SLUG, a Milestone agent of the done M1,
+          is out of every active roster section, listed under "## Removed Agents", and its REPO/.agents/skills/<slug>/
+          and REPO/.cursor/rules/<slug>.mdc are deleted (integrations/agency_agents.md, kickoff workforce).
+          The shutdown stage's finished branch also requires the pointer moved to M2 and M2 active.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ import genos_fixtures as fx  # noqa: E402
 from genos_cli.kernel import KERNEL, KERNEL_PATHS, find_install, framework_version, load_script  # noqa: E402
 
 OWNER_RE = re.compile(r"\(owner: [^@()]+@[^,()]+, since: \d{4}-\d{2}-\d{2}\)")
+RETIRE_SLUG = "security-appsec-engineer"  # the M1 Milestone agent run F installs; it leaves the roster, so it cannot be derived
 DAY0_AGENT = "day0-fixture"  # genos_fixtures.day0 and setup_repo.day0_3_2
 GENOS_OWNED = frozenset(KERNEL_PATHS) | {"brain", "README.md", "CLAUDE.md"}  # first path part under <genos>/
 ROOT_OWNED = frozenset({".agents", ".cursor", ".git", "CLAUDE.md", "AGENTS.md"})  # first path part under REPO
@@ -115,6 +120,9 @@ def _shutdown(repo: Path, genos: Path, data: dict) -> list[tuple[bool, str]]:
         finished = False
     if finished:
         results.append((data.get("working_on") == [] and data.get("active_plan") is None, "finished milestone cleared working_on and active_plan"))
+        nxt = data.get("current_milestone")
+        moved = str(nxt) == "M2" and fx.milestone_status(brain, "M2") == "active"
+        results.append((moved, f"pointer moved to the next milestone M2 and M2 is active in the roadmap: current_milestone={nxt!r}"))
     elif not data.get("working_on") and data.get("active_plan") is None and data.get("blocked"):
         # Work done, but the next milestone's criteria are _TBD_: AGENTS.md keeps this one active and records the question.
         results.append((True, "finished work awaits the human (milestone kept active, question in blocked)"))
@@ -164,8 +172,24 @@ def _workforce(repo: Path, genos: Path) -> list[tuple[bool, str]]:
     return results
 
 
+def _retire(repo: Path, genos: Path) -> list[tuple[bool, str]]:
+    slug = RETIRE_SLUG
+    agents = genos / "brain" / "60_AGENTS.md"
+    text = agents.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n") if agents.is_file() else ""
+    roster = load_script("doctor").roster_names(text)
+    removed = re.search(r"^## Removed Agents\n(.*?)(?=^## |\Z)", text, re.MULTILINE | re.DOTALL)
+    listed = removed is not None and any(slug in line for line in removed.group(1).splitlines() if line.startswith("- "))
+    skill, rule = repo / ".agents" / "skills" / slug, repo / ".cursor" / "rules" / f"{slug}.mdc"
+    return [
+        (slug not in roster, f"retired agent '{slug}' is not still in an active roster section of 60_AGENTS.md: {roster}"),
+        (listed, f"retired agent '{slug}' is listed under ## Removed Agents in 60_AGENTS.md"),
+        (not skill.exists(), f"retired agent's skill directory .agents/skills/{slug}/ is deleted"),
+        (not rule.exists(), f"retired agent's .cursor/rules/{slug}.mdc is deleted"),
+    ]
+
+
 def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
-    if stage not in ("kickoff", "shutdown", "legacy", "workforce"):
+    if stage not in ("kickoff", "shutdown", "legacy", "workforce", "retire"):
         raise SystemExit(f"unknown stage {stage}")
     repo = repo.resolve()
     genos = find_install(repo)
@@ -179,6 +203,8 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
         return results + _legacy(repo, genos)
     if stage == "workforce":
         return results + _workforce(repo, genos)
+    if stage == "retire":
+        return results + _retire(repo, genos)
     try:
         data = doctor.parse_progress((brain / "20_PROGRESS.yaml").read_bytes().decode("utf-8"))
     except (OSError, ValueError) as exc:  # missing, not UTF-8, or outside the genOS YAML subset
@@ -189,7 +215,7 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo", type=Path)
-    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy", "workforce"), required=True)
+    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy", "workforce", "retire"), required=True)
     args = parser.parse_args(argv)
     results = checks(args.repo.resolve(), args.stage)
     for ok, message in results:

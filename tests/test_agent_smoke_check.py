@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -181,6 +182,14 @@ class TestShutdownStage(SmokeCase):
         fx.set_key(self.progress, "blocked", '\n  - "M1 work is done; human to define M2 criteria before M1 is closed."')
         self.assertEqual([m for ok, m in check.checks(self.repo, "shutdown") if not ok], [])
 
+    def test_finished_milestone_must_move_the_pointer_to_the_next_active_milestone(self):
+        fx.complete_shutdown(self.brain)
+        fx.set_key(self.progress, "current_milestone", "M1")
+        self.assertOnlyFails("shutdown", "cold-start", "next milestone", "doctor.py")  # M1 is done, so recovery and doctor fail too
+        fx.set_key(self.progress, "current_milestone", "M2")
+        fx.edit(self.brain / "50_ROADMAP.md", "- **Status:** active\n- **Objective:** Print a farewell.", "- **Status:** planned\n- **Objective:** Print a farewell.")
+        self.assertTrue(any("next milestone" in m for ok, m in check.checks(self.repo, "shutdown") if not ok))
+
 
 INSTALL_AGENT = load_script("install_agent")
 AGENT_REF = "security/security-appsec-engineer"
@@ -238,6 +247,53 @@ class TestWorkforceStage(SmokeCase):
         self.roster()
         fx.set_key(genos / "brain" / "20_PROGRESS.yaml", "working_on", "null")
         self.assertOnlyFails("workforce", "doctor.py brain is healthy")
+
+
+class TestRetireStage(SmokeCase):
+    def setUp(self):
+        super().setUp()
+        self.genos = setup_repo.build(self.repo, "root")
+        self.agents = self.genos / "brain" / "60_AGENTS.md"
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=_fixture_fetcher)
+        fx.edit(self.agents, "## Milestone Agents\n- _TBD_", f"## Milestone Agents\n- `{AGENT_REF}` (M1): secure code review.")
+
+    def retire(self, remove_files=True):
+        fx.edit(self.agents, f"- `{AGENT_REF}` (M1): secure code review.", "- _TBD_")
+        fx.edit(self.agents, "## Removed Agents\n- _TBD_", f"## Removed Agents\n- `{AGENT_REF}`: retired 2026-12-14, M1 done.")
+        if remove_files:
+            shutil.rmtree(self.repo / ".agents" / "skills" / AGENT_SLUG)
+            (self.repo / ".cursor" / "rules" / f"{AGENT_SLUG}.mdc").unlink()
+
+    def test_unretired_agent_fails_every_piece(self):
+        self.assertOnlyFails("retire", "still in an active roster", "Removed Agents", "skill directory", ".mdc")
+
+    def test_fully_retired_agent_passes(self):
+        self.retire()
+        self.assertTrue(self.passed("retire"), check.checks(self.repo, "retire"))
+
+    def test_each_missing_piece_fails_alone(self):
+        self.retire()
+        fx.edit(self.agents, "- _TBD_ <!-- Agents needed", f"- `{AGENT_REF}` (M1): back.\n- _TBD_ <!-- Agents needed")
+        self.assertOnlyFails("retire", "still in an active roster", "doctor.py")  # doctor: roster names a deleted skill
+        fx.edit(self.agents, f"- `{AGENT_REF}` (M1): back.\n", "")
+        fx.edit(self.agents, f"## Removed Agents\n- `{AGENT_REF}`: retired 2026-12-14, M1 done.", "## Removed Agents\n- _TBD_")
+        self.assertOnlyFails("retire", "Removed Agents")
+        fx.edit(self.agents, "## Removed Agents\n- _TBD_", f"## Removed Agents\n- `{AGENT_REF}`: retired.")
+        (self.repo / ".agents" / "skills" / AGENT_SLUG).mkdir()
+        self.assertOnlyFails("retire", "skill directory")
+        shutil.rmtree(self.repo / ".agents" / "skills" / AGENT_SLUG)
+        (self.repo / ".cursor" / "rules" / f"{AGENT_SLUG}.mdc").write_text("x\n", encoding="utf-8")
+        self.assertOnlyFails("retire", ".mdc")
+
+    def test_sidecar_files_live_at_the_repository_root(self):
+        self.repo = Path(self._tmp.name).resolve() / "sidecar"
+        genos = setup_repo.build(self.repo, "sidecar")
+        self.agents = genos / "brain" / "60_AGENTS.md"
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=_fixture_fetcher)
+        fx.edit(self.agents, "## Milestone Agents\n- _TBD_", f"## Milestone Agents\n- `{AGENT_REF}` (M1): secure code review.")
+        self.assertOnlyFails("retire", "still in an active roster", "Removed Agents", "skill directory", ".mdc")
+        self.retire()
+        self.assertTrue(self.passed("retire"), check.checks(self.repo, "retire"))
 
 
 class TestUnreadableBrain(SmokeCase):
