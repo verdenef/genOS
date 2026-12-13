@@ -18,7 +18,6 @@ TREE_API_BASE = f"https://api.github.com/repos/{UPSTREAM_REPO}/git/trees/"
 COMMITS_API_BASE = f"https://api.github.com/repos/{UPSTREAM_REPO}/commits/"
 RAW_ROOT = f"https://raw.githubusercontent.com/{UPSTREAM_REPO}/"
 DEFAULT_REF = "main"
-TREE_API_URL = f"{TREE_API_BASE}{DEFAULT_REF}?recursive=1"
 DEFAULT_DESCRIPTION = "Specialist agent persona imported from msitarzewski/agency-agents"
 EXCLUDED_ROOTS = {"docs", ".github", "examples", "scripts", "templates"}
 PROVENANCE_PREFIX = "<!-- genos:agency-agent"
@@ -99,6 +98,10 @@ def resolve_ref(ref: str, fetcher=fetch_text) -> str:
         return ref
     try:
         data = json.loads(fetcher(f"{COMMITS_API_BASE}{ref}"))
+    except urllib.error.HTTPError as exc:
+        raise ValueError(f"Could not resolve ref '{ref}' to a commit: HTTP {exc.code} {exc.reason} (unknown ref or API rate limit)") from exc
+    except urllib.error.URLError as exc:
+        raise ValueError(f"Could not resolve ref '{ref}' to a commit: {exc.reason}") from exc
     except json.JSONDecodeError as exc:
         raise ValueError(f"Could not resolve ref '{ref}' to a commit: invalid GitHub API response ({exc})") from exc
     sha = data.get("sha") if isinstance(data, dict) else None
@@ -187,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.list is not None:
         try:
-            for item in list_catalog(args.list, ref=args.ref):
+            for item in list_catalog(args.list, ref=resolve_ref(args.ref)):
                 print(item)
             return 0
         except (urllib.error.URLError, json.JSONDecodeError, ValueError) as exc:
@@ -198,14 +201,20 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 1
 
+    try:
+        sha = resolve_ref(args.ref)  # once, so every agent in this run records the same commit
+    except ValueError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
     repo_root = args.root.resolve() if args.root else detect_repo_root()
     exit_code = 0
-    for ref in args.agents:
+    for agent in args.agents:
         try:
-            res = install_agent(ref, repo_root=repo_root, force=args.force, ref=args.ref)
+            res = install_agent(agent, repo_root=repo_root, force=args.force, ref=sha)
             print(f"[{res['status'].upper()}] {res['slug']} -> {res['skill']} & {res['rule']}")
         except (ValueError, urllib.error.URLError) as exc:
-            print(f"ERROR installing '{ref}': {exc}", file=sys.stderr)
+            print(f"ERROR installing '{agent}': {exc}", file=sys.stderr)
             exit_code = 1
     return exit_code
 

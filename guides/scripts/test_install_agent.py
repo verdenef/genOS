@@ -152,6 +152,8 @@ class TestInstallAgent(unittest.TestCase):
             repo_root = Path(tmp)
 
             def failing_fetch(url):
+                if "/commits/" in url:
+                    return json.dumps({"sha": SHA})
                 raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO(b""))
 
             with self.assertRaises(urllib.error.HTTPError) as ctx:
@@ -322,11 +324,34 @@ class TestInstallAgent(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(inst.call_args.kwargs["ref"], SHA2)
 
-    def test_main_ref_defaults_to_main(self):
-        with patch("install_agent.install_agent") as inst:
+    def test_main_resolves_default_ref_once_for_all_agents(self):
+        with patch("install_agent.resolve_ref", return_value=SHA) as res, patch("install_agent.install_agent") as inst:
             inst.return_value = {"status": "installed", "slug": "x", "skill": "s", "rule": "r"}
-            install_agent.main(["--root", ".", "engineering/x"])
-        self.assertEqual(inst.call_args.kwargs["ref"], "main")
+            install_agent.main(["--root", ".", "engineering/x", "engineering/y"])
+        res.assert_called_once_with("main")
+        self.assertEqual([c.kwargs["ref"] for c in inst.call_args_list], [SHA, SHA])
+
+    def test_two_agents_with_main_make_one_commits_api_call(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = []
+            fake = self._fake_fetcher(calls)
+
+            def urlopen(req, timeout=None):
+                return io.BytesIO(fake(req.full_url).encode("utf-8"))
+
+            with patch("urllib.request.urlopen", side_effect=urlopen):
+                code = install_agent.main(["--root", tmp, "engineering/x", "engineering/y"])
+            self.assertEqual(code, 0)
+            self.assertEqual(len([u for u in calls if "/commits/" in u]), 1)
+
+    def test_resolve_ref_http_error_names_ref_and_status(self):
+        def fetch(url):
+            raise urllib.error.HTTPError(url, 422, "Unprocessable Entity", {}, io.BytesIO(b""))
+
+        with self.assertRaises(ValueError) as ctx:
+            install_agent.resolve_ref("nope", fetcher=fetch)
+        self.assertIn("'nope'", str(ctx.exception))
+        self.assertIn("422", str(ctx.exception))
 
     def test_main_reports_ref_resolution_failure(self):
         stderr_capture = io.StringIO()
