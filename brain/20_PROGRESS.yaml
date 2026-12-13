@@ -5,7 +5,7 @@
 schema_version: 3
 
 # ISO date of last SHUTDOWN update (YYYY-MM-DD)
-last_updated: "2026-12-13"
+last_updated: "2026-12-14"
 
 # Who last wrote this file (e.g. cursor-agent, agy-agent, agency:unity-specialist)
 last_agent: claude-code
@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Skills, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M5 plan Task 10: push main and tag v4.1.1 (tag publishes to PyPI), waiting on the human; then SHUTDOWN Step 5 decides M5 done (owner: claude-code@claude-desktop, since: 2026-12-13)"
+  - "M5 plan Task 10: push main and tag v4.1.1 (tag publishes to PyPI), waiting on the human; then SHUTDOWN marks M5 done (owner: claude-code@claude-desktop, since: 2026-12-13)"
 
 # Known bugs or risks
 known_issues:
@@ -38,8 +38,7 @@ known_issues:
 # Blockers requiring human decision or external input
 blocked:
   - "Human go needed to push main (29 local commits) and push tag v4.1.1, which publishes 4.1.1 to PyPI."
-  - "Human decision: does M5 Run H (3.2 update graded 7/7, second-pass trigger unproven, TASK-014) count as evidence for the 3.2 second-pass criterion, so M5 can be marked done once 4.1.1 ships?"
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M5 plan (docs/plans/2026-12-13-m5-workflow-consistency.md) Tasks 1-9 done and Task 10 committed: audit A1-A21 fixed or backlogged (TASK-011, TASK-014); SHUTDOWN home DEC-018; genos update removes obsolete files (TASK-008); installer pins the catalog commit DEC-019; live profile test passes; checker runs E/F/G/H and Graphify kickoff tooling pass (report M5 sections); 4.1.1 version and CHANGELOG committed, final review clean (f858119). Not pushed, not tagged. Next: on the human go, push main and tag v4.1.1, confirm the release workflow, then decide M5 done (Run H evidence question in blocked) and activate M6 (brainstorm first)."
+session_summary: "M5 plan (docs/plans/2026-12-13-m5-workflow-consistency.md) Tasks 1-9 done and Task 10 committed: audit A1-A21 fixed or backlogged (TASK-011, TASK-014); SHUTDOWN home DEC-018; genos update removes obsolete files (TASK-008); installer pins the catalog commit DEC-019; live profile test passes; checker runs E/F/G/H and Graphify kickoff tooling pass (report M5 sections); 4.1.1 version and CHANGELOG committed, final review clean (f858119). Not pushed, not tagged. Next: on the human go, push main and tag v4.1.1, confirm the release workflow, then mark M5 done and activate M6 (brainstorm first). Run H counts as evidence for the 3.2 second-pass criterion (the graded upgrade passes; the unproven trigger is tracked as TASK-014), decided 2026-12-14 under the human delegation ('do what is best')."
