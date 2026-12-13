@@ -693,6 +693,9 @@ def _paths_in(section: str) -> set[str]:
     return found
 
 
+EXCLUDED_ENTRY_PATH_RE = re.compile(r"`([^`]+)`|\[[^\]]*\]\(([^)\s]+)\)|([^\s:]+)")
+
+
 def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
     """Paths listed under '## Excluded Paths' with a reason, and issues for entries lacking one."""
     paths, issues = set(), []
@@ -702,10 +705,10 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
         if not bullet:
             continue
         entry = bullet.group(1).strip()
-        found = re.search(r"`([^`]+)`", entry) or LINK_TARGET_RE.search(entry) or re.match(r"[^\s:]+", entry)
+        found = EXCLUDED_ENTRY_PATH_RE.match(entry)  # the path leads the entry; spans or links in the reason don't count
         if not found:
             continue
-        path = _norm_path(found.group(1) if found.groups() else found.group(0))
+        path = _norm_path(next(g for g in found.groups() if g))
         reason = entry[found.end():].partition(":")[2]
         if not path or path == "_TBD_":
             continue

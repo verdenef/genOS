@@ -699,6 +699,13 @@ class TestCoverage(unittest.TestCase):
         self.excluded("- [vendor](vendor/): bundled")
         self.assertEqual(self.cov()[0], [])
 
+    def test_excluded_bare_path_ignores_code_and_links_in_its_reason(self):
+        self.track("gen/a.py")
+        self.track("vendor/b.py")
+        self.system("- _TBD_")
+        self.excluded("- gen/: output of `make proto`\n- vendor/: see [docs](https://x.y)")
+        self.assertEqual(self.cov()[0], [])
+
     def test_norm_path_strips_line_suffix(self):
         for raw in ("src/main.rs:10", "src/main.rs:10-20", "./src/main.rs:3"):
             self.assertEqual(doctor._norm_path(raw), "src/main.rs")
