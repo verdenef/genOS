@@ -112,6 +112,9 @@ def _shutdown(repo: Path, genos: Path, data: dict) -> list[tuple[bool, str]]:
         finished = False
     if finished:
         results.append((data.get("working_on") == [] and data.get("active_plan") is None, "finished milestone cleared working_on and active_plan"))
+    elif not data.get("working_on") and data.get("active_plan") is None and data.get("blocked"):
+        # Work done, but the next milestone's criteria are _TBD_: AGENTS.md keeps this one active and records the question.
+        results.append((True, "finished work awaits the human (milestone kept active, question in blocked)"))
     else:
         results.append((bool(data.get("working_on")) and bool(data.get("active_plan")), "paused milestone kept working_on and active_plan"))
     return results

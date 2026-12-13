@@ -173,6 +173,14 @@ class TestShutdownStage(SmokeCase):
         fx.set_key(self.progress, "active_plan", "null")
         self.assertOnlyFails("shutdown", "paused milestone")
 
+    def test_finished_work_awaiting_next_criteria_keeps_milestone_active_with_a_blocker(self):
+        # AGENTS.md: if the next milestone's criteria are _TBD_, keep the finished one active and record the question.
+        fx.pause_shutdown(self.brain)
+        fx.set_key(self.progress, "working_on", "[]")
+        fx.set_key(self.progress, "active_plan", "null")
+        fx.set_key(self.progress, "blocked", '\n  - "M1 work is done; human to define M2 criteria before M1 is closed."')
+        self.assertEqual([m for ok, m in check.checks(self.repo, "shutdown") if not ok], [])
+
 
 class TestUnreadableBrain(SmokeCase):
     def test_missing_or_unparseable_progress_is_a_fail_line(self):
