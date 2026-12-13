@@ -17,7 +17,7 @@ last_ide: claude-desktop
 current_milestone: M5
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: "docs/plans/2026-12-13-m4-closeout.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,15 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "Task 6: push main, tag v4.1, confirm PyPI publish (owner: claude-code@claude-desktop, since: 2026-12-13)"
+working_on: []
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is about 1 KB (32374 of 32768 while M4.4 was current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 0.7 KB (32050 of 32768 with M5 current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
 blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M4.4 Workflow Proof done and pushed (e85fa8b, genOS CI green). TASK-004/DEC-017: 3.x installs now finish upgrading to 4.1. Lifecycle test runs in CI; cold-start agent smoke test passed root, sidecar and a 3.2 upgrade (report docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md); kickoff now saves plans to docs/plans/. Backlog: TASK-005 (CLI rerun), TASK-006, TASK-007. Next: human approves closing M4 and picks the next program; PyPI trusted-publisher setup and v4.1 tag still await the human."
+session_summary: "M4 closed and genOS 4.1 released: genos-cli 4.1 is on PyPI (tag v4.1, trusted publishing; Release run green). This session also did TASK-006 (doctor rejects empty/_TBD_ active criteria, parser passes when unsure), TASK-007 (project paths are repository-root relative; chat approval executes in place) and TASK-005 (cold-start smoke rerun through the real claude CLI passed root, sidecar and 3.2 upgrade; report section in docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md). Open: TASK-008 (CLI update removes no obsolete files). Next: M5 Visual Workflow Animation is active; start with a brainstorm session for its design spec (human approves the spec first)."
