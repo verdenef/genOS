@@ -2,6 +2,7 @@ import contextlib
 import io
 import os
 import re
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -47,6 +48,13 @@ class TestCli(CliCase):
         self.assertEqual(code, 0, out)
         self.assertIn("OK:", out)
         self.assertEqual(self.run_cli("doctor", "--template")[0], 0)
+
+    def test_doctor_coverage_passes_through(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True, capture_output=True)
+        self.run_cli("init", "--sidecar")
+        code, out = self.run_cli("doctor", "--coverage")
+        self.assertEqual(code, 0, out)
+        self.assertIn("OK: coverage: 0 source areas mapped", out)
 
     def test_second_init_is_refused(self):
         self.run_cli("init")

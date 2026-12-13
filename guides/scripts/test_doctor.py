@@ -1,5 +1,6 @@
 import io
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -546,6 +547,164 @@ class TestBudget(unittest.TestCase):
         self.assertIn("BOOT:", out.getvalue())
         with redirect_stdout(io.StringIO()):
             self.assertEqual(doctor.main([str(self.brain), "--budget", "--repo-root", str(self.root)]), 0)
+
+
+class TestCoverage(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.git("init", "-q")
+        self.brain = make_brain(self.root)
+        (self.brain.parent / "AGENTS.md").write_bytes(b"# Kernel\n")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True)
+
+    def track(self, *paths, add=True):
+        for rel in paths:
+            f = self.root / rel
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text("x = 1\n", encoding="utf-8")
+            if add:
+                self.git("add", "-f", rel)
+
+    def system(self, refs: str, name: str = "Core"):
+        (self.brain / "systems" / f"{name}.md").write_text(f"# {name}\n\n## Runtime References\n{refs}\n\n## Notes\n- `zzz/` is prose.\n", encoding="utf-8")
+
+    def excluded(self, body: str):
+        readme = self.brain / "systems" / "README.md"
+        readme.write_text(readme.read_text(encoding="utf-8") + f"\n## Excluded Paths\n{body}\n", encoding="utf-8")
+
+    def cov(self):
+        return doctor.coverage(self.brain, self.root)
+
+    def main(self, *extra):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--coverage", "--repo-root", str(self.root), *extra])
+        return code, out.getvalue()
+
+    def test_mapped_areas_pass(self):
+        self.track("api/routes.py", "src/core/engine.py")
+        self.system("- `api/`\n- src/core/engine.py: the engine")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 2 source areas mapped"]))
+        code, out = self.main()
+        self.assertEqual(code, 0, out)
+        self.assertIn("OK: coverage: 2 source areas mapped", out)
+
+    def test_unmapped_area_fails_and_is_listed(self):
+        self.track("api/routes.py", "src/billing/pay.py")
+        self.system("- `api/`")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("src/billing/", issues[0])
+        self.assertNotIn("api/", issues[0])
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: ", out)
+        self.assertIn("src/billing/", out)
+
+    def test_excluded_path_with_reason_counts_as_covered(self):
+        self.track("api/routes.py", "vendor/lib/x.py")
+        self.system("- `api/`")
+        self.excluded("- `vendor/`: third-party")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 2 source areas mapped, 1 excluded"]))
+
+    def test_excluded_path_without_reason_fails(self):
+        self.track("api/routes.py", "vendor/x.py")
+        self.system("- `api/`")
+        self.excluded("- vendor/\n- `gen/`:   ")
+        issues, _ = self.cov()
+        joined = "\n".join(issues)
+        self.assertIn("vendor/", joined)
+        self.assertIn("gen/", joined)
+        self.assertIn("reason is missing", joined)
+
+    def test_tbd_and_comment_exclusions_are_ignored(self):
+        self.track("api/routes.py")
+        self.system("- `api/`")
+        self.excluded("- _TBD_ <!-- path: reason -->\n<!-- - hidden/: nope -->")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_ignored_files_and_dirs_are_not_areas(self):
+        self.track(
+            "genOS/tools/t.py", ".agents/skills/s.py", ".cursor/rules/r.py", ".github/workflows/ci.py",
+            "docs/guide.md", "docs/img/a.png", "top.py", "scratch/untracked.py",
+        )
+        # untracked: written but never added
+        self.track("scratch/untracked.py", add=False)
+        self.git("rm", "-q", "--cached", "scratch/untracked.py")
+        self.system("- _TBD_")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 0 source areas mapped"]))
+
+    def test_root_layout_ignores_genos_top_level_directories(self):
+        shutil.rmtree(self.root / "genOS")
+        brain = self.root / "brain"
+        (brain / "systems").mkdir(parents=True)
+        self.track("guides/scripts/a.py", "integrations/x.py", "profiles/p.py", "templates/t.py", "app/main.py")
+        (brain / "systems" / "Core.md").write_text("## Runtime References\n- app/\n", encoding="utf-8")
+        self.assertEqual(doctor.coverage(brain, self.root), ([], ["OK: coverage: 1 source areas mapped"]))
+
+    def test_nested_areas_collapse_to_shallowest(self):
+        self.track("api/a.py", "api/v1/b.py")
+        self.system("- nothing/here")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("api/", issues[0])
+        self.assertNotIn("api/v1/", issues[0])
+
+    def test_matching_ignores_backticks_dot_slash_trailing_slash_and_backslashes(self):
+        for ref in ("`src/core`", "./src/core/", "src\\core\\", "`.\\src\\core\\engine.py`", "src/core/engine.py,"):
+            with self.subTest(ref=ref):
+                (self.root / "src" / "core").mkdir(parents=True, exist_ok=True)
+                self.track("src/core/engine.py")
+                self.system(f"- {ref}")
+                self.assertEqual(self.cov()[0], [])
+
+    def test_only_runtime_references_section_counts(self):
+        self.track("src/core/engine.py")
+        (self.brain / "systems" / "Core.md").write_text("# Core\n\nSee `src/core/`.\n\n## Runtime References\n- _TBD_\n", encoding="utf-8")
+        self.assertEqual(len(self.cov()[0]), 1)
+
+    def test_system_files_in_subfolders_count_but_templates_do_not(self):
+        self.track("src/core/engine.py", "api/a.py")
+        (self.brain / "systems" / "Engine").mkdir()
+        (self.brain / "systems" / "Engine" / "Render.md").write_text("## Runtime References\n- src/core/\n", encoding="utf-8")
+        (self.brain / "systems" / "SYSTEM.md").write_text("## Runtime References\n- api/\n", encoding="utf-8")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("api/", issues[0])
+
+    def test_not_a_git_repo_is_a_clear_fail(self):
+        with tempfile.TemporaryDirectory() as other:
+            issues, _ = doctor.coverage(self.brain, Path(other))
+        self.assertEqual(len(issues), 1)
+        self.assertIn("git", issues[0])
+
+    def test_default_repo_root_comes_from_git(self):
+        self.track("api/a.py")
+        self.system("- api/")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--coverage"])
+        self.assertIn("OK: coverage: 1 source areas mapped", out.getvalue())
+
+    def test_coverage_is_off_by_default(self):
+        self.track("src/billing/pay.py")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--repo-root", str(self.root)])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertNotIn("coverage", out.getvalue())
+
+    def test_unhealthy_brain_still_fails_with_coverage(self):
+        self.track("api/a.py")
+        self.system("- api/")
+        (self.brain / "40_BACKLOG.md").unlink()
+        self.assertEqual(self.main()[0], 1)
 
 
 class TestSchemaVersionMatchesTemplate(unittest.TestCase):

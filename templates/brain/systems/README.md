@@ -13,3 +13,7 @@ Navigation index for `brain/systems/`. AI-maintained. See `AGENTS.md` → Owners
 | System | Category | File |
 |--------|----------|------|
 <!-- Add systems here as they are instantiated -->
+
+## Excluded Paths
+
+- _TBD_ <!-- path: reason (generated, vendored, third-party) -->

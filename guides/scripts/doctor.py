@@ -1,7 +1,7 @@
 """Deterministic genOS Project Brain validator (Python 3 stdlib only).
 
 Usage:
-    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]]
+    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]] [--coverage]
 
 Exit code 0 = healthy, 1 = issues found (each printed as "FAIL: ...").
 Checks mirror the SHUTDOWN Sanity Gate (guides/prompts/workflow-shutdown.md) and the Doctor Checklist (guides/prompts/doctor.md).
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -32,6 +33,14 @@ ROSTER_SECTIONS = ("## Core Agents", "## Milestone Agents", "## Optional Special
 UNQUOTED_FORBIDDEN_START = tuple("{&*!|>@`%")
 SCHEMA_VERSION = 3  # must equal templates/brain/20_PROGRESS.yaml (tested)
 BOOT_BUDGET = 32 * 1024  # LF-normalized bytes of BOOT overhead, systems_in_scope files excluded (DEC-015)
+
+CODE_EXTENSIONS = frozenset(
+    ".py .js .jsx .ts .tsx .go .rs .java .kt .cs .cpp .c .h .hpp .rb .php .swift .m .scala .ex .exs .lua .gd .dart .vue .svelte .sql .sh".split()
+)
+GENOS_TOP_DIRS = frozenset({"brain", "guides", "integrations", "profiles", "templates"})  # genOS's own dirs in a root-layout install
+SYSTEM_DOC_SKIP = {"SYSTEM.md", "README.md"}
+RUNTIME_REFS_RE = re.compile(r"^## Runtime References[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+EXCLUDED_PATHS_RE = re.compile(r"^## Excluded Paths[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*):(?:[ \t]+(.*))?$")
 ROADMAP_ROW_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|[^|]*\|\s*([A-Za-z_]+)\s*\|")
@@ -625,6 +634,110 @@ def check_budget(brain: Path, limit: int) -> tuple[list[str], list[str]]:
     return lines, [f"BOOT overhead is {total} bytes, over the {limit}-byte budget (systems_in_scope files excluded)"]
 
 
+def _norm_path(raw: str) -> str:
+    path = raw.strip().replace("\\", "/")
+    while path.startswith("./"):
+        path = path[2:]
+    return path.rstrip("/")
+
+
+def _git_files(repo_root: Path) -> list[str]:
+    try:
+        done = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z"], capture_output=True, check=True)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise ValueError(f"cannot list source files with git in {repo_root}: {detail or 'git failed'}") from exc
+    return [name for name in done.stdout.decode("utf-8", "replace").split("\0") if name]
+
+
+def source_areas(repo_root: Path, genos: Path) -> list[str]:
+    """Shallowest tracked directories holding code files, as 'dir/' (genOS, dot-dirs and root files skipped)."""
+    genos, root = genos.resolve(), repo_root.resolve()
+    skip = ""
+    if genos != root and genos.is_relative_to(root):
+        skip = genos.relative_to(root).as_posix()
+    dirs = set()
+    for name in _git_files(repo_root):
+        parts = name.split("/")
+        if len(parts) < 2 or Path(name).suffix.lower() not in CODE_EXTENSIONS:
+            continue
+        folder = "/".join(parts[:-1])
+        if any(part.startswith(".") for part in parts[:-1]):
+            continue
+        if skip and (folder == skip or folder.startswith(skip + "/")):
+            continue
+        if not skip and genos == root and parts[0] in GENOS_TOP_DIRS:
+            continue
+        dirs.add(folder)
+    return sorted(f"{d}/" for d in dirs if not any(d.startswith(other + "/") for other in dirs))
+
+
+def _paths_in(section: str) -> set[str]:
+    section = HTML_COMMENT_RE.sub("", section)
+    found = set()
+    for line in section.splitlines():
+        spans = re.findall(r"`([^`]+)`", line)
+        bare = INLINE_CODE_RE.sub(" ", line)
+        words = [w.strip(",;:()[]\"'") for w in bare.split()]
+        for token in [*spans, *(w for w in words if "/" in w or "\\" in w)]:
+            if "://" not in token and _norm_path(token):
+                found.add(_norm_path(token))
+    return found
+
+
+def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
+    """Paths listed under '## Excluded Paths' with a reason, and issues for entries lacking one."""
+    paths, issues = set(), []
+    match = EXCLUDED_PATHS_RE.search(readme.read_text(encoding="utf-8")) if readme.is_file() else None
+    for line in HTML_COMMENT_RE.sub("", match.group(1) if match else "").splitlines():
+        if not line.startswith("- ") or "_TBD_" in line:
+            continue
+        entry, _, reason = line[2:].partition(":")
+        path = _norm_path(entry.strip().strip("`"))
+        if not path:
+            continue
+        if reason.strip():
+            paths.add(path)
+        else:
+            issues.append(f"systems/README.md: excluded path '{path}/': reason is missing (write '- {path}/: <reason>')")
+    return paths, issues
+
+
+def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
+    """Issues and report lines: every source area must be mapped by a system or excluded with a reason (DEC-020)."""
+    try:
+        areas = source_areas(repo_root, brain.resolve().parent)
+    except ValueError as exc:
+        return [f"coverage: {exc}"], []
+    mapped = set()
+    for doc in sorted((brain / "systems").rglob("*.md")):
+        if doc.name in SYSTEM_DOC_SKIP:
+            continue
+        match = RUNTIME_REFS_RE.search(doc.read_text(encoding="utf-8"))
+        mapped |= _paths_in(match.group(1)) if match else set()
+    excluded, issues = _excluded_paths(brain / "systems" / "README.md")
+
+    def within(area: str, paths: set[str]) -> bool:
+        a = area.rstrip("/")  # a path covers the area when it equals it, lies under it, or is an ancestor of it
+        return any(p == a or p.startswith(a + "/") or a.startswith(p + "/") for p in paths)
+
+    missing = [a for a in areas if not within(a, mapped) and not within(a, excluded)]
+    if missing:
+        issues.append(f"coverage: {len(missing)} source area(s) not mapped by any system's Runtime References or excluded: {', '.join(missing)}")
+    if issues:
+        return issues, []
+    skipped = sum(1 for a in areas if not within(a, mapped))
+    return [], [f"OK: coverage: {len(areas)} source areas mapped" + (f", {skipped} excluded" if skipped else "")]
+
+
+def _git_toplevel(brain: Path) -> Path:
+    try:
+        done = subprocess.run(["git", "-C", str(brain), "rev-parse", "--show-toplevel"], capture_output=True, check=True, text=True)
+        return Path(done.stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return brain.resolve().parent  # git_files then reports the failure
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a genOS Project Brain.")
     default_brain = Path(__file__).resolve().parents[2] / "brain"
@@ -641,6 +754,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="BYTES",
         help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped. Put it after BRAIN_DIR",
     )
+    parser.add_argument("--coverage", action="store_true", help="Also fail if a tracked source directory is mapped by no system's Runtime References and not listed under Excluded Paths in systems/README.md")
     args = parser.parse_args(argv)
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
@@ -654,6 +768,11 @@ def main(argv: list[str] | None = None) -> int:
         for line in report:
             print(line)
         issues += over_budget
+    if args.coverage:
+        cov_issues, cov_report = coverage(args.brain, args.repo_root or _git_toplevel(args.brain))
+        for line in cov_report:
+            print(line)
+        issues += cov_issues
     for issue in issues:
         print(f"FAIL: {issue}")
     if not args.template and is_empty_brain(args.brain):
