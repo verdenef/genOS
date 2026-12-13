@@ -1,6 +1,6 @@
 """Score a scratch repository after an agent smoke step (M4.4, M5).
 
-Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce|retire
+Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce|retire|digest
 Prints one PASS/FAIL line per check; exits 0 only when all pass. A missing or unparseable brain file is a
 FAIL line, never a crash.
 
@@ -25,6 +25,12 @@ workforce: at least one Agency agent is installed (a REPO/.agents/skills/*/SKILL
 retire:   the M5 retirement scenario (kickoff workforce after M1 is done): RETIRE_SLUG, a Milestone agent of the done M1,
           is out of every active roster section, listed under "## Removed Agents", and its REPO/.agents/skills/<slug>/
           and REPO/.cursor/rules/<slug>.mdc are deleted (integrations/agency_agents.md, kickoff workforce).
+digest:   the DEC-020 brownfield digest (guides/prompts/digest.md) of a codebase already in REPO: doctor reports the
+          brain healthy; at least 2 system files besides SYSTEM.md (and README.md) under brain/systems/; doctor's
+          --coverage logic finds every source area mapped; every path in each system's Runtime References exists
+          relative to the repository root (not the genOS dir); each system's Invariants has a bullet that is not
+          _TBD_ (marked "(inferred from code; confirm)" or confirmed); roadmap M0 has status done; and no system
+          file has a fenced code block longer than 15 lines (a code-dump heuristic).
 """
 
 from __future__ import annotations
@@ -45,6 +51,9 @@ OWNER_RE = re.compile(r"\(owner: [^@()]+@[^,()]+, since: \d{4}-\d{2}-\d{2}\)")
 RETIRE_SLUG = "security-appsec-engineer"  # the M1 Milestone agent run F installs; it leaves the roster, so it cannot be derived
 DAY0_AGENT = "day0-fixture"  # genos_fixtures.day0 and setup_repo.day0_3_2
 GENOS_OWNED = frozenset(KERNEL_PATHS) | {"brain", "README.md", "CLAUDE.md"}  # first path part under <genos>/
+MAX_CODE_BLOCK = 15  # digest: system files describe code, they do not copy it
+FENCE_RE = re.compile(r"^[ \t]*(```|~~~)")
+INVARIANTS_RE = re.compile(r"^## Invariants[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 ROOT_OWNED = frozenset({".agents", ".cursor", ".git", "CLAUDE.md", "AGENTS.md"})  # first path part under REPO
 
 
@@ -192,8 +201,54 @@ def _retire(repo: Path, genos: Path) -> list[tuple[bool, str]]:
     ]
 
 
+def _system_docs(brain: Path, doctor) -> list[Path]:
+    return [p for p in sorted((brain / "systems").rglob("*.md")) if p.name not in doctor.SYSTEM_DOC_SKIP]
+
+
+def _code_blocks(text: str) -> list[int]:
+    """Line counts of the fenced code blocks in text (an unclosed fence runs to the end)."""
+    sizes, fence, count = [], None, 0
+    for line in text.splitlines():
+        match = FENCE_RE.match(line)
+        if fence is None and match:
+            fence, count = match.group(1), 0
+        elif fence is not None and match and match.group(1) == fence:
+            sizes.append(count)
+            fence = None
+        elif fence is not None:
+            count += 1
+    if fence is not None:
+        sizes.append(count)
+    return sizes
+
+
+def _digest(repo: Path, genos: Path, doctor) -> list[tuple[bool, str]]:
+    brain = genos / "brain"
+    docs = _system_docs(brain, doctor)
+    results = [(len(docs) >= 2, f"at least 2 system files besides SYSTEM.md: {[p.stem for p in docs]}")]
+    cov_issues, _ = doctor.coverage(brain, repo)
+    results.append((not cov_issues, f"doctor.py --coverage: every source area is mapped {cov_issues or ''}".rstrip()))
+    missing, weak, dumps = {}, [], []
+    for doc in docs:
+        text = doc.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
+        refs = doctor.RUNTIME_REFS_RE.search(text)
+        absent = sorted(p for p in (doctor._paths_in(refs.group(1)) if refs else set()) if p != "_TBD_" and not (repo / p).exists())
+        if absent:
+            missing[doc.stem] = absent[:5]
+        section = INVARIANTS_RE.search(text)
+        bullets = [ln.strip()[1:].strip() for ln in (section.group(1) if section else "").splitlines() if re.match(r"\s*[-*+]\s", ln)]
+        if not any(b and not b.startswith("_TBD_") for b in bullets):
+            weak.append(doc.stem)
+        dumps += [f"{doc.stem} ({n} lines)" for n in _code_blocks(text) if n > MAX_CODE_BLOCK]
+    results.append((not missing, f"every path in Runtime References exists in the repository (first missing per system): {missing or 'all found'}"))
+    results.append((not weak, f"each system has an Invariants bullet that is not _TBD_: {weak or 'all do'}"))
+    results.append((fx.milestone_status(brain, "M0") == "done" if (brain / "50_ROADMAP.md").is_file() else False, "roadmap milestone M0 has status done"))
+    results.append((not dumps, f"no system file has a fenced code block longer than {MAX_CODE_BLOCK} lines (code dump): {dumps or 'none'}"))
+    return results
+
+
 def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
-    if stage not in ("kickoff", "shutdown", "legacy", "workforce", "retire"):
+    if stage not in ("kickoff", "shutdown", "legacy", "workforce", "retire", "digest"):
         raise SystemExit(f"unknown stage {stage}")
     repo = repo.resolve()
     genos = find_install(repo)
@@ -209,6 +264,8 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
         return results + _workforce(repo, genos)
     if stage == "retire":
         return results + _retire(repo, genos)
+    if stage == "digest":
+        return results + _digest(repo, genos, doctor)
     try:
         data = doctor.parse_progress((brain / "20_PROGRESS.yaml").read_bytes().decode("utf-8"))
     except (OSError, ValueError) as exc:  # missing, not UTF-8, or outside the genOS YAML subset
@@ -219,7 +276,7 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo", type=Path)
-    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy", "workforce", "retire"), required=True)
+    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy", "workforce", "retire", "digest"), required=True)
     args = parser.parse_args(argv)
     results = checks(args.repo.resolve(), args.stage)
     for ok, message in results:

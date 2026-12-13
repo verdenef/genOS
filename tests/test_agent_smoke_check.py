@@ -307,6 +307,139 @@ class TestRetireStage(SmokeCase):
         self.assertTrue(self.passed("retire"), check.checks(self.repo, "retire"))
 
 
+SYSTEM_DOC = (
+    "# {name}\n\n## Purpose\nDoes {name} things.\n\n## Status\n`active`\n\n## Responsibilities\n- Owns {name}.\n\n"
+    "## Dependencies\n- none\n\n## Runtime References\n- `{path}`\n\n## Invariants\n{invariants}\n\n## Notes\n- none\n"
+)
+INFERRED = "- Never empty (inferred from code; confirm)"
+
+
+class TestDigestStage(SmokeCase):
+    def digest_repo(self, layout="root"):
+        genos = setup_repo.build(self.repo, layout)
+        self.brain = genos / "brain"
+        for rel in ("pkg/core.py", "pkg/util.py"):
+            (self.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.repo / rel).write_text("x = 1\n", encoding="utf-8")
+        for name, path in (("Core", "pkg/core.py"), ("Util", "pkg/util.py")):
+            self.system(name, path)
+        roadmap = self.brain / "50_ROADMAP.md"
+        fx.edit(roadmap, "| M1 | — | active | Greeter |", "| M0 | — | done | Digest |\n| M1 | — | active | Greeter |")
+        fx.edit(roadmap, "## M1 — Greeter", "## M0 — Digest\n\n- **Status:** done\n- **Objective:** Digest the codebase.\n\n## M1 — Greeter")
+        self.git_add()
+        return genos
+
+    def git_add(self):
+        subprocess.run(["git", "add", "-A"], cwd=self.repo, check=True, capture_output=True)
+
+    def system(self, name, path, invariants=INFERRED):
+        doc = self.brain / "systems" / f"{name}.md"
+        doc.write_text(SYSTEM_DOC.format(name=name, path=path, invariants=invariants), encoding="utf-8")
+        return doc
+
+    def test_a_digested_codebase_passes_in_both_layouts(self):
+        self.digest_repo()
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+        self.repo = Path(self._tmp.name).resolve() / "sidecar"
+        self.digest_repo("sidecar")
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+
+    def test_an_undigested_repo_fails(self):
+        setup_repo.build(self.repo, "root")
+        self.assertFalse(self.passed("digest"))
+
+    def test_unhealthy_brain_fails(self):
+        self.digest_repo()
+        fx.set_key(self.brain / "20_PROGRESS.yaml", "working_on", "null")
+        self.assertOnlyFails("digest", "doctor.py brain is healthy")
+
+    def test_needs_two_systems(self):
+        self.digest_repo()
+        (self.brain / "systems" / "Util.md").unlink()
+        self.assertOnlyFails("digest", "at least 2 system files")
+
+    def test_unmapped_source_area_fails_coverage(self):
+        self.digest_repo()
+        (self.repo / "extra").mkdir()
+        (self.repo / "extra" / "more.py").write_text("y = 2\n", encoding="utf-8")
+        self.git_add()
+        self.assertOnlyFails("digest", "coverage")
+
+    def test_runtime_reference_must_exist(self):
+        self.digest_repo()
+        self.system("Util", "pkg/gone.py")
+        self.assertOnlyFails("digest", "Runtime References")
+        self.assertTrue(any("pkg/gone.py" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+
+    def test_runtime_reference_resolves_from_the_repository_root_in_a_sidecar(self):
+        self.repo = Path(self._tmp.name).resolve() / "sidecar"
+        self.digest_repo("sidecar")
+        (self.repo / "genOS" / "only_in_genos.py").write_text("z = 3\n", encoding="utf-8")
+        self.system("Util", "only_in_genos.py")  # exists under genOS/, not at the repository root
+        self.assertTrue(any("Runtime References" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+        self.system("Util", "genOS/only_in_genos.py")
+        self.assertFalse(any("Runtime References" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+
+    def test_each_system_needs_a_real_invariant(self):
+        self.digest_repo()
+        self.system("Util", "pkg/util.py", invariants="- _TBD_")
+        self.assertOnlyFails("digest", "Invariants")
+        self.assertTrue(any("Util" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+        self.system("Util", "pkg/util.py", invariants="- Confirmed rule.")
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+
+    def test_m0_must_be_done(self):
+        self.digest_repo()
+        for old, new in (("- **Status:** done", "- **Status:** planned"),):
+            fx.edit(self.brain / "50_ROADMAP.md", old, new)
+            fx.edit(self.brain / "50_ROADMAP.md", "| M0 | — | done |", "| M0 | — | planned |")
+        self.assertTrue(any("M0" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+        (self.brain / "50_ROADMAP.md").write_text((self.brain / "50_ROADMAP.md").read_text(encoding="utf-8").replace("M0", "M9"), encoding="utf-8")
+        self.assertTrue(any("M0" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+
+    def test_code_dump_fails(self):
+        self.digest_repo()
+        dump = "```python\n" + "x = 1\n" * 16 + "```\n"
+        doc = self.system("Util", "pkg/util.py")
+        doc.write_text(doc.read_text(encoding="utf-8") + "\n" + dump, encoding="utf-8")
+        self.assertOnlyFails("digest", "code block")
+        doc.write_text(doc.read_text(encoding="utf-8").replace("x = 1\n" * 16, "x = 1\n" * 15), encoding="utf-8")
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+
+
+class TestSetupRepoCodebase(SmokeCase):
+    def codebase(self):
+        src = Path(self._tmp.name).resolve() / "codebase"
+        (src / "pkg").mkdir(parents=True)
+        (src / "pkg" / "mod.py").write_text("a = 1\n", encoding="utf-8")
+        (src / "README.md").write_text("hi\n", encoding="utf-8")
+        setup_repo.git(src, "init", "-q")
+        setup_repo.git(src, "add", "-A")
+        setup_repo.git(src, *setup_repo.IDENTITY, "commit", "-q", "-m", "c")
+        (src / "junk.tmp").write_text("untracked\n", encoding="utf-8")
+        return src
+
+    def test_copies_only_tracked_files_in_both_layouts(self):
+        src = self.codebase()
+        for layout in ("root", "sidecar"):
+            with self.subTest(layout=layout):
+                dest = Path(self._tmp.name).resolve() / layout
+                setup_repo.build(dest, layout, codebase=src)
+                self.assertEqual((dest / "pkg" / "mod.py").read_text(encoding="utf-8"), "a = 1\n")
+                self.assertTrue((dest / "README.md").is_file())
+                self.assertFalse((dest / "junk.tmp").exists())
+                tracked = setup_repo.git(dest, "ls-files").decode("utf-8").split()
+                self.assertIn("pkg/mod.py", tracked)  # in the Day 0 commit
+                self.assertEqual(len(setup_repo.git(dest, "rev-list", "--max-parents=0", "HEAD").split()), 1)
+
+    def test_rejects_a_codebase_that_is_not_a_git_repo(self):
+        plain = Path(self._tmp.name).resolve() / "plain"
+        plain.mkdir()
+        with self.assertRaises(SystemExit):
+            setup_repo.build(self.repo, "root", codebase=plain)
+        self.assertFalse(self.repo.exists())
+
+
 class TestUnreadableBrain(SmokeCase):
     def test_missing_or_unparseable_progress_is_a_fail_line(self):
         genos = setup_repo.build(self.repo, "root")

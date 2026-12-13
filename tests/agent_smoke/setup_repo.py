@@ -1,6 +1,6 @@
 """Build a scratch repository for the M4.4 agent smoke test.
 
-Usage: python tests/agent_smoke/setup_repo.py DIR --layout root|sidecar|legacy-3.2
+Usage: python tests/agent_smoke/setup_repo.py DIR --layout root|sidecar|legacy-3.2 [--codebase PATH]
 root and sidecar run `genos init` from this checkout and apply the 4.x Day 0 (genos_fixtures.day0).
 legacy-3.2 rebuilds what genOS 3.2 setup left in a sidecar, from git history: the kernel of commit
 b11122f (Framework Version 3.2) in genOS/, its brain started from b11122f:templates/brain (schema_version 2,
@@ -8,6 +8,8 @@ b11122f (Framework Version 3.2) in genOS/, its brain started from b11122f:templa
 setup asked for (README "Quickstart", setup-init.md "Subdirectory Discovery Check"): .agents/, .cursor/,
 and a root CLAUDE.md pointing to genOS/AGENTS.md. 3.2 created no root AGENTS.md pointer. The .agents/ and
 .cursor/ files are 3.2's verbatim, so some still say "AGENTS.md in the project root"; that is how 3.2 shipped.
+--codebase PATH (root and sidecar) copies the files `git -C PATH ls-files` lists (never its .git or untracked
+files) into the repository root before the Day 0 commit, for the brownfield digest scenario (check.py --stage digest).
 DIR must be empty and outside this genOS checkout.
 """
 
@@ -86,12 +88,33 @@ def _legacy(dest: Path) -> Path:
     return genos
 
 
-def build(dest: Path, layout: str) -> Path:
+def tracked_files(codebase: Path) -> list[str]:
+    """The files `git ls-files` lists in codebase; exits with a clear error when it is not a git repository."""
+    try:
+        listing = git(codebase, "ls-files", "-z")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise SystemExit(f"--codebase {codebase} is not a git repository (git ls-files failed)") from exc
+    return [name for name in listing.decode("utf-8", "replace").split("\0") if name]
+
+
+def copy_codebase(codebase: Path, names: list[str], dest: Path) -> None:
+    """Copy the git-tracked files into dest (never the codebase's .git or untracked files)."""
+    for name in names:
+        source = codebase / name
+        if source.is_file():  # skips submodule gitlinks and files deleted from the working tree
+            (dest / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, dest / name)
+
+
+def build(dest: Path, layout: str, codebase: Path | None = None) -> Path:
     dest = dest.resolve()
     if dest == REPO or REPO in dest.parents:
         raise SystemExit(f"{dest} is inside the genOS checkout {REPO}; use a directory outside it")
     if dest.exists() and any(dest.iterdir()):
         raise SystemExit(f"{dest} is not empty")
+    if codebase is not None and layout == "legacy-3.2":
+        raise SystemExit("--codebase applies to the root and sidecar layouts only")
+    names = tracked_files(codebase.resolve()) if codebase is not None else []  # fail before creating anything
     dest.mkdir(parents=True, exist_ok=True)
     git(dest, "init", "-q")
     if layout == "legacy-3.2":
@@ -100,6 +123,8 @@ def build(dest: Path, layout: str) -> Path:
         scaffold.init(dest, sidecar=layout == "sidecar")
         genos = dest / "genOS" if layout == "sidecar" else dest
         fx.day0(genos / "brain")
+        if codebase is not None:
+            copy_codebase(codebase.resolve(), names, dest)
     git(dest, "add", "-A")
     git(dest, *IDENTITY, "commit", "-q", "-m", f"Day 0 ({layout})")
     return genos
@@ -109,8 +134,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dest", type=Path)
     parser.add_argument("--layout", choices=("root", "sidecar", "legacy-3.2"), required=True)
+    parser.add_argument("--codebase", type=Path, default=None, help="git repository whose tracked files are copied into the scratch repository")
     args = parser.parse_args(argv)
-    print(f"genOS directory: {build(args.dest.resolve(), args.layout)}")
+    print(f"genOS directory: {build(args.dest.resolve(), args.layout, args.codebase)}")
     return 0
 
 
