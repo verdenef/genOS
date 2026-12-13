@@ -264,6 +264,7 @@ The prompt files for `kickoff`, `shutdown`, `doctor`, `batch`, and `update` are 
 | `update.md` | `update` | Safely update genOS framework |
 | `doctor.md` | `doctor` | Diagnose and repair the Project Brain |
 | `workflow-kickoff.md` | `kickoff` | Start/resume development session |
+| `digest.md` | `kickoff digest` | Map an existing codebase into brain systems (DEC-020) |
 | `workflow-shutdown.md` | `shutdown` | End session, persist state |
 | `workflow-batch.md` | `batch` | Autonomous multi-task execution |
 

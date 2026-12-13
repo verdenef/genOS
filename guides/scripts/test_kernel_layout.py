@@ -17,6 +17,7 @@ HOMES = {
     "Tier 1: Auto-Load": "guides/guide.md",
     "### Sanity Gate (Mandatory": "guides/prompts/workflow-shutdown.md",
     "### Post-Gate": "guides/prompts/workflow-shutdown.md",
+    "## Digest Protocol": "guides/prompts/digest.md",
 }
 MOVED_HEADINGS = (
     "## Doctor Protocol",

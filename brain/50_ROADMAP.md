@@ -225,7 +225,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Objective:** genOS digests a mature codebase into the brain at Day 0 or later, with checkable coverage and without storing what the code already states.
 - **Deliverables:**
   - `digest.md` (`guides/prompts/digest.md`), the only home of the digest protocol, with its three entry points (`setup-init.md` Phase 1 step 4, a `kickoff digest` route, BOOT step 11) only pointing to it.
-  - `doctor.py --coverage`, which lists every source area not named in a system file and not excluded in `brain/systems/README.md`.
+  - `doctor.py --coverage`, which lists every source area not named in any system file's Runtime References and not excluded in `brain/systems/README.md`.
   - The `digest` checker stage.
   - Live CLI runs on a pinned open-source codebase: a Day 0 brownfield run and a `kickoff digest` run.
   - Release 4.2.

@@ -24,6 +24,7 @@ The `kickoff` command routes directly based on the command arguments and brain s
 | `working_on` is empty + `current_milestone` is active | **Fresh start:** "Active milestone is Mx.y. Here's a plan." |
 | User provided non-execute intent after `kickoff` | **Scoped:** Use user's directive as session goal, still validate against roadmap |
 | `kickoff tooling` | Configure/refresh MCP servers from `profiles/<profile>/profile.yaml` (`recommended_mcps`) and offer approval-gated `--code-only` Graphify installation/graph build if an existing codebase lacks `graphify-out/graph.json` (steps: `setup-init.md` Phase 2 step 3) |
+| `kickoff digest` | Read `guides/prompts/digest.md` and follow it (a codebase whose Day 0 is already done, or a re-digest) |
 | `kickoff workforce` | Re-audit `00_PROJECT.md`, `20_PROGRESS.yaml`, `50_ROADMAP.md`, `30_DECISIONS.md`, and `brain/systems/*.md` (`integrations/agency_agents.md`) to add needed specialists or retire completed Milestone Agents |
 
 If Graphify is unavailable or unconfigured, the agent silently skips the Code Topology Hook and falls back to standard file exploration tools.

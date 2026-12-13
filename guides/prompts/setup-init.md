@@ -26,7 +26,8 @@ You are the genOS Setup Guide. Your job is to lead me through the entire Day 0 o
      - Scope & Constraints
 4. **Populate the Brain upon my reply:**
    - Save intent to `brain/00_PROJECT.md`.
-   - If this is an existing codebase or manuscript: scan the source or chapters and reverse-engineer them into starter `brain/systems/*.md` documents (using category subfolders if hybrid), and record already-built features or completed paper sections as `done` milestones in `brain/50_ROADMAP.md`.
+   - If this is an existing codebase, run `guides/prompts/digest.md` (after the human's Vision reply) instead of a free-form scan.
+   - If this is a manuscript: scan the chapters and reverse-engineer them into starter `brain/systems/*.md` documents (using category subfolders if hybrid), and record completed paper sections as `done` milestones in `brain/50_ROADMAP.md`.
    - If this is a blank project: scaffold initial system documents using the profile's `starter_systems` and propose initial milestones in `brain/50_ROADMAP.md`.
    - Present the initial roadmap and ask for my approval.
 

@@ -202,6 +202,8 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 2. Review the plan, then copy-paste the designated **Recommended Execution Command** into the session it recommends (new or continued), or approve in chat to execute in place.
 3. When done, type **`shutdown`**.
 
+Existing codebase? Day 0 setup maps it into brain systems with [`guides/prompts/digest.md`](guides/prompts/digest.md); later, `kickoff digest` maps new or unmapped code, which `genos doctor --coverage` lists.
+
 ### Upgrading an Existing Project (`v1`, `v2`, or `v3`)
 CLI installs: run `uvx genos-cli@latest update` from the repository root. Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
 
