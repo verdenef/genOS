@@ -25,6 +25,13 @@ AGENT_SLUG = "engineering-devops-automator"
 AGENT_FIXTURE = "---\nname: DevOps Automator\ndescription: Automates build and release pipelines.\n---\n\n# DevOps Automator\n\nKeep pipelines green.\n"
 
 
+def _fixture_fetcher(url):
+    """Offline fetcher: resolves the ref API to a fixed SHA, serves the fixture for raw URLs."""
+    if "/commits/" in url:
+        return '{"sha": "%s"}' % ("c" * 40)
+    return AGENT_FIXTURE
+
+
 def brain_digest(brain: Path) -> str:
     digest = hashlib.sha256()
     for path in sorted(brain.rglob("*")):
@@ -120,7 +127,7 @@ class TestIntegrations(LifecycleCase):
     def test_agency_agent_install_passes_roster_and_survives_update(self):
         brain = self.install(sidecar=True)
         fx.day0(brain)
-        result = INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=lambda url: AGENT_FIXTURE)
+        result = INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=_fixture_fetcher)
         self.assertEqual(result["status"], "installed")
         skill = self.repo / ".agents" / "skills" / AGENT_SLUG / "SKILL.md"
         self.assertIn("<!-- genos:agency-agent", skill.read_text(encoding="utf-8"))

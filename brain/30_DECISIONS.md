@@ -35,6 +35,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-016 | accepted | 2026-12-13 | genos-cli Package Bundles the Kernel and Updates from It |
 | DEC-017 | accepted | 2026-12-13 | Old Installs Finish Upgrading in a Second Pass |
 | DEC-018 | accepted | 2026-12-13 | SHUTDOWN Moves to Its Own Protocol Home |
+| DEC-019 | accepted | 2026-12-13 | Agency Installs Record the Catalog Commit |
 
 ---
 
@@ -54,6 +55,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-019: Agency Installs Record the Catalog Commit
+- **Status:** accepted
+- **Date:** 2026-12-13
+- **Reason:** `install_agent.py` fetched the catalog's moving `main`, so two installs of one agent could differ and neither recorded what it got (TASK-009 F12). Human-approved with the M5 plan (decision gate D2) on 2026-12-13.
+- **Impact:** The installer resolves `--ref` (default `main`) to a commit SHA, fetches the persona from that SHA, and writes `source=msitarzewski/agency-agents/<rel>@<sha>` in the provenance marker; `--ref <sha>` reinstalls it. `PROVENANCE_PREFIX` is unchanged, so older markers still count. Profiles keep `/blob/main/` URLs.
+- **Supersedes:** none
 
 ### DEC-018: SHUTDOWN Moves to Its Own Protocol Home
 - **Status:** accepted

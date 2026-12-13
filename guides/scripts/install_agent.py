@@ -14,7 +14,11 @@ UPSTREAM_REPO = "msitarzewski/agency-agents"
 RAW_BASE = f"https://raw.githubusercontent.com/{UPSTREAM_REPO}/main/"
 BLOB_PREFIX = f"https://github.com/{UPSTREAM_REPO}/blob/main/"
 TREE_PREFIX = f"https://github.com/{UPSTREAM_REPO}/tree/main/"
-TREE_API_URL = f"https://api.github.com/repos/{UPSTREAM_REPO}/git/trees/main?recursive=1"
+TREE_API_BASE = f"https://api.github.com/repos/{UPSTREAM_REPO}/git/trees/"
+COMMITS_API_BASE = f"https://api.github.com/repos/{UPSTREAM_REPO}/commits/"
+RAW_ROOT = f"https://raw.githubusercontent.com/{UPSTREAM_REPO}/"
+DEFAULT_REF = "main"
+TREE_API_URL = f"{TREE_API_BASE}{DEFAULT_REF}?recursive=1"
 DEFAULT_DESCRIPTION = "Specialist agent persona imported from msitarzewski/agency-agents"
 EXCLUDED_ROOTS = {"docs", ".github", "examples", "scripts", "templates"}
 PROVENANCE_PREFIX = "<!-- genos:agency-agent"
@@ -88,26 +92,43 @@ def detect_repo_root(start_dir: Path | None = None) -> Path:
     return Path.cwd().resolve()
 
 
-def _provenance(rel: str) -> str:
-    return f"{PROVENANCE_PREFIX} source={UPSTREAM_REPO}/{rel} -->\n\n"
+def resolve_ref(ref: str, fetcher=fetch_text) -> str:
+    """Resolve a branch, tag, or SHA to a full 40-hex commit SHA (a SHA is returned without a fetch)."""
+    ref = ref.strip()
+    if re.fullmatch(r"[0-9a-f]{40}", ref):
+        return ref
+    try:
+        data = json.loads(fetcher(f"{COMMITS_API_BASE}{ref}"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Could not resolve ref '{ref}' to a commit: invalid GitHub API response ({exc})") from exc
+    sha = data.get("sha") if isinstance(data, dict) else None
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        msg = data.get("message", "no commit sha in response") if isinstance(data, dict) else "unexpected response"
+        raise ValueError(f"Could not resolve ref '{ref}' to a commit: {msg}")
+    return sha
 
 
-def _render_skill_md(slug: str, description: str, body: str, rel: str) -> str:
-    return f"---\nname: {slug}\ndescription: {json.dumps(description)}\n---\n\n{_provenance(rel)}{body}"
+def _provenance(rel: str, sha: str) -> str:
+    return f"{PROVENANCE_PREFIX} source={UPSTREAM_REPO}/{rel}@{sha} -->\n\n"
 
 
-def _render_cursor_mdc(description: str, body: str, rel: str) -> str:
-    return f'---\ndescription: {json.dumps(description)}\nglobs: ""\nalwaysApply: false\n---\n\n{_provenance(rel)}{body}'
+def _render_skill_md(slug: str, description: str, body: str, rel: str, sha: str) -> str:
+    return f"---\nname: {slug}\ndescription: {json.dumps(description)}\n---\n\n{_provenance(rel, sha)}{body}"
+
+
+def _render_cursor_mdc(description: str, body: str, rel: str, sha: str) -> str:
+    return f'---\ndescription: {json.dumps(description)}\nglobs: ""\nalwaysApply: false\n---\n\n{_provenance(rel, sha)}{body}'
 
 
 def install_agent(
-    ref: str,
+    agent: str,
     repo_root: Path,
     force: bool = False,
     fetcher=fetch_text,
+    ref: str = DEFAULT_REF,
 ) -> dict[str, str]:
-    """Fetch an upstream agent and write both SKILL.md and .mdc under repo_root."""
-    rel, slug, raw_url = normalize_agent_ref(ref)
+    """Fetch an upstream agent at a resolved commit and write both SKILL.md and .mdc under repo_root."""
+    rel, slug, _ = normalize_agent_ref(agent)
     skill_path = repo_root / ".agents" / "skills" / slug / "SKILL.md"
     rule_path = repo_root / ".cursor" / "rules" / f"{slug}.mdc"
 
@@ -120,23 +141,24 @@ def install_agent(
             "(core skill or pre-3.3 install). Delete it manually if you really want to reinstall."
         )
 
-    raw_text = fetcher(raw_url)
+    sha = resolve_ref(ref, fetcher=fetcher)
+    raw_text = fetcher(f"{RAW_ROOT}{sha}/{rel}")
     description, body = parse_upstream_agent(raw_text)
 
     if force or not skill_path.exists():
         skill_path.parent.mkdir(parents=True, exist_ok=True)
-        skill_path.write_text(_render_skill_md(slug, description, body, rel), encoding="utf-8")
+        skill_path.write_text(_render_skill_md(slug, description, body, rel, sha), encoding="utf-8")
 
     if force or not rule_path.exists():
         rule_path.parent.mkdir(parents=True, exist_ok=True)
-        rule_path.write_text(_render_cursor_mdc(description, body, rel), encoding="utf-8")
+        rule_path.write_text(_render_cursor_mdc(description, body, rel, sha), encoding="utf-8")
 
-    return {"slug": slug, "rel": rel, "status": "installed", "skill": str(skill_path), "rule": str(rule_path)}
+    return {"slug": slug, "rel": rel, "sha": sha, "status": "installed", "skill": str(skill_path), "rule": str(rule_path)}
 
 
-def list_catalog(query: str = "", fetcher=fetch_text) -> list[str]:
-    """Fetch and filter available agent markdown IDs from upstream tree API."""
-    data = json.loads(fetcher(TREE_API_URL))
+def list_catalog(query: str = "", fetcher=fetch_text, ref: str = DEFAULT_REF) -> list[str]:
+    """Fetch and filter available agent markdown IDs from the upstream tree at a ref (branch, tag, or SHA)."""
+    data = json.loads(fetcher(f"{TREE_API_BASE}{ref}?recursive=1"))
     if "tree" not in data:
         msg = data.get("message", "Unknown GitHub API error")
         raise ValueError(f"Invalid catalog response from GitHub API: {msg}")
@@ -160,15 +182,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=None, help="Target repository root")
     parser.add_argument("--force", action="store_true", help="Overwrite existing SKILL.md / .mdc files")
     parser.add_argument("--list", nargs="?", const="", default=None, metavar="QUERY", help="List available upstream agents")
+    parser.add_argument("--ref", default=DEFAULT_REF, help="Catalog branch, tag, or commit SHA (default: main); resolved to a SHA and recorded in the marker")
     args = parser.parse_args(argv)
 
     if args.list is not None:
         try:
-            for item in list_catalog(args.list):
+            for item in list_catalog(args.list, ref=args.ref):
                 print(item)
             return 0
         except (urllib.error.URLError, json.JSONDecodeError, ValueError) as exc:
-            print(f"ERROR: Could not fetch catalog ({TREE_API_URL}): {exc}", file=sys.stderr)
+            print(f"ERROR: Could not fetch catalog ({TREE_API_BASE}{args.ref}): {exc}", file=sys.stderr)
             return 1
 
     if not args.agents:
@@ -179,7 +202,7 @@ def main(argv: list[str] | None = None) -> int:
     exit_code = 0
     for ref in args.agents:
         try:
-            res = install_agent(ref, repo_root=repo_root, force=args.force)
+            res = install_agent(ref, repo_root=repo_root, force=args.force, ref=args.ref)
             print(f"[{res['status'].upper()}] {res['slug']} -> {res['skill']} & {res['rule']}")
         except (ValueError, urllib.error.URLError) as exc:
             print(f"ERROR installing '{ref}': {exc}", file=sys.stderr)

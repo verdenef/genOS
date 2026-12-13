@@ -13,6 +13,9 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import install_agent  # noqa: E402
 
 
+SHA = "a" * 40
+SHA2 = "b" * 40
+
 SAMPLE_UPSTREAM_MD = """---
 name: Frontend Developer
 description: Expert UI builder: handles React, "quotes", and performance
@@ -102,7 +105,7 @@ class TestInstallAgent(unittest.TestCase):
                 "engineering/engineering-frontend-developer.md",
                 repo_root=repo_root,
                 force=False,
-                fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+                fetcher=self._fake_fetcher(),
             )
             skill_path = repo_root / ".agents" / "skills" / "engineering-frontend-developer" / "SKILL.md"
             rule_path = repo_root / ".cursor" / "rules" / "engineering-frontend-developer.mdc"
@@ -129,7 +132,7 @@ class TestInstallAgent(unittest.TestCase):
                 "engineering/engineering-frontend-developer.md",
                 repo_root=repo_root,
                 force=False,
-                fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+                fetcher=self._fake_fetcher(),
             )
             self.assertEqual(res_skip["status"], "skipped")
             self.assertEqual(rule_path.read_text(encoding="utf-8"), "custom local edit")
@@ -139,7 +142,7 @@ class TestInstallAgent(unittest.TestCase):
                 "engineering/engineering-frontend-developer.md",
                 repo_root=repo_root,
                 force=True,
-                fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+                fetcher=self._fake_fetcher(),
             )
             self.assertEqual(res_force["status"], "installed")
             self.assertIn("# Frontend Developer Agent Personality", rule_path.read_text(encoding="utf-8"))
@@ -216,14 +219,121 @@ class TestInstallAgent(unittest.TestCase):
             install_agent.install_agent(
                 "engineering/engineering-frontend-developer.md",
                 repo_root=repo_root,
-                fetcher=lambda _url: SAMPLE_UPSTREAM_MD,
+                fetcher=self._fake_fetcher(),
             )
-            marker = "<!-- genos:agency-agent source=msitarzewski/agency-agents/engineering/engineering-frontend-developer.md -->"
+            marker = f"<!-- genos:agency-agent source=msitarzewski/agency-agents/engineering/engineering-frontend-developer.md@{SHA} -->"
             skill_text = (repo_root / ".agents" / "skills" / "engineering-frontend-developer" / "SKILL.md").read_text(encoding="utf-8")
             rule_text = (repo_root / ".cursor" / "rules" / "engineering-frontend-developer.mdc").read_text(encoding="utf-8")
             self.assertTrue(skill_text.startswith("---\nname: engineering-frontend-developer\n"))
             self.assertIn(marker, skill_text)
             self.assertIn(marker, rule_text)
+
+    def _fake_fetcher(self, calls=None):
+        def fetch(url):
+            if calls is not None:
+                calls.append(url)
+            if url.endswith("/commits/main"):
+                return json.dumps({"sha": SHA})
+            return SAMPLE_UPSTREAM_MD
+        return fetch
+
+    def test_resolve_ref_calls_commits_api_and_returns_sha(self):
+        calls = []
+        sha = install_agent.resolve_ref("main", fetcher=self._fake_fetcher(calls))
+        self.assertEqual(sha, SHA)
+        self.assertEqual(calls, ["https://api.github.com/repos/msitarzewski/agency-agents/commits/main"])
+
+    def test_resolve_ref_returns_full_sha_without_fetch(self):
+        def boom(_url):
+            raise AssertionError("no fetch expected")
+        self.assertEqual(install_agent.resolve_ref(SHA2, fetcher=boom), SHA2)
+
+    def test_resolve_ref_failure_is_a_clear_value_error(self):
+        with self.assertRaises(ValueError) as ctx:
+            install_agent.resolve_ref("nope", fetcher=lambda _u: json.dumps({"message": "No commit found"}))
+        self.assertIn("nope", str(ctx.exception))
+        self.assertIn("No commit found", str(ctx.exception))
+
+    def test_install_agent_fetches_from_resolved_sha(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = []
+            install_agent.install_agent(
+                "engineering/engineering-frontend-developer.md",
+                repo_root=Path(tmp),
+                ref="main",
+                fetcher=self._fake_fetcher(calls),
+            )
+            self.assertIn(
+                f"https://raw.githubusercontent.com/msitarzewski/agency-agents/{SHA}/engineering/engineering-frontend-developer.md",
+                calls,
+            )
+            self.assertNotIn("/main/engineering", "".join(calls))
+
+    def test_install_agent_with_sha_ref_skips_resolution(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = []
+            install_agent.install_agent(
+                "engineering/x.md",
+                repo_root=Path(tmp),
+                ref=SHA2,
+                fetcher=self._fake_fetcher(calls),
+            )
+            self.assertEqual(
+                calls, [f"https://raw.githubusercontent.com/msitarzewski/agency-agents/{SHA2}/engineering/x.md"]
+            )
+            skill = (Path(tmp) / ".agents" / "skills" / "x" / "SKILL.md").read_text(encoding="utf-8")
+            self.assertIn(f"source=msitarzewski/agency-agents/engineering/x.md@{SHA2} -->", skill)
+
+    def test_old_marker_without_sha_is_still_project_installed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            old = repo_root / ".agents" / "skills" / "engineering-frontend-developer" / "SKILL.md"
+            old.parent.mkdir(parents=True)
+            old.write_text(
+                "---\nname: x\n---\n\n<!-- genos:agency-agent source=msitarzewski/agency-agents/engineering/engineering-frontend-developer.md -->\n\nold\n",
+                encoding="utf-8",
+            )
+            res = install_agent.install_agent(
+                "engineering/engineering-frontend-developer.md",
+                repo_root=repo_root,
+                force=True,
+                fetcher=self._fake_fetcher(),
+            )
+            self.assertEqual(res["status"], "installed")
+            self.assertIn(f"@{SHA} -->", old.read_text(encoding="utf-8"))
+
+    def test_list_catalog_uses_tree_at_ref(self):
+        calls = []
+
+        def fetch(url):
+            calls.append(url)
+            return json.dumps({"tree": [{"path": "engineering/a.md", "type": "blob"}]})
+
+        self.assertEqual(install_agent.list_catalog(ref=SHA2, fetcher=fetch), ["engineering/a.md"])
+        self.assertEqual(
+            calls,
+            [f"https://api.github.com/repos/msitarzewski/agency-agents/git/trees/{SHA2}?recursive=1"],
+        )
+
+    def test_main_passes_ref_through(self):
+        with patch("install_agent.install_agent") as inst:
+            inst.return_value = {"status": "installed", "slug": "x", "skill": "s", "rule": "r"}
+            code = install_agent.main(["--root", ".", "--ref", SHA2, "engineering/x"])
+        self.assertEqual(code, 0)
+        self.assertEqual(inst.call_args.kwargs["ref"], SHA2)
+
+    def test_main_ref_defaults_to_main(self):
+        with patch("install_agent.install_agent") as inst:
+            inst.return_value = {"status": "installed", "slug": "x", "skill": "s", "rule": "r"}
+            install_agent.main(["--root", ".", "engineering/x"])
+        self.assertEqual(inst.call_args.kwargs["ref"], "main")
+
+    def test_main_reports_ref_resolution_failure(self):
+        stderr_capture = io.StringIO()
+        with patch("install_agent.resolve_ref", side_effect=ValueError("Could not resolve ref 'zz'")), patch("sys.stderr", stderr_capture):
+            code = install_agent.main(["--root", ".", "--ref", "zz", "engineering/x"])
+        self.assertEqual(code, 1)
+        self.assertIn("Could not resolve ref", stderr_capture.getvalue())
 
     def test_refuses_to_overwrite_core_skill_even_with_force(self):
         with tempfile.TemporaryDirectory() as tmp:

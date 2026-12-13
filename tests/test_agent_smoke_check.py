@@ -188,11 +188,18 @@ AGENT_SLUG = "security-appsec-engineer"
 AGENT_FIXTURE = "---\nname: AppSec Engineer\ndescription: Secure code review.\n---\n\n# AppSec Engineer\n\nReview the code.\n"
 
 
+def _fixture_fetcher(url):
+    """Offline fetcher: resolves the ref API to a fixed SHA, serves the fixture for raw URLs."""
+    if "/commits/" in url:
+        return '{"sha": "%s"}' % ("c" * 40)
+    return AGENT_FIXTURE
+
+
 class TestWorkforceStage(SmokeCase):
     def install(self, layout="root"):
         genos = setup_repo.build(self.repo, layout)
         self.agents = genos / "brain" / "60_AGENTS.md"
-        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=lambda url: AGENT_FIXTURE)
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=_fixture_fetcher)
         return genos
 
     def roster(self, section="## Optional Specialists"):
@@ -202,7 +209,7 @@ class TestWorkforceStage(SmokeCase):
         genos = setup_repo.build(self.repo, "root")
         self.agents = genos / "brain" / "60_AGENTS.md"
         self.assertOnlyFails("workforce", "Agency agent is installed")  # core skills carry no marker
-        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=lambda url: AGENT_FIXTURE)
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=_fixture_fetcher)
         self.assertOnlyFails("workforce", "is named in")
         self.roster()
         self.assertTrue(self.passed("workforce"), check.checks(self.repo, "workforce"))

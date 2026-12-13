@@ -35,6 +35,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - Approval before installation: AI agents recommend specialist agents from catalog/profiles but must obtain explicit human approval before invoking `install_agent.py`.
 - Clean core & update shielding: Core genOS repository ships only core framework rules/skills; project-installed Agency Agents in `.agents/skills/` and `.cursor/rules/` are owned by the project repo and strictly preserved during framework `update` ([[30_DECISIONS|DEC-007]]).
 - Verbatim persona integrity: Upstream persona markdown bodies are preserved verbatim with safely quoted YAML frontmatter, never summarized or modified.
+- Installs are reproducible: the provenance marker records the catalog commit, and `--ref <sha>` reinstalls it ([[30_DECISIONS|DEC-019]]).
 - Separation of concerns: Workforce roles define domain authority and perspectives; core kernel rules remain authoritative for state management and protocol enforcement.
 - Workforce Gap Check & lifecycle routing: Pre-planning must check active milestones, `systems_in_scope`, and user intent for uncovered domain gaps; `kickoff workforce` audits live progress ([[20_PROGRESS.yaml]]) and active system documents, promoting Deferred Agents and retiring completed Milestone Agents under mandatory human approval ([[30_DECISIONS|DEC-009]]).
 
