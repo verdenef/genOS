@@ -650,13 +650,18 @@ def _git_files(repo_root: Path) -> list[str]:
     return [name for name in done.stdout.decode("utf-8", "replace").split("\0") if name]
 
 
+CONTAINER_DIRS = ("src", "lib", "packages", "apps", "services", "cmd", "internal")
+LINK_TARGET_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)[^)]*\)")
+EXCLUDED_BULLET_RE = re.compile(r"^[ \t]*[-*][ \t]+(.*)$")
+
+
 def source_areas(repo_root: Path, genos: Path) -> list[str]:
-    """Shallowest tracked directories holding code files, as 'dir/' (genOS, dot-dirs and root files skipped)."""
+    """Source areas as 'dir/' (DEC-020): each top-level directory with tracked code, plus the children of container dirs."""
     genos, root = genos.resolve(), repo_root.resolve()
     skip = ""
     if genos != root and genos.is_relative_to(root):
         skip = genos.relative_to(root).as_posix()
-    dirs = set()
+    areas = set()
     for name in _git_files(repo_root):
         parts = name.split("/")
         if len(parts) < 2 or Path(name).suffix.lower() not in CODE_EXTENSIONS:
@@ -668,15 +673,17 @@ def source_areas(repo_root: Path, genos: Path) -> list[str]:
             continue
         if not skip and genos == root and parts[0] in GENOS_TOP_DIRS:
             continue
-        dirs.add(folder)
-    return sorted(f"{d}/" for d in dirs if not any(d.startswith(other + "/") for other in dirs))
+        areas.add(f"{parts[0]}/{parts[1]}/" if parts[0] in CONTAINER_DIRS and len(parts) >= 3 else f"{parts[0]}/")
+    return sorted(areas)
 
 
 def _paths_in(section: str) -> set[str]:
     section = HTML_COMMENT_RE.sub("", section)
     found = set()
     for line in section.splitlines():
-        spans = re.findall(r"`([^`]+)`", line)
+        links = LINK_TARGET_RE.findall(line)
+        line = LINK_TARGET_RE.sub(" ", line)
+        spans = [*re.findall(r"`([^`]+)`", line), *links]
         bare = INLINE_CODE_RE.sub(" ", line)
         words = [w.strip(",;:()[]\"'") for w in bare.split()]
         for token in [*spans, *(w for w in words if "/" in w or "\\" in w)]:
@@ -690,11 +697,12 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
     paths, issues = set(), []
     match = EXCLUDED_PATHS_RE.search(readme.read_text(encoding="utf-8")) if readme.is_file() else None
     for line in HTML_COMMENT_RE.sub("", match.group(1) if match else "").splitlines():
-        if not line.startswith("- ") or "_TBD_" in line:
+        bullet = EXCLUDED_BULLET_RE.match(line)
+        if not bullet:
             continue
-        entry, _, reason = line[2:].partition(":")
+        entry, _, reason = bullet.group(1).partition(":")
         path = _norm_path(entry.strip().strip("`"))
-        if not path:
+        if not path or path == "_TBD_":
             continue
         if reason.strip():
             paths.add(path)
@@ -718,8 +726,10 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     excluded, issues = _excluded_paths(brain / "systems" / "README.md")
 
     def within(area: str, paths: set[str]) -> bool:
-        a = area.rstrip("/")  # a path covers the area when it equals it, lies under it, or is an ancestor of it
-        return any(p == a or p.startswith(a + "/") or a.startswith(p + "/") for p in paths)
+        a = area.rstrip("/")  # a path covers the area only when it equals it or lies under it
+        if a in CONTAINER_DIRS:  # the container's own area is its direct files: a listed child directory does not cover it
+            return any(p == a or (p.startswith(a + "/") and "/" not in p[len(a) + 1:] and Path(p).suffix.lower() in CODE_EXTENSIONS) for p in paths)
+        return any(p == a or p.startswith(a + "/") for p in paths)
 
     missing = [a for a in areas if not within(a, mapped) and not within(a, excluded)]
     if missing:

@@ -648,13 +648,51 @@ class TestCoverage(unittest.TestCase):
         (brain / "systems" / "Core.md").write_text("## Runtime References\n- app/\n", encoding="utf-8")
         self.assertEqual(doctor.coverage(brain, self.root), ([], ["OK: coverage: 1 source areas mapped"]))
 
-    def test_nested_areas_collapse_to_shallowest(self):
-        self.track("api/a.py", "api/v1/b.py")
+    def test_top_level_directory_is_the_area_and_container_children_are_areas(self):
+        self.track("examples/a/x.py", "examples/b/y.py", "src/core/x.rs")
         self.system("- nothing/here")
         issues, _ = self.cov()
         self.assertEqual(len(issues), 1)
-        self.assertIn("api/", issues[0])
-        self.assertNotIn("api/v1/", issues[0])
+        self.assertIn("2 source area(s)", issues[0])
+        self.assertTrue(issues[0].endswith("examples/, src/core/"), issues[0])
+
+    def test_container_with_direct_file_and_unmapped_child_lists_both(self):
+        self.track("src/main.rs", "src/core/x.rs", "src/billing/pay.rs")
+        self.system("- `src/core/`")
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        issues, _ = self.cov()
+        self.assertIn("2 source area(s)", issues[0])
+        self.assertTrue(issues[0].endswith("src/, src/billing/"), issues[0])
+        self.assertNotIn("src/core/", issues[0])
+
+    def test_container_listing_does_not_cover_its_children(self):
+        self.track("src/billing/pay.rs")
+        self.system("- `src/`")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("src/billing/", issues[0])
+
+    def test_every_container_name_is_recognised(self):
+        for name in ("src", "lib", "packages", "apps", "services", "cmd", "internal"):
+            with self.subTest(container=name):
+                self.track(f"{name}/one/x.py")
+                self.system("- nothing/here")
+                issues, _ = self.cov()
+                self.assertTrue(issues[0].endswith(f"{name}/one/"), issues[0])
+                self.git("rm", "-q", "-f", f"{name}/one/x.py")
+
+    def test_markdown_link_targets_and_bullet_styles(self):
+        self.track("api/a.py", "web/b.py", "svc/c.py")
+        self.system("- [API](api/)")
+        self.excluded("* `web/`: generated\n  - svc/: vendored\n- _TBD_: later")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_tbd_only_skips_when_the_path_is_tbd(self):
+        self.track("api/a.py", "web/b.py")
+        self.system("- `api/`")
+        self.excluded("- web/: reason mentions _TBD_ upstream")
+        self.assertEqual(self.cov()[0], [])
 
     def test_matching_ignores_backticks_dot_slash_trailing_slash_and_backslashes(self):
         for ref in ("`src/core`", "./src/core/", "src\\core\\", "`.\\src\\core\\engine.py`", "src/core/engine.py,"):
@@ -690,6 +728,7 @@ class TestCoverage(unittest.TestCase):
         out = io.StringIO()
         with redirect_stdout(out):
             code = doctor.main([str(self.brain), "--coverage"])
+        self.assertEqual(code, 0, out.getvalue())
         self.assertIn("OK: coverage: 1 source areas mapped", out.getvalue())
 
     def test_coverage_is_off_by_default(self):
