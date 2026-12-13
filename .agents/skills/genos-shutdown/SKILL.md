@@ -1,10 +1,10 @@
 ---
 name: genos-shutdown
-description: "End a genOS development session. Execute the shutdown command from AGENTS.md."
+description: "End a genOS development session. Execute the shutdown command from guides/prompts/workflow-shutdown.md."
 ---
 
 # genOS Shutdown
 
-Execute the `shutdown` command as defined in `AGENTS.md` → SHUTDOWN sequence.
+Execute the `shutdown` command as defined in `guides/prompts/workflow-shutdown.md` (its only home).
 
-Read `AGENTS.md` and follow the SHUTDOWN protocol exactly, including the mandatory Sanity Gate.
+Read `guides/prompts/workflow-shutdown.md` and follow the SHUTDOWN protocol exactly, including the mandatory Sanity Gate.

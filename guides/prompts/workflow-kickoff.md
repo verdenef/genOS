@@ -8,7 +8,7 @@
 
 Begin the next development cycle using genOS.
 
-Follow `AGENTS.md` (BOOT, SHUTDOWN, ownership) and this file strictly.
+Follow `AGENTS.md` (BOOT, ownership), `guides/prompts/workflow-shutdown.md` (SHUTDOWN), and this file strictly.
 
 ## Routing
 

@@ -15,6 +15,8 @@ HOMES = {
     "### Kickoff Smart Routing": "guides/prompts/workflow-kickoff.md",
     "### Platform Mapping": "guides/prompts/workflow-kickoff.md",
     "Tier 1: Auto-Load": "guides/guide.md",
+    "### Sanity Gate (Mandatory": "guides/prompts/workflow-shutdown.md",
+    "### Post-Gate": "guides/prompts/workflow-shutdown.md",
 }
 MOVED_HEADINGS = (
     "## Doctor Protocol",
@@ -22,16 +24,18 @@ MOVED_HEADINGS = (
     "## Framework Update Protocol",
     "## Model & Session Guidance",
     "## Bootstrapping",
+    "## SHUTDOWN sequence",
 )
 COMMAND_FILES = {
     "guides/prompts/workflow-kickoff.md",
     "guides/prompts/doctor.md",
     "guides/prompts/workflow-batch.md",
     "guides/prompts/update.md",
+    "guides/prompts/workflow-shutdown.md",
 }
 
 
-MOVED_NAMES = r"(?:Doctor Protocol|Framework Update Protocol|Autonomous Batch Protocol|Model & Session Guidance|Platform Mapping|Bootstrapping|Kickoff Smart Routing)"
+MOVED_NAMES = r"(?:Doctor Protocol|Framework Update Protocol|Autonomous Batch Protocol|Model & Session Guidance|Platform Mapping|Bootstrapping|Kickoff Smart Routing|SHUTDOWN sequence)"
 # "AGENTS.md -> <moved section>" or "<moved section> ... in AGENTS.md" pointers.
 STALE_RE = re.compile(
     rf"AGENTS\.md`?\s*(?:→|->)\s*{MOVED_NAMES}|{MOVED_NAMES}[^|\n]{{0,40}}\bin `?AGENTS\.md"

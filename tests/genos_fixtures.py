@@ -69,7 +69,7 @@ def kickoff_checkpoint(brain: Path, plan: str = "docs/plans/greeter.md") -> None
 
 
 def _sign_handoff(progress: Path, summary: str) -> None:
-    """AGENTS.md SHUTDOWN steps 7-8: who wrote the handoff, when, and the self-contained summary."""
+    """workflow-shutdown.md Post-Gate steps 7-8: who wrote the handoff, when, and the self-contained summary."""
     set_key(progress, "last_updated", '"2026-12-14"')
     set_key(progress, "last_agent", "claude-code")
     set_key(progress, "last_ide", "test")

@@ -9,7 +9,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 ## Responsibilities
 - Define and enforce the core genOS protocol in `AGENTS.md`.
 - Manage session initialization through the BOOT sequence and zero-history recovery.
-- Govern session termination through the SHUTDOWN sequence and mandatory Sanity Gate verification.
+- Govern session termination through the SHUTDOWN protocol and mandatory Sanity Gate verification.
 - Provide Smart Kickoff routing (Resume, Fresh Start, Advance, Scoped Intent) for automated context switching.
 - Enforce timeless 3-tier Model & Session guidance (Flagship, Balanced, Fast) and generate copy-pasteable execution handoff blocks with mandatory designation of exactly ONE recommended execution method ([[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-012]]).
 - Guarantee single source of truth ownership across all Project Brain files.
@@ -19,14 +19,14 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - [[Updater]]: Invoked for framework maintenance and upgrades via the `update` command.
 - [[Skills]]: Leverages operational skills for plan authoring, execution, and verification.
 - [[Workforce]]: Reads and verifies active agent personas during BOOT and pre-planning gates.
-- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]]).
+- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-018]]).
 
 ## Runtime References
 - `AGENTS.md`: Canonical genOS operating kernel specification, ownership table, lifecycle protocols, and commands.
 - `CLAUDE.md`: Anthropic Claude Code bootstrap pointer directing agents to `AGENTS.md`.
 - `guides/prompts/workflow-kickoff.md`: Only home of the kickoff protocol (Smart Routing, Hard Persona Gate) and Model & Session Guidance ([[30_DECISIONS|DEC-015]]).
 - `guides/prompts/doctor.md`: Only home of the Doctor Protocol.
-- `guides/prompts/workflow-shutdown.md`: Session shutdown protocol and Sanity Gate checklist.
+- `guides/prompts/workflow-shutdown.md`: Only home of the SHUTDOWN protocol and Sanity Gate checklist ([[30_DECISIONS|DEC-018]]).
 - `guides/prompts/workflow-batch.md`: Only home of the Autonomous Batch Protocol.
 - `guides/scripts/doctor.py`: Deterministic Project Brain validator backing Doctor and SHUTDOWN Sanity Gate (`--fix` for mechanical repairs).
 - `guides/scripts/hook.py`: Pre-commit enforcement; validates the brain only when brain files are staged and chains any existing hook.
@@ -43,7 +43,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Sidecar git isolation: When genOS is deployed as a subfolder in downstream projects, the project brain, nested `.gitignore`, and runtime kernel needed on fresh clones (`AGENTS.md`, `CHANGELOG.md`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, `guides/`, `integrations/`, `profiles/`) are git-tracked; setup scaffolding (`templates/`, `README.md`) remains untracked ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]).
 - Obsidian compatibility: All internal brain cross-references must use `[[wikilink]]` syntax.
 - Mandatory Sanity Gate: SHUTDOWN must execute all Sanity Gate checks with zero tolerance for errors or desynchronization.
-- Bounded BOOT: BOOT overhead (the BOOT read set excluding `systems_in_scope` files) stays at or below 32 KiB, enforced by `doctor.py --budget` in CI; each on-demand protocol has exactly one home ([[30_DECISIONS|DEC-015]]). Headroom is about 0.4 KB since M5 was added, and neither the pre-commit hook nor the Sanity Gate runs `--budget`, so run `python guides/scripts/doctor.py brain --budget` before pushing changes to `AGENTS.md` or `brain/`.
+- Bounded BOOT: BOOT overhead (the BOOT read set excluding `systems_in_scope` files) stays at or below 32 KiB, enforced by `doctor.py --budget` in CI; each on-demand protocol has exactly one home ([[30_DECISIONS|DEC-015]]). Headroom is about 4 KB since SHUTDOWN moved out of `AGENTS.md` ([[30_DECISIONS|DEC-018]]), and neither the pre-commit hook nor the Sanity Gate runs `--budget`, so run `python guides/scripts/doctor.py brain --budget` before pushing changes to `AGENTS.md` or `brain/`.
 
 ## Notes
 - Serves as the central operating system for all AI agents working in the repository.

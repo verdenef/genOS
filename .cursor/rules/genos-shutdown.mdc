@@ -3,4 +3,4 @@ description: "genOS shutdown — end a development session and persist state."
 alwaysApply: false
 ---
 
-Execute the `shutdown` command as defined in `AGENTS.md` → SHUTDOWN sequence. Include the mandatory Sanity Gate.
+Execute the `shutdown` command as defined in `guides/prompts/workflow-shutdown.md` (its only home). Include the mandatory Sanity Gate.

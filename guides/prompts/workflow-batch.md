@@ -19,7 +19,7 @@ TARGET_SCOPE: AUTO_RECOMMENDED
 
 Execute the genOS Autonomous Batch Development Workflow.
 
-Follow AGENTS.md (BOOT, SHUTDOWN, ownership) and this file strictly.
+Follow `AGENTS.md` (BOOT, ownership), `guides/prompts/workflow-shutdown.md` (SHUTDOWN), and this file strictly.
 
 You are operating as a continuous autonomous execution engine. Your objective is to drive uninterrupted progress through the designated batch of tasks while maintaining elite code quality, adversarial QA verification, and atomic memory persistence.
 

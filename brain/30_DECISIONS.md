@@ -34,6 +34,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-015 | accepted | 2026-12-12 | Lean Kernel with On-Demand Protocol Homes and a BOOT Overhead Budget |
 | DEC-016 | accepted | 2026-12-13 | genos-cli Package Bundles the Kernel and Updates from It |
 | DEC-017 | accepted | 2026-12-13 | Old Installs Finish Upgrading in a Second Pass |
+| DEC-018 | accepted | 2026-12-13 | SHUTDOWN Moves to Its Own Protocol Home |
 
 ---
 
@@ -53,6 +54,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-018: SHUTDOWN Moves to Its Own Protocol Home
+- **Status:** accepted
+- **Date:** 2026-12-13
+- **Reason:** SHUTDOWN had two homes, `AGENTS.md` and `guides/prompts/workflow-shutdown.md`, and they had diverged: only the prompt file set `last_updated` and verified completion criteria, and only `AGENTS.md` refused to activate a next milestone with `_TBD_` criteria. BOOT overhead was within 295 bytes of the 32 KiB budget ([[30_DECISIONS|DEC-015]]; 437 when M5 was planned), and BOOT never needs the SHUTDOWN details. Human-approved with the M5 plan (decision gate D1) on 2026-12-13.
+- **Impact:** The SHUTDOWN protocol (State Updates, Sanity Gate, Post-Gate, advancing milestones) moves verbatim from `AGENTS.md` into `guides/prompts/workflow-shutdown.md`, its only home, plus what only the old prompt file had: set `last_updated`, verify every completion criterion before `done` (the `_TBD_` guard stays), the session report contents, and no implementation source edits. `AGENTS.md` keeps a short SHUTDOWN section and a Commands row naming that file. The `genos-shutdown` skill and rule, `.cursor/rules/genos.mdc`, `guides/guide.md`, `workflow-kickoff.md`, `workflow-batch.md`, `doctor.py`, [[Kernel]], and test docstrings point to it; `test_kernel_layout.py` enforces the one home. BOOT overhead drops by about 3.8 KB. Amends the [[30_DECISIONS|DEC-015]] Impact list of protocol homes.
+- **Supersedes:** none
 
 ### DEC-017: Old Installs Finish Upgrading in a Second Pass
 - **Status:** accepted

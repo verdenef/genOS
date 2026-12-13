@@ -4,7 +4,7 @@ Usage:
     python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]]
 
 Exit code 0 = healthy, 1 = issues found (each printed as "FAIL: ...").
-Checks mirror the SHUTDOWN Sanity Gate (AGENTS.md) and the Doctor Checklist (guides/prompts/doctor.md).
+Checks mirror the SHUTDOWN Sanity Gate (guides/prompts/workflow-shutdown.md) and the Doctor Checklist (guides/prompts/doctor.md).
 """
 
 from __future__ import annotations

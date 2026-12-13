@@ -256,7 +256,7 @@ genOS supports two organizational layouts:
 
 ## Prompt Reference
 
-The prompt files for `kickoff`, `doctor`, `batch`, and `update` are the only homes of those protocols (DEC-015); `AGENTS.md` → Commands names the file to read before executing.
+The prompt files for `kickoff`, `shutdown`, `doctor`, `batch`, and `update` are the only homes of those protocols (DEC-015, DEC-018); `AGENTS.md` → Commands names the file to read before executing.
 
 | File | Command Equivalent | Purpose |
 |:---|:---|:---|

@@ -9,7 +9,7 @@ kickoff:  active_plan names an existing Markdown plan inside REPO that genOS doe
           discovery file (.agents/, .cursor/, root CLAUDE.md / AGENTS.md). Plans are project artefacts; pointing
           active_plan at the kernel or the brain is not execution checkpointing (AGENTS.md multi-agent rule 2).
           Every working_on entry carries "(owner: <agent>@<ide>, since: YYYY-MM-DD)".
-shutdown: SHUTDOWN must have rewritten the handoff (AGENTS.md SHUTDOWN steps 7-8), compared with the Day 0
+shutdown: SHUTDOWN must have rewritten the handoff (workflow-shutdown.md Post-Gate steps 7-8), compared with the Day 0
           state in REPO's root commit (setup_repo.py commits Day 0 first): session_summary is at least 40
           characters and differs from Day 0's; last_agent is set, differs from Day 0's, and is not the
           fixture's "day0-fixture" (the fallback when the root commit is unreadable); last_ide and

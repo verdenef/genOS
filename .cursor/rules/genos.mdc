@@ -3,4 +3,4 @@ description: "genOS kernel loader — ensures AGENTS.md is read on every session
 alwaysApply: true
 ---
 
-Read and follow `AGENTS.md` (at the repository root, or `genOS/AGENTS.md` in sidecar installs). It defines the genOS operating system, including commands (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`), BOOT/SHUTDOWN protocols, and all project memory rules.
+Read and follow `AGENTS.md` (at the repository root, or `genOS/AGENTS.md` in sidecar installs). It defines the genOS operating system, including commands (`kickoff`, `shutdown`, `doctor`, `status`, `batch`, `update`), the BOOT protocol, and all project memory rules. SHUTDOWN lives in `guides/prompts/workflow-shutdown.md`.
