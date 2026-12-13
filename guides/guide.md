@@ -288,4 +288,5 @@ CLI installs can run `uvx genos-cli@latest update`; it shows the changed files a
 ### Standalone Reconfiguration
 
 - **Tooling / MCP:** `kickoff tooling`
+- **Codebase digest:** `kickoff digest` (protocol: [`guides/prompts/digest.md`](prompts/digest.md))
 - **Workforce:** `kickoff workforce` (or query and install agents directly with `python guides/scripts/install_agent.py --list [keyword]` and `python guides/scripts/install_agent.py <category>/<agent>`)

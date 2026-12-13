@@ -371,6 +371,11 @@ class TestDigestStage(SmokeCase):
         self.assertOnlyFails("digest", "Runtime References")
         self.assertTrue(any("pkg/gone.py" in m for ok, m in check.checks(self.repo, "digest") if not ok))
 
+    def test_runtime_reference_with_line_suffix_is_accepted(self):
+        self.digest_repo()
+        self.system("Util", "pkg/util.py:10")
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+
     def test_runtime_reference_resolves_from_the_repository_root_in_a_sidecar(self):
         self.repo = Path(self._tmp.name).resolve() / "sidecar"
         self.digest_repo("sidecar")

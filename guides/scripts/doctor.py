@@ -37,7 +37,7 @@ BOOT_BUDGET = 32 * 1024  # LF-normalized bytes of BOOT overhead, systems_in_scop
 CODE_EXTENSIONS = frozenset(
     ".py .js .jsx .ts .tsx .go .rs .java .kt .cs .cpp .c .h .hpp .rb .php .swift .m .scala .ex .exs .lua .gd .dart .vue .svelte .sql .sh".split()
 )
-GENOS_TOP_DIRS = frozenset({"brain", "guides", "integrations", "profiles", "templates"})  # genOS's own dirs in a root-layout install
+GENOS_CODE_DIR = "guides/scripts"  # the only code genOS ships into a root-layout install
 SYSTEM_DOC_SKIP = {"SYSTEM.md", "README.md"}
 RUNTIME_REFS_RE = re.compile(r"^## Runtime References[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 EXCLUDED_PATHS_RE = re.compile(r"^## Excluded Paths[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
@@ -638,6 +638,7 @@ def _norm_path(raw: str) -> str:
     path = raw.strip().replace("\\", "/")
     while path.startswith("./"):
         path = path[2:]
+    path = re.sub(r":\d+(?:-\d+)?$", "", path)
     return path.rstrip("/")
 
 
@@ -671,7 +672,7 @@ def source_areas(repo_root: Path, genos: Path) -> list[str]:
             continue
         if skip and (folder == skip or folder.startswith(skip + "/")):
             continue
-        if not skip and genos == root and parts[0] in GENOS_TOP_DIRS:
+        if not skip and genos == root and (folder == GENOS_CODE_DIR or folder.startswith(GENOS_CODE_DIR + "/")):
             continue
         areas.add(f"{parts[0]}/{parts[1]}/" if parts[0] in CONTAINER_DIRS and len(parts) >= 3 else f"{parts[0]}/")
     return sorted(areas)
@@ -700,8 +701,12 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
         bullet = EXCLUDED_BULLET_RE.match(line)
         if not bullet:
             continue
-        entry, _, reason = bullet.group(1).partition(":")
-        path = _norm_path(entry.strip().strip("`"))
+        entry = bullet.group(1).strip()
+        found = re.search(r"`([^`]+)`", entry) or LINK_TARGET_RE.search(entry) or re.match(r"[^\s:]+", entry)
+        if not found:
+            continue
+        path = _norm_path(found.group(1) if found.groups() else found.group(0))
+        reason = entry[found.end():].partition(":")[2]
         if not path or path == "_TBD_":
             continue
         if reason.strip():
@@ -731,13 +736,13 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
             return any(p == a or (p.startswith(a + "/") and "/" not in p[len(a) + 1:] and Path(p).suffix.lower() in CODE_EXTENSIONS) for p in paths)
         return any(p == a or p.startswith(a + "/") for p in paths)
 
-    missing = [a for a in areas if not within(a, mapped) and not within(a, excluded)]
+    missing = [a for a in areas if not within(a, mapped) and a.rstrip("/") not in excluded]
     missing = [f"{a} (files directly in it)" if a.rstrip("/") in CONTAINER_DIRS else a for a in missing]
     if missing:
         issues.append(f"coverage: {len(missing)} source area(s) not mapped by any system's Runtime References or excluded: {', '.join(missing)}")
     if issues:
         return issues, []
-    skipped = sum(1 for a in areas if not within(a, mapped))
+    skipped = sum(1 for a in areas if not within(a, mapped))  # every other area is mapped or excluded exactly
     total = len(areas)
     if not skipped:
         return [], [f"OK: coverage: {total} source areas mapped"]

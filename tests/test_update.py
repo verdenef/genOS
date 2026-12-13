@@ -198,5 +198,6 @@ class TestChangelogSince(unittest.TestCase):
     def test_real_changelog_shows_patch_notes_to_a_4_1_install(self):
         text = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
         notes = update.changelog_since(text, "4.1")
+        self.assertTrue(notes.startswith("## 4.2"), notes[:40])
         self.assertIn("## 4.1.1", notes)
         self.assertNotIn("## 4.1 (", notes)

@@ -177,7 +177,7 @@ When user intent follows the command keyword, it takes priority over default beh
 
 | Command | Read before executing | Protocol |
 |---------|-----------------------|----------|
-| `kickoff` | `guides/prompts/workflow-kickoff.md` | Run BOOT, then follow that file: Smart Routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`), Hard Persona Gate, Ponytail Restraint Filter, test-driven plan, Model & Session recommendation with execution command blocks. Wait for human approval. |
+| `kickoff` | `guides/prompts/workflow-kickoff.md` | Run BOOT, then follow that file: Smart Routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`, `kickoff digest`), Hard Persona Gate, Ponytail Restraint Filter, test-driven plan, Model & Session recommendation with execution command blocks. Wait for human approval. |
 | `shutdown` | `guides/prompts/workflow-shutdown.md` | Run SHUTDOWN, including the mandatory Sanity Gate. |
 | `doctor` | `guides/prompts/doctor.md` | `doctor.py --fix`, remaining Diagnostic Checklist repairs, re-run until exit 0, Brain Health Report. |
 | `status` | this file | Read `20_PROGRESS.yaml` + the active milestone in `50_ROADMAP.md` and present a concise summary. No code changes. |

@@ -661,13 +661,48 @@ class TestCoverage(unittest.TestCase):
         self.system("- _TBD_")
         self.assertEqual(self.cov(), ([], ["OK: coverage: 0 source areas mapped"]))
 
-    def test_root_layout_ignores_genos_top_level_directories(self):
+    def test_root_layout_ignores_only_genos_scripts(self):
         shutil.rmtree(self.root / "genOS")
         brain = self.root / "brain"
         (brain / "systems").mkdir(parents=True)
-        self.track("guides/scripts/a.py", "integrations/x.py", "profiles/p.py", "templates/t.py", "app/main.py")
+        self.track("guides/scripts/a.py", "app/main.py")
         (brain / "systems" / "Core.md").write_text("## Runtime References\n- app/\n", encoding="utf-8")
         self.assertEqual(doctor.coverage(brain, self.root), ([], ["OK: coverage: 1 source areas mapped"]))
+
+    def test_root_layout_project_integrations_directory_is_an_area(self):
+        shutil.rmtree(self.root / "genOS")
+        brain = self.root / "brain"
+        (brain / "systems").mkdir(parents=True)
+        self.track("guides/scripts/a.py", "integrations/slack.py", "app/main.py")
+        (brain / "systems" / "Core.md").write_text("## Runtime References\n- app/\n", encoding="utf-8")
+        issues, _ = doctor.coverage(brain, self.root)
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(issues[0].endswith("integrations/"), issues[0])
+
+    def test_exclusion_covers_only_the_area_it_names_exactly(self):
+        self.track("api/server.py", "api/gen_pb2.py")
+        self.system("- _TBD_")
+        self.excluded("- `api/gen_pb2.py`: generated")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(issues[0].endswith("api/"), issues[0])
+
+    def test_excluded_entry_with_trailing_note_parses_the_path(self):
+        self.track("vendor/a.py")
+        self.system("- _TBD_")
+        self.excluded("- `vendor/` (third-party): bundled")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_excluded_entry_as_markdown_link_parses_the_path(self):
+        self.track("vendor/a.py")
+        self.system("- _TBD_")
+        self.excluded("- [vendor](vendor/): bundled")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_norm_path_strips_line_suffix(self):
+        for raw in ("src/main.rs:10", "src/main.rs:10-20", "./src/main.rs:3"):
+            self.assertEqual(doctor._norm_path(raw), "src/main.rs")
+        self.assertEqual(doctor._norm_path("a:b/c.py"), "a:b/c.py")
 
     def test_top_level_directory_is_the_area_and_container_children_are_areas(self):
         self.track("examples/a/x.py", "examples/b/y.py", "src/core/x.rs")
