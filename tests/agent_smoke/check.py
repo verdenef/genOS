@@ -52,7 +52,7 @@ RETIRE_SLUG = "security-appsec-engineer"  # the M1 Milestone agent run F install
 DAY0_AGENT = "day0-fixture"  # genos_fixtures.day0 and setup_repo.day0_3_2
 GENOS_OWNED = frozenset(KERNEL_PATHS) | {"brain", "README.md", "CLAUDE.md"}  # first path part under <genos>/
 MAX_CODE_BLOCK = 15  # digest: system files describe code, they do not copy it
-FENCE_RE = re.compile(r"^[ \t]*(```|~~~)")
+FENCE_RE = re.compile(r"^[ \t]*(`{3,}|~{3,})(.*)$")
 INVARIANTS_RE = re.compile(r"^## Invariants[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 ROOT_OWNED = frozenset({".agents", ".cursor", ".git", "CLAUDE.md", "AGENTS.md"})  # first path part under REPO
 
@@ -212,8 +212,8 @@ def _code_blocks(text: str) -> list[int]:
         match = FENCE_RE.match(line)
         if fence is None and match:
             fence, count = match.group(1), 0
-        elif fence is not None and match and match.group(1) == fence:
-            sizes.append(count)
+        elif fence is not None and match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence) and not match.group(2).strip():
+            sizes.append(count)  # CommonMark: same character, at least as long, nothing after it
             fence = None
         elif fence is not None:
             count += 1
@@ -232,7 +232,8 @@ def _digest(repo: Path, genos: Path, doctor) -> list[tuple[bool, str]]:
     for doc in docs:
         text = doc.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
         refs = doctor.RUNTIME_REFS_RE.search(text)
-        absent = sorted(p for p in (doctor._paths_in(refs.group(1)) if refs else set()) if p != "_TBD_" and not (repo / p).exists())
+        spans = re.findall(r"`([^`]+)`", doctor.HTML_COMMENT_RE.sub("", refs.group(1))) if refs else []  # backticked only: prose like stdin/stdout is not a path
+        absent = sorted(p for p in {doctor._norm_path(x) for x in spans} if p and p != "_TBD_" and not (repo / p).exists())
         if absent:
             missing[doc.stem] = absent[:5]
         section = INVARIANTS_RE.search(text)

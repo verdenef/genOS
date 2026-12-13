@@ -346,7 +346,7 @@ class TestDigestStage(SmokeCase):
 
     def test_an_undigested_repo_fails(self):
         setup_repo.build(self.repo, "root")
-        self.assertFalse(self.passed("digest"))
+        self.assertOnlyFails("digest", "at least 2 system files", "M0")
 
     def test_unhealthy_brain_fails(self):
         self.digest_repo()
@@ -390,12 +390,22 @@ class TestDigestStage(SmokeCase):
 
     def test_m0_must_be_done(self):
         self.digest_repo()
-        for old, new in (("- **Status:** done", "- **Status:** planned"),):
-            fx.edit(self.brain / "50_ROADMAP.md", old, new)
-            fx.edit(self.brain / "50_ROADMAP.md", "| M0 | — | done |", "| M0 | — | planned |")
-        self.assertTrue(any("M0" in m for ok, m in check.checks(self.repo, "digest") if not ok))
-        (self.brain / "50_ROADMAP.md").write_text((self.brain / "50_ROADMAP.md").read_text(encoding="utf-8").replace("M0", "M9"), encoding="utf-8")
-        self.assertTrue(any("M0" in m for ok, m in check.checks(self.repo, "digest") if not ok))
+        roadmap = self.brain / "50_ROADMAP.md"
+        fx.edit(roadmap, "- **Status:** done", "- **Status:** cancelled")
+        fx.edit(roadmap, "| M0 | — | done |", "| M0 | — | cancelled |")
+        self.assertOnlyFails("digest", "M0")
+        roadmap.write_text(roadmap.read_text(encoding="utf-8").replace("M0", "M9"), encoding="utf-8")
+        self.assertOnlyFails("digest", "M0")
+
+    def test_prose_slashes_in_runtime_references_are_not_paths(self):
+        self.digest_repo()
+        doc = self.system("Util", "pkg/util.py")
+        fx.edit(doc, "- `pkg/util.py`", "- `pkg/util.py`: prompts, stdin/stdout and I/O helpers\n- `./pkg/core.py`: Command/Group handling <!-- a/b -->")
+        self.assertTrue(self.passed("digest"), check.checks(self.repo, "digest"))
+
+    def test_fence_closes_only_with_the_same_character_and_enough_of_it(self):
+        self.assertEqual(check._code_blocks("````\na\n```\nb\n````\n"), [3])
+        self.assertEqual(check._code_blocks("```\na\n~~~\nb\n```\n"), [3])
 
     def test_code_dump_fails(self):
         self.digest_repo()
@@ -431,6 +441,20 @@ class TestSetupRepoCodebase(SmokeCase):
                 tracked = setup_repo.git(dest, "ls-files").decode("utf-8").split()
                 self.assertIn("pkg/mod.py", tracked)  # in the Day 0 commit
                 self.assertEqual(len(setup_repo.git(dest, "rev-list", "--max-parents=0", "HEAD").split()), 1)
+
+    def test_refuses_files_that_collide_with_what_genos_wrote(self):
+        src = self.codebase()
+        (src / "AGENTS.md").write_text("mine\n", encoding="utf-8")
+        setup_repo.git(src, "add", "-A")
+        with self.assertRaises(SystemExit) as ctx:
+            setup_repo.build(self.repo, "root", codebase=src)
+        self.assertIn("AGENTS.md", str(ctx.exception))
+
+    def test_rejects_a_subdirectory_of_a_git_repo(self):
+        src = self.codebase()
+        with self.assertRaises(SystemExit):
+            setup_repo.build(self.repo, "root", codebase=src / "pkg")
+        self.assertFalse(self.repo.exists())
 
     def test_rejects_a_codebase_that_is_not_a_git_repo(self):
         plain = Path(self._tmp.name).resolve() / "plain"

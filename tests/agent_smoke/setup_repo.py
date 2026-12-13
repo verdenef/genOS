@@ -91,14 +91,20 @@ def _legacy(dest: Path) -> Path:
 def tracked_files(codebase: Path) -> list[str]:
     """The files `git ls-files` lists in codebase; exits with a clear error when it is not a git repository."""
     try:
+        top = git(codebase, "rev-parse", "--show-toplevel").decode("utf-8", "replace").strip()
         listing = git(codebase, "ls-files", "-z")
     except (OSError, subprocess.CalledProcessError) as exc:
-        raise SystemExit(f"--codebase {codebase} is not a git repository (git ls-files failed)") from exc
+        raise SystemExit(f"--codebase {codebase} is not a git repository (git failed)") from exc
+    if Path(top).resolve() != codebase.resolve():
+        raise SystemExit(f"--codebase {codebase} is not the top level of a git repository (that is {top})")
     return [name for name in listing.decode("utf-8", "replace").split("\0") if name]
 
 
 def copy_codebase(codebase: Path, names: list[str], dest: Path) -> None:
     """Copy the git-tracked files into dest (never the codebase's .git or untracked files)."""
+    clashes = [name for name in names if (dest / name).exists()]
+    if clashes:
+        raise SystemExit(f"--codebase would overwrite files genOS already wrote: {', '.join(clashes)}")
     for name in names:
         source = codebase / name
         if source.is_file():  # skips submodule gitlinks and files deleted from the working tree
