@@ -2,7 +2,7 @@
 
 ## 4.1.1 (2026-12-13)
 - **SHUTDOWN has one home (DEC-018):** the protocol now lives only in `guides/prompts/workflow-shutdown.md`; `AGENTS.md` keeps a pointer, so BOOT reads about 3.8 KB less. SHUTDOWN also sets `last_updated` and checks that every completion criterion has evidence before it marks a milestone done. Nothing for you to do.
-- **`genos update` removes obsolete files:** files earlier genOS versions shipped and this one does not: it removes 9 obsolete v1/v2 prompts and 5 genOS development plans in `guides/plans/` (the folder goes only if it is then empty; your own files there stay).
+- **`genos update` removes obsolete files:** it now deletes files earlier genOS versions shipped and this one does not: 9 obsolete v1/v2 prompts and 5 genOS development plans in `guides/plans/` (the folder goes only if it is then empty; your own files there stay).
 - **Installs record their source (DEC-019):** `install_agent.py` resolves the catalog ref to a commit, fetches from it, and records `source=...@<sha>` in the provenance marker. `--ref <sha>` reinstalls the same version (add `--force` to overwrite files that already exist). Old markers still count. Behaviour change: every install command now makes one GitHub API call to resolve the ref, even when all agents are already installed; offline or rate-limited runs fail with a clear error naming the ref.
 - **Doctor `roster_names` fix:** only the code spans that lead a roster bullet count as agent names.
 - **Retirement rule:** `kickoff workforce` moves a retired agent to `## Removed Agents` with date and reason; after approval its skill and rule files are deleted.
