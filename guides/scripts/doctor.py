@@ -368,8 +368,9 @@ def roster_names(text: str) -> list[str]:
             section = line.strip() if line.strip() in ROSTER_SECTIONS else None
             continue
         if section and line.startswith("- "):
-            head = line.split(":", 1)[0]
-            for token in re.findall(r"`([^`]+)`", head):
+            # Names are the code spans leading the bullet ("- `a`, `b` and `c`: ..."); later spans are prose.
+            lead = re.match(r"- ((?:`[^`]+`(?:\s*,\s*|\s+and\s+)?)+)", line)
+            for token in re.findall(r"`([^`]+)`", lead.group(1) if lead else ""):
                 names.append(Path(token).name.removesuffix(".md"))
     return names
 

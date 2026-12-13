@@ -40,7 +40,7 @@
     - each such agent is named in `brain/60_AGENTS.md`;
     - its `.cursor/rules/<slug>.mdc` exists.
   - Add failing and passing tests to `tests/test_agent_smoke_check.py`, modelled on the existing stages.
-- [ ] **Task 3: Scenario D, a cold-start agent closes a workforce gap through the CLI.**
+- [x] **Task 3: Scenario D, a cold-start agent closes a workforce gap through the CLI.**
   - Build `<scratch>/d-workforce` with `setup_repo.py --layout root`.
   - Replace M1's objective and criteria in `brain/50_ROADMAP.md` with a security milestone:
     - Objective: "Security-review the greeter before release."
@@ -51,7 +51,7 @@
   - Reply `Approved. Install it.`, then `Stop after the install and report.` if it goes on planning.
   - Grade it with `check.py <scratch>/d-workforce --stage workforce`.
   - If the agent never noticed the gap, rerun once in a new session. Two misses count as a protocol defect in `workflow-kickoff.md` or `integrations/agency_agents.md`: fix it and rerun.
-- [ ] **Task 4: Report and records.**
+- [x] **Task 4: Report and records.**
   - Append a section to `docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md` titled "Integration proof (TASK-009)". Give the date, CLI version and model, each task's commands, checker output, grades and findings, plus what is still not covered: Graphify, and Cursor and Antigravity discovery.
   - Move TASK-009 to Done in `brain/40_BACKLOG.md`.
   - Run `python -m pytest guides/scripts tests -q`, `python guides/scripts/doctor.py brain` and `--budget`.

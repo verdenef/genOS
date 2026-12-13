@@ -289,6 +289,22 @@ class TestRun(unittest.TestCase):
         )
         self.assertFalse(any("gone-agent" in i for i in issues))
 
+    def test_roster_names_are_the_code_spans_leading_the_bullet(self):
+        # TASK-009 F11: a cold-start agent's entry without a colon named its file paths, and doctor took them for agents.
+        text = (
+            "## Milestone Agents\n"
+            "- `security-appsec-engineer` (M1) — Agency `security/security-appsec-engineer`; "
+            "definition at `.agents/skills/security-appsec-engineer/SKILL.md`. Reviews `hello.py`.\n"
+            "## Core Agents\n"
+            "- `genos-kickoff`, `genos-shutdown` and `genos-doctor`: lifecycle commands, not `hello.py`.\n"
+            "- `engineering/engineering-devops-automator.md` (Agency Agents): release pipelines.\n"
+            "- Superpowers `ignored-prose-name` is not a leading name.\n"
+        )
+        self.assertEqual(
+            doctor.roster_names(text),
+            ["security-appsec-engineer", "genos-kickoff", "genos-shutdown", "genos-doctor", "engineering-devops-automator"],
+        )
+
     def test_template_mode_allows_null_pointer_and_skips_roster(self):
         self.edit("20_PROGRESS.yaml", "current_milestone: M1", "current_milestone: null")
         self.edit("60_AGENTS.md", "- `ponytail`", "- `not-installed`")

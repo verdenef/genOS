@@ -17,7 +17,7 @@ last_ide: claude-desktop
 current_milestone: M5
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: "docs/plans/2026-12-13-integration-proof.md"
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,15 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "TASK-009 Task 3: scenario D, cold-start workforce gap via CLI (owner: claude-code@claude-desktop, since: 2026-12-13)"
+working_on: []
 
 # Known bugs or risks
 known_issues:
-  - "BOOT budget headroom is about 0.7 KB (32050 of 32768 with M5 current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "BOOT budget headroom is about 0.6 KB (32175 of 32768 with M5 current); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
 
 # Blockers requiring human decision or external input
 blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M4 closed and genOS 4.1 released: genos-cli 4.1 is on PyPI (tag v4.1, trusted publishing; Release run green). This session also did TASK-006 (doctor rejects empty/_TBD_ active criteria, parser passes when unsure), TASK-007 (project paths are repository-root relative; chat approval executes in place) and TASK-005 (cold-start smoke rerun through the real claude CLI passed root, sidecar and 3.2 upgrade; report section in docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md). Open: TASK-008 (CLI update removes no obsolete files). Next: M5 Visual Workflow Animation is active; start with a brainstorm session for its design spec (human approves the spec first)."
+session_summary: "TASK-009 done (integration proof): live install_agent.py list/install against the real Agency catalog passed; new check.py --stage workforce (tests); Scenario D through the claude CLI (sonnet) passed first session: a cold-start kickoff found no security specialist, ran --list security, asked, installed on approval, rostered it, planned and stopped. Fixed doctor roster_names taking prose code spans as agent names (F11). Report: docs/superpowers/reports/2026-12-13-m4.4-agent-smoke.md, section Integration proof (TASK-009). The next release CHANGELOG should note the F11 doctor fix. Open: TASK-008 (CLI update removes no obsolete files). Next: M5 Visual Workflow Animation is active; start with a brainstorm session for its design spec (human approves the spec first)."
