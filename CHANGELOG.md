@@ -1,5 +1,15 @@
 # genOS Changelog
 
+## 4.2 (2026-12-14)
+- **Codebase digest (DEC-020):** `kickoff digest` reads an existing codebase and writes its brain: a system map you approve, system files with Runtime References (paths only) and invariants marked `(inferred from code; confirm)`, an `M0 - Existing baseline` done milestone, and open "why" questions for you. Day 0 (`setup-init.md` Phase 1) and BOOT step 11 route to it when project source code exists; above about 150 source files it saves a digest plan so a later session can resume. The protocol lives only in `guides/prompts/digest.md`.
+- **`genos doctor --coverage`:** lists source areas that no system's Runtime References names and that are not under `## Excluded Paths`. An area is a top-level directory with tracked code, or `<container>/<child>/` for `src`, `lib`, `packages`, `apps`, `services`, `cmd` and `internal`. Off by default; the pre-commit hook and Sanity Gate do not run it. The OK line reads `N source areas: M mapped, K excluded`.
+- **`## Excluded Paths`:** new section in the `brain/systems/README.md` template for paths that need no system (vendored code, generated files); each entry needs a reason.
+- **Live proof:** two CLI runs on `pallets/click` 8.1.8 (a Day 0 brownfield run in a sidecar and a `kickoff digest` run at the root) both passed the checker 7/7 on the first attempt (report: `docs/superpowers/reports/2026-12-14-brownfield-digest.md`). They exposed one bug, fixed: the coverage OK line did not separate mapped from excluded areas. The smoke harness gains `--stage digest` and `setup_repo.py --codebase`.
+
+### Upgrading from 4.1.1
+
+Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat. For an existing codebase, then run `kickoff digest` (or `genos doctor --coverage` to see what is unmapped). The systems README template gains `## Excluded Paths`; your `brain/systems/README.md` is not overwritten, so add that section by hand if you want it.
+
 ## 4.1.1 (2026-12-13)
 - **SHUTDOWN has one home (DEC-018):** the protocol now lives only in `guides/prompts/workflow-shutdown.md`; `AGENTS.md` keeps a pointer, so BOOT reads about 3.8 KB less. SHUTDOWN also sets `last_updated` and checks that every completion criterion has evidence before it marks a milestone done. Nothing for you to do.
 - **`genos update` removes obsolete files:** it now deletes files earlier genOS versions shipped and this one does not: 9 obsolete v1/v2 prompts and 5 genOS development plans in `guides/plans/` (the folder goes only if it is then empty; your own files there stay).
