@@ -1,6 +1,6 @@
 """Score a scratch repository after an M4.4 agent smoke step.
 
-Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy
+Usage: python tests/agent_smoke/check.py REPO --stage kickoff|shutdown|legacy|workforce
 Prints one PASS/FAIL line per check; exits 0 only when all pass. A missing or unparseable brain file is a
 FAIL line, never a crash.
 
@@ -18,6 +18,9 @@ legacy:   the kernel is the bundled version, doctor prints no upgrade NOTICE, th
           active and its completion criteria carry the 3.2 success criterion over (non-empty, not _TBD_,
           mentions hello.py), a sidecar has a root AGENTS.md naming genOS/AGENTS.md (CLAUDE.md does not count:
           3.2 already had one), and the kernel is tracked by git so fresh clones get it.
+workforce: at least one Agency agent is installed (a REPO/.agents/skills/*/SKILL.md carrying install_agent.py's
+          provenance marker; core skills carry none), and each one is named in an active roster section of
+          60_AGENTS.md (Core, Milestone, Optional; doctor.roster_names) and has its REPO/.cursor/rules/<slug>.mdc.
 """
 
 from __future__ import annotations
@@ -148,8 +151,21 @@ def _legacy(repo: Path, genos: Path) -> list[tuple[bool, str]]:
     return results
 
 
+def _workforce(repo: Path, genos: Path) -> list[tuple[bool, str]]:
+    marker = load_script("install_agent").PROVENANCE_PREFIX
+    skills = sorted((repo / ".agents" / "skills").glob("*/SKILL.md"))
+    slugs = [p.parent.name for p in skills if marker in p.read_bytes().decode("utf-8", errors="replace")]
+    results = [(bool(slugs), f"an Agency agent is installed (.agents/skills/*/SKILL.md with the {marker} marker): {slugs}")]
+    agents = genos / "brain" / "60_AGENTS.md"
+    roster = load_script("doctor").roster_names(agents.read_bytes().decode("utf-8", errors="replace")) if agents.is_file() else []
+    for slug in slugs:
+        results.append((slug in roster, f"Agency agent '{slug}' is named in an active roster section of 60_AGENTS.md: {roster}"))
+        results.append(((repo / ".cursor" / "rules" / f"{slug}.mdc").is_file(), f"Agency agent '{slug}' has .cursor/rules/{slug}.mdc"))
+    return results
+
+
 def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
-    if stage not in ("kickoff", "shutdown", "legacy"):
+    if stage not in ("kickoff", "shutdown", "legacy", "workforce"):
         raise SystemExit(f"unknown stage {stage}")
     repo = repo.resolve()
     genos = find_install(repo)
@@ -161,6 +177,8 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
     results = [(not issues, f"doctor.py brain is healthy {issues or ''}".rstrip())]
     if stage == "legacy":
         return results + _legacy(repo, genos)
+    if stage == "workforce":
+        return results + _workforce(repo, genos)
     try:
         data = doctor.parse_progress((brain / "20_PROGRESS.yaml").read_bytes().decode("utf-8"))
     except (OSError, ValueError) as exc:  # missing, not UTF-8, or outside the genOS YAML subset
@@ -171,7 +189,7 @@ def checks(repo: Path, stage: str) -> list[tuple[bool, str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("repo", type=Path)
-    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy"), required=True)
+    parser.add_argument("--stage", choices=("kickoff", "shutdown", "legacy", "workforce"), required=True)
     args = parser.parse_args(argv)
     results = checks(args.repo.resolve(), args.stage)
     for ok, message in results:

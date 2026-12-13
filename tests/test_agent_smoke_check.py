@@ -182,17 +182,68 @@ class TestShutdownStage(SmokeCase):
         self.assertEqual([m for ok, m in check.checks(self.repo, "shutdown") if not ok], [])
 
 
+INSTALL_AGENT = load_script("install_agent")
+AGENT_REF = "security/security-appsec-engineer"
+AGENT_SLUG = "security-appsec-engineer"
+AGENT_FIXTURE = "---\nname: AppSec Engineer\ndescription: Secure code review.\n---\n\n# AppSec Engineer\n\nReview the code.\n"
+
+
+class TestWorkforceStage(SmokeCase):
+    def install(self, layout="root"):
+        genos = setup_repo.build(self.repo, layout)
+        self.agents = genos / "brain" / "60_AGENTS.md"
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=lambda url: AGENT_FIXTURE)
+        return genos
+
+    def roster(self, section="## Optional Specialists"):
+        fx.edit(self.agents, f"{section}\n", f"{section}\n\n- `{AGENT_REF}`: secure code review.\n")
+
+    def test_workforce_stage_needs_an_installed_agent_named_in_the_roster(self):
+        genos = setup_repo.build(self.repo, "root")
+        self.agents = genos / "brain" / "60_AGENTS.md"
+        self.assertOnlyFails("workforce", "Agency agent is installed")  # core skills carry no marker
+        INSTALL_AGENT.install_agent(AGENT_REF, self.repo, fetcher=lambda url: AGENT_FIXTURE)
+        self.assertOnlyFails("workforce", "is named in")
+        self.roster()
+        self.assertTrue(self.passed("workforce"), check.checks(self.repo, "workforce"))
+
+    def test_sidecar_agent_lives_at_the_repository_root(self):
+        self.install("sidecar")
+        self.roster()
+        self.assertTrue(self.passed("workforce"), check.checks(self.repo, "workforce"))
+
+    def test_deferred_or_removed_agent_is_not_on_the_roster(self):
+        for section in ("## Deferred Agents", "## Removed Agents"):
+            with self.subTest(section=section):
+                self.repo = Path(self._tmp.name).resolve() / section.split()[1].lower()
+                self.install()
+                self.roster(section)
+                self.assertOnlyFails("workforce", "is named in")
+
+    def test_each_agent_needs_its_cursor_rule(self):
+        self.install()
+        self.roster()
+        (self.repo / ".cursor" / "rules" / f"{AGENT_SLUG}.mdc").unlink()
+        self.assertOnlyFails("workforce", ".mdc")  # doctor's roster check accepts either file, so it stays healthy
+
+    def test_unhealthy_brain_fails(self):
+        genos = self.install()
+        self.roster()
+        fx.set_key(genos / "brain" / "20_PROGRESS.yaml", "working_on", "null")
+        self.assertOnlyFails("workforce", "doctor.py brain is healthy")
+
+
 class TestUnreadableBrain(SmokeCase):
     def test_missing_or_unparseable_progress_is_a_fail_line(self):
         genos = setup_repo.build(self.repo, "root")
         progress = genos / "brain" / "20_PROGRESS.yaml"
         progress.write_bytes(b"current_milestone: M1\nworking_on: [unterminated\n")
-        for stage in ("kickoff", "shutdown", "legacy"):
+        for stage in ("kickoff", "shutdown", "legacy", "workforce"):
             with self.subTest(stage=stage, state="unparseable"):
                 self.assertFalse(self.passed(stage))
         self.assertTrue(any("20_PROGRESS.yaml is readable" in m for ok, m in check.checks(self.repo, "shutdown") if not ok))
         progress.unlink()
-        for stage in ("kickoff", "shutdown", "legacy"):
+        for stage in ("kickoff", "shutdown", "legacy", "workforce"):
             with self.subTest(stage=stage, state="missing"):
                 self.assertFalse(self.passed(stage))
         with contextlib.redirect_stdout(io.StringIO()) as out:

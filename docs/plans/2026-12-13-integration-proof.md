@@ -25,7 +25,7 @@
 
 ## Tasks
 
-- [ ] **Task 1: Live Agency install (no agent, network only).**
+- [x] **Task 1: Live Agency install (no agent, network only).**
   - Build a scratch repository with `python tests/agent_smoke/setup_repo.py <scratch>/agency-root --layout root`.
   - Run `python guides/scripts/install_agent.py --root <scratch>/agency-root --list security`. Record the agents it lists. If it fails, decide whether the catalog moved (a genOS defect) or the network is down (retry once).
   - Install one listed security agent by its ID.
@@ -33,7 +33,7 @@
   - Add the agent under `## Optional Specialists` in `brain/60_AGENTS.md`, then confirm `python guides/scripts/doctor.py <scratch>/agency-root/brain` is OK.
   - Run the same install again without `--force` and confirm it does not overwrite.
   - Record the commands and outputs for the report.
-- [ ] **Task 2: Checker stage `workforce` (test first).**
+- [x] **Task 2: Checker stage `workforce` (test first).**
   - In `tests/agent_smoke/check.py`, add `--stage workforce`. It passes when:
     - doctor is healthy;
     - at least one `.agents/skills/*/SKILL.md` carries the `<!-- genos:agency-agent` marker;
