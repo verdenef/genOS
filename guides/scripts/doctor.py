@@ -211,30 +211,44 @@ def _section_bodies(lines: list[str]) -> dict[str, str]:
     return {key: "\n".join(value) for key, value in bodies.items()}
 
 
-FIELD_RE = re.compile(r"^([ \t]*)[-*][ \t]+\*\*([^*\n]+):\*\*")
-TBD_ITEM_RE = re.compile(r"^(\[\s?\]\s*)?`?[_*]?TBD[_*]?`?([\s.:;,()-].*)?$")
+# Milestone fields (templates/brain/50_ROADMAP.md and older brains) that end a criteria list.
+MILESTONE_FIELDS = (
+    "status", "objective", "deliverables", "dependencies", "systems", "plan", "spec", "report",
+    "decision", "approved", "closed", "deferred", "children", "done when", "success criteria",
+)
+BULLET = r"(?:[-*+]|\d+[.)])"
+CRITERIA_LABEL_RE = re.compile(r"^([ \t]*)(?:" + BULLET + r"[ \t]+)?\*\*[ \t]*Completion criteria[ \t]*:[ \t]*\*\*")
+FIELD_RE = re.compile(r"^([ \t]*)(?:" + BULLET + r"[ \t]+)?\*\*[ \t]*([^*\n]+?)[ \t]*:[ \t]*\*\*")
+END_RE = re.compile(r"^(#{1,6}(\s|$)|(-{3,}|\*{3,}|_{3,})\s*$)")
+TBD_ITEM_RE = re.compile(r"^(\[[ xX]?\]\s*)?`?[_*]{0,2}TBD[_*]{0,2}`?\s*(\([^)]*\))?[.:;,!]*$")
 
 
-def _criteria_items(body: str) -> list[str]:
-    """Real criteria under the '- **Completion criteria:**' field (blank and TBD entries dropped).
+def _criteria_items(body: str):
+    """Real criteria under the Completion criteria field (blank and TBD-only entries dropped).
 
-    The field ends at the next '- **Label:**' field indented no deeper than it, a rule, or a heading.
+    Returns None when no Completion criteria field line exists (a prose mention is not judged).
+    The field ends at a known milestone field indented no deeper than it, a rule, or a heading;
+    unknown bold labels count as criteria, so doctor passes when unsure.
     """
     items: list[str] = []
     indent = None
     for line in HTML_COMMENT_RE.sub("", body).splitlines():
-        field = FIELD_RE.match(line)
         if indent is None:
-            if not (field and field.group(2).strip() == "Completion criteria"):
+            label = CRITERIA_LABEL_RE.match(line)
+            if not label:
                 continue
-            indent = len(field.group(1).expandtabs(4))
-            line = line.split("**Completion criteria:**", 1)[1]
-        elif line.startswith(("---", "#")) or (field and len(field.group(1).expandtabs(4)) <= indent):
-            break
-        item = line.strip().lstrip("-*").strip()
+            indent = len(label.group(1).expandtabs(4))
+            line = line[label.end():]
+        else:
+            field = FIELD_RE.match(line)
+            if END_RE.match(line) or (
+                field and field.group(2).lower() in MILESTONE_FIELDS and len(field.group(1).expandtabs(4)) <= indent
+            ):
+                break
+        item = re.sub(r"^" + BULLET + r"\s+", "", line.strip()).strip()
         if item and not TBD_ITEM_RE.match(item):
             items.append(item)
-    return items
+    return None if indent is None else items
 
 
 def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
@@ -260,7 +274,7 @@ def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
     for mid, status in sections.items():
         if status in ("active", "planned") and "**Completion criteria:**" not in bodies.get(mid, ""):
             issues.append(f"50_ROADMAP.md: {status} milestone {mid} lacks '- **Completion criteria:**'")
-        elif status == "active" and not _criteria_items(bodies.get(mid, "")):
+        elif status == "active" and _criteria_items(bodies.get(mid, "")) == []:
             issues.append(f"50_ROADMAP.md: active milestone {mid} has empty or _TBD_ '- **Completion criteria:**'")
     if current_milestone and not template:
         if current_milestone not in index:

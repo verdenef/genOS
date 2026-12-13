@@ -274,13 +274,13 @@ If ANY check fails, repair it before completing SHUTDOWN and re-run `doctor.py`.
 
 ### Post-Gate
 6. Milestone completion vs pause:
-   - If milestone (or active plan) was completed: clear `working_on: []` and `active_plan: null`; if milestone is done, update `current_milestone` pointer to next milestone.
+   - If milestone (or active plan) was completed: clear `working_on: []` and `active_plan: null`; if milestone is done, update `current_milestone` pointer to next milestone (see When advancing milestones below).
    - If pausing mid-milestone: retain `active_plan` and only open, in-flight tasks in `working_on` so the next session can resume.
 7. Set `last_agent` and `last_ide` (use `cursor`, `antigravity`, `claude-code`, `claude-desktop`, or other host name as appropriate).
 8. Write self-contained `session_summary`.
 9. Brief human summary in chat; durable record is ROADMAP + PROGRESS + Backlog + Decisions. Recommend a new session for the next milestone; never compact as a substitute for SHUTDOWN.
 
-When advancing milestones: set the finished milestone to `done` in ROADMAP, set the next to `active` (if its criteria are `_TBD_`, ask the human for them first), and point `PROGRESS.current_milestone` at the new ID.
+When advancing milestones: set the finished milestone to `done` in ROADMAP, set the next to `active` (if its completion criteria are empty or `_TBD_`, ask the human for them first; until they answer, keep the finished one `active` and record the question in `blocked`), and point `PROGRESS.current_milestone` at the new ID.
 
 If PROJECT intent must change, ask the human first. If a new **program-level** roadmap phase needs invented scope, ask the human first (do not fill `_TBD_` stubs).
 

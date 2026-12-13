@@ -232,6 +232,15 @@ class TestRun(unittest.TestCase):
             "bold code criterion": "- **Completion criteria:**\n- **`doctor.py` exits 0** on brain/\n- **Dependencies:** none",
             "indented label": "  - **Completion criteria:**\n      - Tests pass.\n  - **Dependencies:** none",
             "TBD mixed with a real item": "- **Completion criteria:**\n  - _TBD_\n  - Tests pass.\n",
+            "CRLF": "- **Completion criteria:**\r\n  - Tests pass.\r\n- **Dependencies:** none",
+            "criterion starting with TBD": "- **Completion criteria:**\n  - TBD items are resolved.\n",
+            "inline criterion starting with TBD": "- **Completion criteria:** TBD-tagged stubs are gone.\n",
+            "label without a bullet": "**Completion criteria:**\n- Tests pass.\n",
+            "plus-bullet label and items": "+ **Completion criteria:**\n  + Tests pass.\n",
+            "numbered label and items": "1. **Completion criteria:**\n   1. Tests pass.\n",
+            "column-0 bold-colon criteria": "- **Completion criteria:**\n- **Performance:** 60 fps.\n- **Stability:** no crash in soak.\n- **Dependencies:** none",
+            "#42 is not a heading": "- **Completion criteria:**\n#42 fixed and released.\n",
+            "label spacing variant": "- **Completion criteria :**\n  - Tests pass.\n",
         }
         empty = {
             "bare label": "- **Completion criteria:**\n- **Dependencies:** none",
@@ -239,12 +248,13 @@ class TestRun(unittest.TestCase):
             "HTML comment only": "- **Completion criteria:** <!-- fill in -->\n- **Dependencies:** none",
             "indented next field": "  - **Completion criteria:**\n    - _TBD_\n  - **Dependencies:** none",
             "tab-indented next field": "\t- **Completion criteria:**\n\t\t- _TBD_\n\t- **Dependencies:** none",
-            "TBD variants": "- **Completion criteria:**\n  - _TBD_.\n  - `_TBD_`\n  - [ ] _TBD_\n  - _TBD_ (ask human)\n  - TBD\n  - *TBD*\n",
-            "label only mentioned in prose": "- **Objective:** Set the **Completion criteria:** later.\n- **Dependencies:** none",
+            "TBD variants": "- **Completion criteria:**\n  - _TBD_.\n  - `_TBD_`\n  - [ ] _TBD_\n  - _TBD_ (ask human)\n  - TBD\n  - *TBD*\n  - **TBD**\n",
         }
         for name, body in real.items():
             with self.subTest(real=name):
                 self.assertTrue(doctor._criteria_items(body), body)
+        # Unsure means pass: a label seen only in prose is not judged (None), never reported empty.
+        self.assertIsNone(doctor._criteria_items("- **Objective:** Set the **Completion criteria:** later.\n- **Notes:** see **Completion criteria:** above"))
         for name, body in empty.items():
             with self.subTest(empty=name):
                 self.assertEqual(doctor._criteria_items(body), [], body)
