@@ -28,8 +28,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.2 | M4 | done | Token Efficiency |
 | M4.3 | M4 | done | CLI Distribution |
 | M4.4 | M4 | done | Workflow Proof |
-| M5 | — | active | Workflow Consistency |
-| M6 | — | planned | Visual Workflow Animation |
+| M5 | — | done | Workflow Consistency |
+| M6 | — | active | Visual Workflow Animation |
 
 ---
 
@@ -202,7 +202,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M5 — Workflow Consistency
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Make the workflow and the genOS side of its integrations (Superpowers, Ponytail, Agency, Graphify, profiles) consistent and proven by agent runs before M6 animates it. Upstream skill and persona text stays verbatim.
 - **Deliverables:** an audit plan, fixes (test-first for code), findings in the M4.4 smoke report, a patch release.
 - **Completion criteria:**
@@ -220,7 +220,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M6 — Visual Workflow Animation
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
