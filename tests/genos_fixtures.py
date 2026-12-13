@@ -94,7 +94,8 @@ def complete_shutdown(brain: Path) -> None:
     _sign_handoff(progress, "M1 Greeter done: hello.py prints Hello, genOS. Next: kickoff to plan M2 Farewell.")
 
 
-# Doctor's own rule (check_roadmap): a '**Completion criteria:**' label anywhere in the milestone section.
+# Recovery rule for the smoke checker (stricter than doctor's _criteria_items, which counts unknown bold labels as criteria).
+# A '**Completion criteria:**' label anywhere in the milestone section.
 # Recovery also needs real content after it: inline text, or '-'/'*' bullets at any indentation, optionally
 # after one blank line. A bullet that opens with its own '**Label:**' is the next field, not a criterion.
 _CRITERIA_RE = re.compile(

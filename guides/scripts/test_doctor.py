@@ -255,6 +255,11 @@ class TestRun(unittest.TestCase):
                 self.assertTrue(doctor._criteria_items(body), body)
         # Unsure means pass: a label seen only in prose is not judged (None), never reported empty.
         self.assertIsNone(doctor._criteria_items("- **Objective:** Set the **Completion criteria:** later.\n- **Notes:** see **Completion criteria:** above"))
+        # A criterion that happens to be named like a milestone field is not judged when that field follows for real.
+        self.assertIsNone(doctor._criteria_items("- **Completion criteria:**\n- **Systems:** combat and save are integrated.\n- **Performance:** 60 fps.\n- **Dependencies:** M1\n- **Systems:** Combat, Save"))
+        # The spaced label that _criteria_items accepts also satisfies the "lacks" check.
+        spaced = ROADMAP.replace("- **Completion criteria:**\n  - Tests pass.", "- **Completion criteria :**\n  - Tests pass.")
+        self.assertEqual(doctor.check_roadmap(spaced, "M1", False), [])
         for name, body in empty.items():
             with self.subTest(empty=name):
                 self.assertEqual(doctor._criteria_items(body), [], body)

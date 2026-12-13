@@ -232,7 +232,8 @@ def _criteria_items(body: str):
     """
     items: list[str] = []
     indent = None
-    for line in HTML_COMMENT_RE.sub("", body).splitlines():
+    lines = HTML_COMMENT_RE.sub("", body).splitlines()
+    for number, line in enumerate(lines):
         if indent is None:
             label = CRITERIA_LABEL_RE.match(line)
             if not label:
@@ -244,6 +245,11 @@ def _criteria_items(body: str):
             if END_RE.match(line) or (
                 field and field.group(2).lower() in MILESTONE_FIELDS and len(field.group(1).expandtabs(4)) <= indent
             ):
+                if not items and field and any(
+                    (later := FIELD_RE.match(rest)) and later.group(2).lower() == field.group(2).lower()
+                    for rest in lines[number + 1:]
+                ):
+                    return None  # that field comes again later, so this line was a criterion named like it: not judged
                 break
         item = re.sub(r"^" + BULLET + r"\s+", "", line.strip()).strip()
         if item and not TBD_ITEM_RE.match(item):
@@ -272,9 +278,11 @@ def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
             issues.append(f"50_ROADMAP.md: section {mid} has no Index row")
     bodies = _section_bodies(lines)
     for mid, status in sections.items():
-        if status in ("active", "planned") and "**Completion criteria:**" not in bodies.get(mid, ""):
+        body = bodies.get(mid, "")
+        has_label = "**Completion criteria:**" in body or any(CRITERIA_LABEL_RE.match(row) for row in body.splitlines())
+        if status in ("active", "planned") and not has_label:
             issues.append(f"50_ROADMAP.md: {status} milestone {mid} lacks '- **Completion criteria:**'")
-        elif status == "active" and _criteria_items(bodies.get(mid, "")) == []:
+        elif status == "active" and _criteria_items(body) == []:
             issues.append(f"50_ROADMAP.md: active milestone {mid} has empty or _TBD_ '- **Completion criteria:**'")
     if current_milestone and not template:
         if current_milestone not in index:
