@@ -16,6 +16,7 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 
 - [TASK-003] Evaluate ECC (https://github.com/affaan-m/ECC, MIT) security tooling (AgentShield scanner, security-review skill) as an optional genOS security specialist, since genOS has no security discipline today. Evaluation and source review only: do not install packages, run its hooks, or execute its code without explicit human approval (it runs hooks automatically and its README warns about malicious mirrors). Output a recommendation; any adoption that changes the workforce model needs a `DEC-XXX`. Its context-budget / strategic-compact guidance is optional reading when planning M4.2.
 - [TASK-008] `genos update` (CLI) never removes obsolete files: neither the v1/v2 prompts nor the 3.x `<genos>/guides/plans/` folder, which the 4.1 sidecar allowlist then makes git track. The chat `update.md` now offers to delete them. Add the same, with confirmation, to the CLI. Found by the TASK-005 CLI smoke run.
+- [TASK-009] Prove the Agency agents integration end to end: a live `install_agent.py` run against the real catalog, plus a CLI smoke scenario where a cold-start agent finds a missing specialist at kickoff, asks the human, and installs it. Plan: `docs/plans/2026-12-13-integration-proof.md`. Approved by the human 2026-12-13, for a new session.
 
 ## Done
 
