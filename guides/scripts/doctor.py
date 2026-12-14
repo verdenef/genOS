@@ -710,9 +710,10 @@ def _paths_in(section: str) -> set[str]:
         spans = [*re.findall(r"`([^`]+)`", line), *links]
         bare = INLINE_CODE_RE.sub(" ", line)
         words = [w.strip(",;:()[]\"'") for w in bare.split()]
-        for token in [*spans, *(w for w in words if "/" in w or "\\" in w)]:
-            if "://" not in token and _norm_path(token):
-                found.add(_norm_path(token))
+        for token, is_span in [*((t, True) for t in spans), *((w, False) for w in words if "/" in w or "\\" in w)]:
+            norm = _norm_path(token) if "://" not in token else ""
+            if norm and (is_span or norm != "."):  # '.' (repo-wide) only from a backtick span or link target, never prose like "relative to ./"
+                found.add(norm)
     return found
 
 
@@ -738,7 +739,7 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
         if reason.strip():
             paths.add(path)
         else:
-            label = path if path == "." or ("/" not in path and Path(path).suffix.lower() in CODE_EXTENSIONS) else f"{path}/"
+            label = "`.`" if path == "." else path if "/" not in path and Path(path).suffix.lower() in CODE_EXTENSIONS else f"{path}/"
             issues.append(f"systems/README.md: excluded path '{label}': reason is missing (write '- {label}: <reason>')")
     return paths, issues
 
@@ -772,12 +773,14 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     excluded, issues = _excluded_paths(brain / "systems" / "README.md")
 
     def within(area: str, paths: set[str]) -> bool:
-        if "/" not in area:  # a root-level code file: covered by itself or by '.'
-            return area in paths or "." in paths
+        if "." in paths:  # '.' covers everything, as in check_scope
+            return True
+        if "/" not in area:  # a root-level code file: covered by itself
+            return area in paths
         a = area.rstrip("/")  # a path covers the area only when it equals it or lies under it
         if a in CONTAINER_DIRS:  # the container's own area is its direct files: a listed child directory does not cover it
             return any(p == a or (p.startswith(a + "/") and "/" not in p[len(a) + 1:] and Path(p).suffix.lower() in CODE_EXTENSIONS) for p in paths)
-        return any(p == a or p.startswith(a + "/") or p == "." for p in paths)
+        return any(p == a or p.startswith(a + "/") for p in paths)
 
     def is_excluded(area: str) -> bool:
         return "." in excluded or area.rstrip("/") in excluded

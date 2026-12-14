@@ -709,6 +709,30 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertIn("app.py", issues[0])
         self.assertIn("api/", issues[0])
+        self.system("- `app.py`\n- `api/`")
+        self.assertEqual(doctor.coverage(self.brain, self.root / "api"), ([], ["OK: coverage: 2 source areas mapped"]))
+
+    def test_backticked_dot_covers_container_dir_direct_files(self):
+        self.track("src/main.rs", "src/core/x.rs", "app.py")
+        self.system("- _TBD_")
+        self.assertIn("src/ (files directly in it)", self.cov()[0][0])
+        self.system("- `.`")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_bare_prose_dot_slash_does_not_map_whole_repo(self):
+        self.track("api/x.py", "app.py")
+        self.system("- _TBD_\nPaths are relative to ./ in this repo.")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("api/", issues[0])
+        self.system("- `./`")
+        self.assertEqual(self.cov()[0], [])
+
+    def test_excluded_dot_without_reason_hint_is_backticked(self):
+        self.track("api/x.py")
+        self.system("- _TBD_")
+        self.excluded("- `.`")
+        self.assertIn("'- `.`: <reason>'", "\n".join(self.cov()[0]))
 
     def test_root_layout_ignores_only_genos_scripts(self):
         shutil.rmtree(self.root / "genOS")
