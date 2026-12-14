@@ -16,10 +16,11 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Trigger post-upgrade Doctor audits using the **newly installed `AGENTS.md`** and `guides/prompts/doctor.md` so legacy `v1`/`v2` brain schema gaps are migrated safely without losing history.
 - Provide `genos update` (`uvx genos-cli@latest update`): sync shipped files from the bundled kernel after confirmation, honoring the Strict Shield List and refusing downgrades ([[30_DECISIONS|DEC-016]]). `genos update` also removes obsolete files earlier versions shipped (TASK-008).
 - Finish 3.x upgrades that an older updater left incomplete: BOOT kernel check, `doctor.py` upgrade notices, and the sidecar `.gitignore` allowlist repair ([[30_DECISIONS|DEC-017]]).
+- Surface non-blocking PyPI update discovery via `doctor.py --check-update`, interactive TTY `genos doctor` / `genos update`, and on-demand `workflow-kickoff.md` / `doctor.md` prompts ([[30_DECISIONS|DEC-023]]).
 
 ## Dependencies
 - [[Kernel]]: Integrated into kernel commands and version header (`> **Framework Version:**`) in `AGENTS.md`, and verified by the Doctor Protocol.
-- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-016]], and [[30_DECISIONS|DEC-017]].
+- [[30_DECISIONS.md]]: Governed by [[30_DECISIONS|DEC-004]], [[30_DECISIONS|DEC-007]], [[30_DECISIONS|DEC-008]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-016]], [[30_DECISIONS|DEC-017]], and [[30_DECISIONS|DEC-023]].
 
 ## Runtime References
 - `AGENTS.md`: Version header (`> **Framework Version:**`) and the Commands row that points to the update protocol.
@@ -35,6 +36,7 @@ Manages framework upgrade verification, migration planning, and execution while 
 - Self-contained legacy support: `guides/prompts/update.md` never depends on the target repo's outdated `AGENTS.md` having Doctor or update instructions; Doctor always runs against the newly updated `AGENTS.md` and `guides/prompts/doctor.md`.
 - Strict shielding: Never overwrite, modify, or delete `brain/` during file sync (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`). Never delete `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identified by `<!-- genos:agency-agent` provenance), sidecar `.gitignore` configurations ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]), or user source code.
 - Staging cleanliness: Temporary update extraction directories (`_genOS_Update/`) must always be deleted before finishing (both when short-circuiting and after upgrading).
+- Offline hooks & clean working tree: PyPI update checks cache only in the OS user cache dir, skip on `--template`/`CI`/`GENOS_NO_UPDATE_CHECK`, fail silently offline, and never run in `hook.py`, SHUTDOWN, or batch ([[30_DECISIONS|DEC-023]]).
 
 ## Notes
 - Ensures legacy `v1`/`v2` projects can be upgraded safely simply by pasting `guides/prompts/update.md` and pointing to the old `genOS` directory.
