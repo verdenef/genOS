@@ -24,6 +24,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - `brain/60_AGENTS.md`: Authoritative roster of active, deferred, and removed agents for the project.
 - `integrations/agency_agents.md`: Workforce selection protocol mapping domain needs to Agency Agents definitions.
 - `guides/scripts/install_agent.py`: Zero-dependency stdlib auto-installer for fetching upstream Agency Agents into dual `.agents/skills/` and `.cursor/rules/` targets.
+- `guides/scripts/test_install_agent.py`, `tests/test_profiles_live.py`: Installer tests and the live check of profile agents against the catalog (`GENOS_LIVE=1`).
 - `genos install-agent`: CLI wrapper running the bundled `install_agent.py` against the current repository ([[30_DECISIONS|DEC-016]]).
 - `.agents/skills/`: Directory housing behavioral instructions for active agents.
 - `.cursor/rules/`: Directory housing IDE persona rules for Cursor agents.
@@ -36,6 +37,7 @@ Coordinates active, deferred, and milestone-specific AI agents, enforcing the Ha
 - Clean core & update shielding: Core genOS repository ships only core framework rules/skills; project-installed Agency Agents in `.agents/skills/` and `.cursor/rules/` are owned by the project repo and strictly preserved during framework `update` ([[30_DECISIONS|DEC-007]]).
 - Verbatim persona integrity: Upstream persona markdown bodies are preserved verbatim with safely quoted YAML frontmatter, never summarized or modified.
 - Installs are reproducible: the provenance marker records the catalog commit, and `--ref <sha>` reinstalls it ([[30_DECISIONS|DEC-019]]).
+- Provenance & collision guards: `install_agent.py` skips an existing file only when its marker's `source=<repo>/<rel>` names the same agent; it refuses a different agent under the same slug, core skills/rules, and unmarked files (even with `--force`), without changing existing slugs.
 - Separation of concerns: Workforce roles define domain authority and perspectives; core kernel rules remain authoritative for state management and protocol enforcement.
 - Workforce Gap Check & lifecycle routing: Pre-planning must check active milestones, `systems_in_scope`, and user intent for uncovered domain gaps; `kickoff workforce` audits live progress ([[20_PROGRESS.yaml]]) and active system documents, promoting Deferred Agents and retiring completed Milestone Agents under mandatory human approval ([[30_DECISIONS|DEC-009]]).
 

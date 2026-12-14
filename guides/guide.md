@@ -141,7 +141,7 @@ Open a new session. Type `kickoff`. The agent picks up exactly where you left of
 
 ### 5. Autonomous Batch Development
 
-Type `batch` for hands-free execution. The agent alternates between a Builder persona and an adversarial QA Auditor with a 2-retry self-healing budget. Requires both a Builder and a QA/Auditor agent registered in `brain/60_AGENTS.md` and installed on disk.
+Type `batch` for hands-free execution. The Builder works each task; QA prefers a fresh, independent reviewer subagent that gets the `git diff` and acceptance criteria, falls back to same-session self-review only where subagents are unavailable, and the Batch Completion Summary labels each task's `QA Mode`. Failures get a 2-retry self-healing budget (scope-check failures halt for the human). Requires both a Builder and a QA/Auditor agent registered in `brain/60_AGENTS.md` and installed on disk.
 
 ### 6. Diagnostics
 

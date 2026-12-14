@@ -25,17 +25,22 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `AGENTS.md`: Canonical genOS operating kernel specification, ownership table, lifecycle protocols, and commands.
 - `CLAUDE.md`: Anthropic Claude Code bootstrap pointer directing agents to `AGENTS.md`.
 - `guides/prompts/workflow-kickoff.md`: Only home of the kickoff protocol (Smart Routing, Hard Persona Gate) and Model & Session Guidance ([[30_DECISIONS|DEC-015]]).
-- `guides/prompts/doctor.md`: Only home of the Doctor Protocol.
-- `guides/prompts/workflow-shutdown.md`: Only home of the SHUTDOWN protocol and Sanity Gate checklist ([[30_DECISIONS|DEC-018]]).
+- `guides/prompts/doctor.md`: Only home of the Doctor Protocol and of the shared structural Diagnostic Checklist that the SHUTDOWN Sanity Gate runs.
+- `guides/prompts/workflow-shutdown.md`: Only home of the SHUTDOWN protocol and its Sanity Gate steps; it points to the Diagnostic Checklist in `doctor.md` ([[30_DECISIONS|DEC-018]]).
 - `guides/prompts/workflow-batch.md`: Only home of the Autonomous Batch Protocol.
+- `guides/prompts/setup-init.md`: Day 0 setup (profile selection, brain initialization).
+- `guides/guide.md`, `README.md`: Human-facing bootstrapping guide and repository overview.
 - `guides/prompts/digest.md`: Only home of the codebase digest protocol; `setup-init.md` Phase 1 step 4, `kickoff digest` and BOOT step 11 point to it ([[30_DECISIONS|DEC-020]]).
-- `guides/scripts/doctor.py`: Deterministic Project Brain validator backing Doctor and SHUTDOWN Sanity Gate (`--fix` for mechanical repairs; `--check-update` for cached 24 h PyPI update discovery, [[30_DECISIONS|DEC-023]]).
-- `guides/scripts/hook.py`: Pre-commit enforcement; validates the brain only when brain files are staged and chains any existing hook.
+- `guides/scripts/doctor.py`: Deterministic structural Project Brain validator backing Doctor and the SHUTDOWN Sanity Gate (`--fix` mechanical repairs; `--budget`; `--coverage` incl. root-level and untracked non-ignored code files, [[30_DECISIONS|DEC-020]]; opt-in `--scope [REV]` checks git-changed files against `systems_in_scope` Runtime References; `--check-update` cached 24 h PyPI update discovery, [[30_DECISIONS|DEC-023]]).
+- `guides/scripts/hook.py`: Pre-commit enforcement; when brain files are staged, validates the staged Git index snapshot of the brain (not the working tree) and chains any existing hook.
+- `guides/scripts/test_doctor.py`, `guides/scripts/test_hook.py`, `guides/scripts/test_kernel_layout.py`: Validator, hook, and one-protocol-home layout tests.
 - `.github/workflows/genos-ci.yml` / `templates/ci/genos-brain.yml`: CI for this repository and the copyable downstream brain workflow.
-- `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]).
+- `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]); `init` and `update` mutate files inside a backup-and-rollback `FileTransaction` (`src/genos_cli/kernel.py`).
+- `templates/`: Brain, `.gitignore`, and CI templates that `init` scaffolds and `doctor.py --template` validates.
+- `LICENSE`, `THIRD_PARTY_NOTICES.md`: Shipped kernel license files.
 - `.github/workflows/release.yml`: tag-triggered PyPI release.
 - `CHANGELOG.md`: Framework version release history.
-- `tests/test_lifecycle.py`, `tests/agent_smoke/`: M4.4 workflow proof (deterministic lifecycle test; on-demand cold-start agent smoke test).
+- `tests/`: `genos-cli` and kernel test suite, including the M4.4 workflow proof (`tests/test_lifecycle.py` deterministic lifecycle test; `tests/agent_smoke/` on-demand cold-start agent smoke test).
 
 ## Invariants
 - Zero-history recovery: Every agent recovers state completely from the Project Brain alone without relying on chat history.

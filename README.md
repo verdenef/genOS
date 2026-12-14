@@ -136,7 +136,7 @@ genOS eliminates prompt boilerplate. In any AI chat (Antigravity, Cursor, Claude
 | `shutdown` | Verifies milestone criteria, runs the mandatory Sanity Gate, and persists cold-start execution RAM. |
 | `doctor` | Validates the brain and repairs what it safely can. |
 | `status` | Quick read-only summary of the current milestone and execution RAM. |
-| `batch` | Autonomous multi-task execution with Builder + QA Auditor loops. |
+| `batch` | Autonomous multi-task execution: Builder work reviewed by an independent QA subagent where the host supports one (labelled `QA Mode` in the summary). |
 | `update` | Upgrades the framework files with your approval, never touching `brain/` or your code, then runs Doctor. |
 
 Each command's full protocol lives in one file under [`guides/prompts/`](guides/prompts/), named in the `AGENTS.md` Commands table.

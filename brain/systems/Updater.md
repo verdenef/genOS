@@ -28,13 +28,18 @@ Manages framework upgrade verification, migration planning, and execution while 
 - `.agents/skills/genos-update/SKILL.md`: Packaged skill enabling AI agents to run drift checks and plan-gated updates safely.
 - `.cursor/rules/genos-update.mdc`: Cursor IDE rule trigger for updates.
 - `guides/scripts/doctor.py`: Deterministic post-upgrade validator.
-- `src/genos_cli/update.py`: CLI update planner and applier.
+- `src/genos_cli/update.py`: CLI update planner and applier (all-or-nothing via `FileTransaction` rollback).
+- `profiles/`: Shipped stack profiles; `profiles/README.md` documents the `profiles/local/<name>/` project-owned convention and the conflict policy.
+- `src/genos_cli/profile_hashes.py` / `src/genos_cli/shipped_profiles.json`: sha256 (LF-normalized) allowlist of every shipped version of each `profiles/<dir>/` file; regenerate with `python src/genos_cli/profile_hashes.py` after changing `profiles/`.
+- `tests/test_update.py`, `tests/test_profile_hashes.py`: Update planner, rollback, conflict-policy, and allowlist tests.
 - `CHANGELOG.md`: Release notes surfaced during Upgrade Plan review.
 
 ## Invariants
 - Verify before modifying: Read-only upstream comparison runs first; zero target files change until drift is confirmed and the human approves the Upgrade Plan.
 - Self-contained legacy support: `guides/prompts/update.md` never depends on the target repo's outdated `AGENTS.md` having Doctor or update instructions; Doctor always runs against the newly updated `AGENTS.md` and `guides/prompts/doctor.md`.
 - Strict shielding: Never overwrite, modify, or delete `brain/` during file sync (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`). Never delete `.obsidian/`, custom profiles in `profiles/`, project-installed Agency Agents in `.agents/skills/` or `.cursor/rules/` (identified by `<!-- genos:agency-agent` provenance), sidecar `.gitignore` configurations ([[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-014]]), or user source code.
+- Profile conflicts are explicit: an installed shipped profile file matching any allowlisted shipped version updates silently; one matching none is a conflict that `genos update` never overwrites until `--keep-profiles` / `--overwrite-profiles` or the `[k]eep / [o]verwrite / [a]bort` prompt decides. `--yes` never decides a conflict; a missing or malformed allowlist fails safe (every locally differing profile file is a conflict). `profiles/local/` is never read, written, or deleted.
+- All-or-nothing apply: `genos init` and `genos update` restore every touched file if a write or post-update validation fails.
 - Staging cleanliness: Temporary update extraction directories (`_genOS_Update/`) must always be deleted before finishing (both when short-circuiting and after upgrading).
 - Offline hooks & clean working tree: PyPI update checks cache only in the OS user cache dir, skip on `--template`/`CI`/`GENOS_NO_UPDATE_CHECK`, fail silently offline, and never run in `hook.py`, SHUTDOWN, or batch ([[30_DECISIONS|DEC-023]]).
 
