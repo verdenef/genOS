@@ -23,40 +23,12 @@ Mandatory. Incomplete SHUTDOWN breaks the next agent.
 
 ### Sanity Gate (Mandatory — Zero Tolerance)
 
-First run the deterministic validator from the repo root:
-`python <genos>/guides/scripts/doctor.py <genos>/brain` (must exit `0`).
-If ANY check fails, repair it before completing SHUTDOWN and re-run `doctor.py`.
-
-**YAML Integrity:**
-- [ ] `20_PROGRESS.yaml` parses as valid YAML
-- [ ] All required keys present: `current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`
-- [ ] No unquoted special characters (colons in values, brackets, etc.)
-- [ ] `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty)
-
-**Milestone Pointer Integrity:**
-- [ ] `current_milestone` points to a valid ID in `50_ROADMAP.md`
-- [ ] That milestone's status is `active` (not `done`, `planned`, or `cancelled`)
-- [ ] If milestone was just completed: old milestone set to `done`, next milestone set to `active`, pointer updated
-
-**Index Synchronization:**
-- [ ] Every milestone section header in `50_ROADMAP.md` has a matching Index row
-- [ ] Every Index row has a matching section header
-- [ ] All statuses in Index match the status in the section body
-- [ ] Every decision header in `30_DECISIONS.md` has a matching Index row
-- [ ] All decision statuses in Index match their section body
-
-**State Isolation (No Bleed):**
-- [ ] `40_BACKLOG.md` has NO "Doing" column or in-progress markers
-- [ ] `40_BACKLOG.md` has NO milestone deliverable duplicates
-- [ ] `working_on` in PROGRESS contains ONLY open in-flight items for active milestone (cleared to `[]` when milestone is completed)
-- [ ] No system outside `systems_in_scope` was modified
-
-**System Scopes:**
-- [ ] Every entry in `systems_in_scope` has a file in `brain/systems/` (flat or in a 1-level category subfolder)
-- [ ] `brain/systems/README.md` has NO status column
-
-**Cross-References:**
-- [ ] All internal brain file links use `[[wikilink]]` syntax (not `[text](file)`) and decision links use `[[30_DECISIONS|DEC-XXX]]` (no bare `[[DEC-XXX]]` phantom nodes)
+1. **Deterministic Structural Gate:** Run `python <genos>/guides/scripts/doctor.py <genos>/brain` from the repo root (must exit `0`; canonical structural checks live in `guides/prompts/doctor.md` → Diagnostic Checklist). When system `Runtime References` are populated, add `--scope` to verify changed files stay within `systems_in_scope`. Repair any failure and re-run `doctor.py` until exit `0`.
+2. **Session-Only Semantic Gate (Agent-Verified):**
+   - [ ] If the active milestone was just completed: every completion criterion in `50_ROADMAP.md` has execution evidence, old milestone is set to `done`, next milestone is set to `active`, and `current_milestone` is updated
+   - [ ] `40_BACKLOG.md` has no duplicated milestone deliverables or in-progress markers
+   - [ ] `working_on` in `20_PROGRESS.yaml` contains only open in-flight items for the active milestone (cleared to `[]` when the milestone is completed)
+   - [ ] No system or source path outside `systems_in_scope` was modified without updating scope or human approval
 
 ### Post-Gate
 6. Milestone completion vs pause:

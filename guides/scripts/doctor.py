@@ -1,10 +1,10 @@
 """Deterministic genOS Project Brain validator (Python 3 stdlib only).
 
 Usage:
-    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]] [--coverage]
+    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]] [--coverage] [--scope [REV]]
 
-Exit code 0 = healthy, 1 = issues found (each printed as "FAIL: ...").
-Checks mirror the SHUTDOWN Sanity Gate (guides/prompts/workflow-shutdown.md) and the Doctor Checklist (guides/prompts/doctor.md).
+Exit code 0 = Brain structural validation passed (plus optional budget/coverage/scope checks), 1 = issues found (each printed as "FAIL: ...").
+Canonical structural checklist home: guides/prompts/doctor.md (referenced by guides/prompts/workflow-shutdown.md).
 """
 
 from __future__ import annotations
@@ -732,18 +732,28 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
     return paths, issues
 
 
+def _system_runtime_refs(brain: Path) -> dict[str, set[str]]:
+    """Map system stem -> normalized Runtime References paths across brain/systems/."""
+    refs: dict[str, set[str]] = {}
+    systems_dir = brain / "systems"
+    if not systems_dir.is_dir():
+        return refs
+    for doc in sorted(systems_dir.rglob("*.md")):
+        if doc.name in SYSTEM_DOC_SKIP:
+            continue
+        match = RUNTIME_REFS_RE.search(doc.read_text(encoding="utf-8"))
+        refs[doc.stem] = _paths_in(match.group(1)) if match else set()
+    return refs
+
+
 def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     """Issues and report lines: every source area must be mapped by a system or excluded with a reason (DEC-020)."""
     try:
         areas = source_areas(repo_root, brain.resolve().parent)
     except ValueError as exc:
         return [f"coverage: {exc}"], []
-    mapped = set()
-    for doc in sorted((brain / "systems").rglob("*.md")):
-        if doc.name in SYSTEM_DOC_SKIP:
-            continue
-        match = RUNTIME_REFS_RE.search(doc.read_text(encoding="utf-8"))
-        mapped |= _paths_in(match.group(1)) if match else set()
+    sys_refs = _system_runtime_refs(brain)
+    mapped = set().union(*sys_refs.values()) if sys_refs else set()
     excluded, issues = _excluded_paths(brain / "systems" / "README.md")
 
     def within(area: str, paths: set[str]) -> bool:
@@ -763,6 +773,95 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     if not skipped:
         return [], [f"OK: coverage: {total} source areas mapped"]
     return [], [f"OK: coverage: {total} source areas: {total - skipped} mapped, {skipped} excluded"]
+
+
+def _parse_name_status_z(raw: bytes) -> set[str]:
+    """Paths from `git diff --name-status -z` output; renames/copies yield both source and destination."""
+    tokens = raw.decode("utf-8", "replace").split("\0")
+    paths: set[str] = set()
+    i = 0
+    while i < len(tokens) and tokens[i]:
+        status = tokens[i]
+        i += 1
+        if status.startswith(("R", "C")) and i + 1 < len(tokens):
+            if tokens[i]:
+                paths.add(tokens[i])
+            if tokens[i + 1]:
+                paths.add(tokens[i + 1])
+            i += 2
+        elif i < len(tokens):
+            if tokens[i]:
+                paths.add(tokens[i])
+            i += 1
+    return paths
+
+
+def _git_out(repo_root: Path, *args: str) -> bytes:
+    return subprocess.run(["git", "-C", str(repo_root), *args], capture_output=True, check=True).stdout
+
+
+def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
+    """Repo-root-relative changed paths: staged + unstaged + untracked (WORKING), or the diff against a rev/range."""
+    try:
+        if rev == "WORKING":
+            staged = _git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached")
+            unstaged = _git_out(repo_root, "diff", "--name-status", "-M", "-z")
+            untracked = _git_out(repo_root, "ls-files", "--others", "--exclude-standard", "-z").decode("utf-8", "replace").split("\0")
+            paths = _parse_name_status_z(staged) | _parse_name_status_z(unstaged) | {p for p in untracked if p}
+        else:
+            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", rev))
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        raise ValueError(f"cannot inspect git changes in {repo_root}: {detail or 'git failed'}") from exc
+    return sorted(paths)
+
+
+def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[list[str], list[str]]:
+    """Verify git-changed files map to systems_in_scope Runtime References or permitted shared files."""
+    try:
+        changed = _changed_git_files(repo_root, rev=rev)
+    except ValueError as exc:
+        return [f"scope: {exc}"], []
+    try:
+        data = parse_progress((brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
+    except (OSError, ProgressParseError):
+        data = {}
+    scope = data.get("systems_in_scope") if isinstance(data.get("systems_in_scope"), list) else []
+    scope_set = {str(s) for s in scope}
+    scope_label = ", ".join(str(s) for s in scope) or "none"
+    active_plan = data.get("active_plan")
+    active_plan_norm = _norm_path(active_plan) if isinstance(active_plan, str) and active_plan.strip() else ""
+    root_res, brain_res = repo_root.resolve(), brain.resolve()
+    brain_rel = brain_res.relative_to(root_res).as_posix() if brain_res.is_relative_to(root_res) else ""
+    brain_prefix = brain_rel + "/" if brain_rel and brain_rel != "." else ""
+    sys_refs = _system_runtime_refs(brain)
+    excluded, issues = _excluded_paths(brain / "systems" / "README.md")
+
+    for f in changed:
+        if brain_prefix and f.startswith(brain_prefix + "systems/"):
+            name = Path(f).name
+            if name in SYSTEM_DOC_SKIP:
+                continue
+            if name.endswith(".md") and Path(f).stem not in scope_set:
+                issues.append(f"scope: system doc '{f}' modified, but '{Path(f).stem}' is not in systems_in_scope ({scope_label})")
+            continue
+        if brain_prefix and f.startswith(brain_prefix):
+            continue
+        if f.startswith(("docs/plans/", "docs/superpowers/", ".obsidian/")) or (active_plan_norm and f == active_plan_norm):
+            continue
+        if any(ex == "." or f == ex or f.startswith(ex + "/") for ex in excluded):
+            continue
+        owners = sorted(name for name, refs in sys_refs.items() if any(r == "." or f == r or f.startswith(r + "/") for r in refs))
+        if any(owner in scope_set for owner in owners):
+            continue
+        if owners:
+            issues.append(f"scope: '{f}' maps to out-of-scope system(s) {', '.join(owners)} (systems_in_scope: {scope_label})")
+        else:
+            issues.append(f"scope: '{f}' is not mapped by any system's Runtime References")
+
+    if issues:
+        return issues, []
+    return [], [f"OK: scope: {len(changed)} changed file(s) within systems_in_scope"]
 
 
 def _git_toplevel(brain: Path) -> Path:
@@ -911,6 +1010,14 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--coverage", action="store_true", help="Also fail if a tracked source directory is mapped by no system's Runtime References and not listed under Excluded Paths in systems/README.md")
     parser.add_argument(
+        "--scope",
+        nargs="?",
+        const="WORKING",
+        default=None,
+        metavar="REV",
+        help="Also fail if git-changed files fall outside systems_in_scope Runtime References (default: working tree + staged + untracked; or pass a git rev/range)",
+    )
+    parser.add_argument(
         "--check-update",
         action=argparse.BooleanOptionalAction,
         default=False,
@@ -934,6 +1041,11 @@ def main(argv: list[str] | None = None) -> int:
         for line in cov_report:
             print(line)
         issues += cov_issues
+    if args.scope is not None:
+        scope_issues, scope_report = check_scope(args.brain, args.repo_root or _git_toplevel(args.brain), rev=args.scope)
+        for line in scope_report:
+            print(line)
+        issues += scope_issues
     for issue in issues:
         print(f"FAIL: {issue}")
     if not args.template and is_empty_brain(args.brain):
@@ -951,7 +1063,7 @@ def main(argv: list[str] | None = None) -> int:
     if issues:
         print(f"{len(issues)} issue(s) found.")
         return 1
-    print(f"OK: {args.brain} is healthy.")
+    print(f"OK: {args.brain} structural validation passed.")
     return 0
 
 

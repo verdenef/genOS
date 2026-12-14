@@ -9,6 +9,7 @@ KERNEL = ROOT / "AGENTS.md"
 
 # Marker text -> the only file (relative to ROOT) allowed to contain it.
 HOMES = {
+    "### Diagnostic Checklist": "guides/prompts/doctor.md",
     "### Auto-Repair Actions": "guides/prompts/doctor.md",
     "Phase 0: Pre-flight Workforce Gate": "guides/prompts/workflow-batch.md",
     "Post-Upgrade Doctor & Proof": "guides/prompts/update.md",
@@ -87,6 +88,12 @@ class TestKernelLayout(unittest.TestCase):
         self.assertIn("relative to the **repository root** (in a sidecar, never under `<genos>/`)", kernel)
         template = (ROOT / "templates/brain/20_PROGRESS.yaml").read_text(encoding="utf-8")
         self.assertIn("# Repository-root-relative path to the active implementation plan", template)
+
+    def test_shutdown_sanity_gate_delegates_shared_checks_to_doctor(self):
+        shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
+        self.assertIn("guides/prompts/doctor.md", shutdown)
+        self.assertNotIn("**Index Synchronization:**", shutdown)
+        self.assertNotIn("**Cross-References:**", shutdown)
 
     def test_commands_section_names_existing_protocol_files(self):
         text = KERNEL.read_text(encoding="utf-8")

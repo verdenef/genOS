@@ -1054,5 +1054,99 @@ class TestUpdateDiscovery(unittest.TestCase):
             self.assertNotIn("genOS 99.0 is available", out_template.getvalue())
 
 
+class TestScope(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.git("init", "-q")
+        self.git("config", "user.name", "t")
+        self.git("config", "user.email", "t@t")
+        self.git("config", "commit.gpgsign", "false")
+        self.brain = make_brain(self.root)
+        (self.brain / "systems" / "Core.md").write_text(
+            "# Core\n\nDepends on [[30_DECISIONS|DEC-001]].\n\n## Runtime References\n- `api/`\n",
+            encoding="utf-8",
+        )
+        (self.brain / "systems" / "Billing.md").write_text(
+            "# Billing\n\n## Runtime References\n- `billing/`\n",
+            encoding="utf-8",
+        )
+        readme = self.brain / "systems" / "README.md"
+        readme.write_text(
+            readme.read_text(encoding="utf-8")
+            + "| [[Billing]] | Domain | Billing logic. | `brain/systems/Billing.md` |\n"
+            + "\n## Excluded Paths\n- `vendor/`: third-party\n",
+            encoding="utf-8",
+        )
+        for rel in ("api/routes.py", "billing/pay.py", "vendor/lib.py"):
+            p = self.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("x = 1\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "baseline")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True)
+
+    def test_structural_validation_message_is_accurate(self):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--repo-root", str(self.root)])
+        self.assertEqual(code, 0)
+        self.assertIn("structural validation passed.", out.getvalue())
+        self.assertNotIn("is healthy.", out.getvalue())
+
+    def test_allowed_in_scope_shared_plan_and_excluded_changes_pass(self):
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        (self.root / "vendor" / "lib.py").write_text("x = 2\n", encoding="utf-8")
+        plan = self.root / "docs" / "plans" / "2026-12-15-m1.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        plan.write_text("- [ ] Task 1\n", encoding="utf-8")
+        (self.brain / "40_BACKLOG.md").write_text((self.brain / "40_BACKLOG.md").read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        issues, report = doctor.check_scope(self.brain, self.root)
+        self.assertEqual(issues, [])
+        self.assertEqual(len(report), 1)
+        self.assertIn("OK: scope:", report[0])
+
+    def test_out_of_scope_code_and_system_doc_fail(self):
+        (self.root / "billing" / "pay.py").write_text("x = 2\n", encoding="utf-8")
+        (self.brain / "systems" / "Billing.md").write_text("# Billing\n\nUpdated.\n\n## Runtime References\n- `billing/`\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root)
+        joined = "\n".join(issues)
+        self.assertIn("billing/pay.py", joined)
+        self.assertIn("Billing", joined)
+        self.assertIn("Billing.md", joined)
+
+    def test_unmapped_deletion_and_cross_system_rename_are_detected(self):
+        # Untracked unmapped file
+        unmapped = self.root / "mystery" / "hack.py"
+        unmapped.parent.mkdir()
+        unmapped.write_text("y = 1\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root)
+        self.assertTrue(any("mystery/hack.py" in i and "not mapped" in i for i in issues), issues)
+        unmapped.unlink()
+
+        # Cross-system staged rename from out-of-scope Billing into in-scope Core
+        self.git("mv", "billing/pay.py", "api/pay.py")
+        issues_rename, _ = doctor.check_scope(self.brain, self.root)
+        self.assertTrue(any("billing/pay.py" in i and "Billing" in i for i in issues_rename), issues_rename)
+
+        # Commit and verify --scope HEAD~1 catches committed out-of-scope diff too
+        self.git("commit", "-q", "-m", "move billing")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), "--repo-root", str(self.root), "--scope", "HEAD~1"])
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: scope:", out.getvalue())
+
+    def test_out_of_scope_unstaged_deletion_is_detected(self):
+        (self.root / "billing" / "pay.py").unlink()
+        issues, _ = doctor.check_scope(self.brain, self.root)
+        self.assertTrue(any("billing/pay.py" in i for i in issues), issues)
+
+
 if __name__ == "__main__":
     unittest.main()

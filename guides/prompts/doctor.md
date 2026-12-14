@@ -6,13 +6,17 @@
 
 `<genos>` is the directory that holds `AGENTS.md`.
 
-Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain --fix --check-update` (use `--template` without `--fix` when checking `templates/brain`). Add `--budget` after the brain path (`doctor.py <genos>/brain --budget`) to also report BOOT overhead against the 32 KiB cap (DEC-015).
+Run when the user issues the `doctor` command. First execute `python <genos>/guides/scripts/doctor.py <genos>/brain --fix --check-update` (use `--template` without `--fix` when checking `templates/brain`). Add `--budget` after the brain path (`doctor.py <genos>/brain --budget`) to also report BOOT overhead against the 32 KiB cap (DEC-015). Add opt-in `--scope [REV]` to verify git-changed files (default: staged + unstaged + untracked; or a git rev/range such as `HEAD~1`) map to `Runtime References` of systems in `systems_in_scope` (or to `## Excluded Paths`, Brain files, or plans).
+
+`doctor.py` performs **deterministic Brain structural validation** only (schema, pointers, indexes, state isolation, wikilinks, roster presence). Exit `0` (`OK: <brain> structural validation passed.`) never claims that project implementation code or tests work.
 
 `--fix` applies only mechanical, lossless repairs (missing PROGRESS keys, `null` lists, bare `[[DEC-XXX]]` links, missing DEC-014 allowlist lines in a sidecar `.gitignore`). Milestone pointer, Index desync, and roster issues stay agent/human repairs. A `NOTICE: Empty Brain` line is not a failure; follow the Empty Brain Protocol. A `NOTICE: roster check skipped` line means `.agents/` and `.cursor/` are absent at the repository root (e.g. gitignored, as in a CI checkout). `NOTICE: genOS upgrade incomplete` means an older updater stopped early: run `update` from the upstream `guides/prompts/update.md`; `NOTICE: <genos>/.gitignore predates DEC-014` means fresh clones miss the kernel: run `--fix`, then `git add <genos>/`. `NOTICE: genOS <version> is available` means a newer release exists on PyPI (24 h OS cache; skipped on `--template`, `CI`, or `GENOS_NO_UPDATE_CHECK`, DEC-023) — surface a 1-line tip to the human without auto-running `update`.
 
 ### Diagnostic Checklist
 
-1. **YAML Validity (`brain/20_PROGRESS.yaml`):** Verify valid YAML. Confirm all required keys exist (`current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`). Confirm `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty — never `null`).
+The canonical home of every shared structural check (`guides/prompts/workflow-shutdown.md` Sanity Gate references it).
+
+1. **YAML Validity (`brain/20_PROGRESS.yaml`):** Verify valid YAML with no unquoted special characters (colons in values, brackets, etc.). Confirm all required keys exist (`current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`). Confirm `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty — never `null`).
 2. **Milestone Pointer Integrity:** Check `current_milestone` points to an actual milestone ID in `50_ROADMAP.md`. Confirm that milestone's status is `active`. Confirm active/planned milestones have `- **Completion criteria:**`.
 3. **Index Synchronization:** Verify every milestone in `50_ROADMAP.md` has an Index row with matching status. Verify every decision in `30_DECISIONS.md` has an Index row with matching status.
 4. **State Isolation:** Confirm `40_BACKLOG.md` has no "Doing" column, no in-progress markers, and no milestone deliverable duplicates. Confirm `00_PROJECT.md` is not empty (unless uninitialized).
