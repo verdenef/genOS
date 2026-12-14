@@ -1,9 +1,11 @@
 import contextlib
 import io
+import json
 import os
 import re
 import subprocess
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -146,3 +148,73 @@ class TestCli(CliCase):
         self.assertEqual(code, 0, out)
         self.assertIn("genOS 3.1 or older is installed", out)
         self.assertEqual(framework_version(agents), framework_version(KERNEL / "AGENTS.md"))
+
+    def test_doctor_tty_auto_checks_update_and_flag_suppresses(self):
+        class Tty(io.StringIO):
+            def isatty(self):
+                return True
+
+        self.run_cli("init", "--sidecar")
+        cache_dir = self.root / "cache"
+        cache_dir.mkdir()
+        (cache_dir / "update_check.json").write_text(
+            json.dumps({"checked_at": time.time(), "latest": "99.0"}),
+            encoding="utf-8",
+        )
+        env = {"GENOS_CACHE_DIR": str(cache_dir), "CI": "", "GENOS_NO_UPDATE_CHECK": ""}
+        with mock.patch.dict(os.environ, env):
+            # Non-TTY stays silent unless --check-update is passed.
+            code, out_non_tty = self.run_cli("doctor")
+            self.assertEqual(code, 0, out_non_tty)
+            self.assertNotIn("genOS 99.0 is available", out_non_tty)
+
+            # Interactive TTY auto-enables --check-update.
+            out_tty = Tty()
+            with contextlib.redirect_stdout(out_tty), contextlib.redirect_stderr(out_tty):
+                code = cli.main(["doctor"])
+            self.assertEqual(code, 0, out_tty.getvalue())
+            self.assertIn("NOTICE: genOS 99.0 is available", out_tty.getvalue())
+
+            # --no-check-update suppresses the TTY check.
+            out_suppressed = Tty()
+            with contextlib.redirect_stdout(out_suppressed), contextlib.redirect_stderr(out_suppressed):
+                code = cli.main(["doctor", "--no-check-update"])
+            self.assertEqual(code, 0, out_suppressed.getvalue())
+            self.assertNotIn("genOS 99.0 is available", out_suppressed.getvalue())
+
+    def test_update_warns_when_pypi_is_newer_than_bundled_package(self):
+        class Tty(io.StringIO):
+            def isatty(self):
+                return True
+
+        self.run_cli("init", "--sidecar")
+        cache_dir = self.root / "cache"
+        cache_dir.mkdir()
+        (cache_dir / "update_check.json").write_text(
+            json.dumps({"checked_at": time.time(), "latest": "99.0"}),
+            encoding="utf-8",
+        )
+        env = {"GENOS_CACHE_DIR": str(cache_dir), "CI": "", "GENOS_NO_UPDATE_CHECK": ""}
+        with mock.patch.dict(os.environ, env):
+            # Non-TTY stays silent without --check-update.
+            code, out_non_tty = self.run_cli("update")
+            self.assertEqual(code, 0, out_non_tty)
+            self.assertNotIn("genOS 99.0 is on PyPI", out_non_tty)
+
+            # Interactive TTY warns even when local files match this older bundled CLI.
+            out_tty = Tty()
+            with contextlib.redirect_stdout(out_tty), contextlib.redirect_stderr(out_tty):
+                code = cli.main(["update"])
+            self.assertEqual(code, 0, out_tty.getvalue())
+            self.assertIn("Already up to date.", out_tty.getvalue())
+            self.assertIn("NOTICE: genOS 99.0 is on PyPI (this CLI package bundles", out_tty.getvalue())
+
+            # --check-update works in non-TTY too; --no-check-update suppresses on TTY.
+            code, out_explicit = self.run_cli("update", "--check-update")
+            self.assertEqual(code, 0, out_explicit)
+            self.assertIn("NOTICE: genOS 99.0 is on PyPI", out_explicit)
+            out_suppressed = Tty()
+            with contextlib.redirect_stdout(out_suppressed), contextlib.redirect_stderr(out_suppressed):
+                code = cli.main(["update", "--no-check-update"])
+            self.assertEqual(code, 0, out_suppressed.getvalue())
+            self.assertNotIn("NOTICE: genOS 99.0 is on PyPI", out_suppressed.getvalue())

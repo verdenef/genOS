@@ -34,6 +34,11 @@ def _init(root: Path, args: argparse.Namespace) -> int:
 def _update(root: Path, args: argparse.Namespace) -> int:
     plan = update.plan_update(root)
     print(f"genOS {plan.installed} is installed; this package ships {plan.bundled}.")
+    check_update = sys.stdout.isatty() if args.check_update is None else args.check_update
+    if check_update:
+        notice = load_script("doctor").update_notice_for_version(plan.bundled, label="bundled")
+        if notice:
+            print(f"NOTICE: {notice}")
     for path in plan.shielded:
         print(f"  shielded  {_rel(path, root)} (project-installed Agency Agent)")
     if not plan.changes and not plan.obsolete:
@@ -67,6 +72,13 @@ def _doctor(root: Path, rest: list[str]) -> int:
     genos = find_install(root)
     if genos is None:
         raise GenosError(f"no genOS install in {root}. Run `genos init` first.")
+    if (
+        sys.stdout.isatty()
+        and "--template" not in rest
+        and "--check-update" not in rest
+        and "--no-check-update" not in rest
+    ):
+        rest = [*rest, "--check-update"]
     return load_script("doctor").main([str(genos / "brain"), *rest])
 
 
@@ -88,6 +100,12 @@ def main(argv: list[str] | None = None) -> int:
     init_parser.add_argument("--hook", action="store_true", help="also install the pre-commit hook that blocks invalid brain commits")
     update_parser = commands.add_parser("update", help="refresh framework files from this package; brain/ and your files are never touched")
     update_parser.add_argument("--yes", action="store_true", help="apply without asking")
+    update_parser.add_argument(
+        "--check-update",
+        action=argparse.BooleanOptionalAction,
+        default=None,
+        help="check PyPI for a newer genOS release than this CLI package (default: on interactive terminals)",
+    )
     commands.add_parser("doctor", add_help=False, help="validate the brain (doctor.py options such as --fix and --budget pass through)")
     commands.add_parser("install-agent", add_help=False, help="install Agency Agents (install_agent.py arguments pass through)")
     args, rest = parser.parse_known_args(argv)
