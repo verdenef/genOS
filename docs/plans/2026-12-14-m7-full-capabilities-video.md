@@ -11,6 +11,7 @@
 ## Global Constraints
 
 - **Palette:** Cool neutral carbon/graphite surfaces (`video/src/theme.ts`: `bg: '#09090c'`, `panel: '#121318'`, `panelElevated: '#1a1c24'`, `panelBorder: '#282b37'`, `dot: '#3d4152'`, `text: '#f4f5f8'`, `muted: '#9499ad'`) with high-chroma vivid red hero accents (`crimson: '#ef233c'`, `crimsonDark: '#991b1b'`, `crimsonSoft: '#ff3b5c'`, `rose: '#ffe4e8'`) and cool emerald-mint (`green: '#34d399'`) for passing checks/diffs. Never use muddy maroon-tinted neutrals (`#0b0608`, `#150b0e`, `#3a1a22`, `#a3858e`), washed-out salmon (`#f87171`), `theme.blue`, `theme.teal`, or navy/cyan hex values anywhere in `video/src/`.
+- **Signature `GenosIcon`:** Preset A (`1.45:1` ANSI QWERTY `G → E → N → O → S` polyline in `viewBox="0 0 256 184"`: `M 116 92 L 44 17.44 L 164 166.56 L 236 17.44 L 20 92`). Thin clean line (`strokeWidth={3.2}`, round caps/joins, `#ef233c → #ff3b5c → #ffe4e8` horizontal gradient, `stdDeviation="3.2"` red glow, subtle `0.22` halo), zero vertex dots, zero box, zero keyboard wireframe or letters. Animated via brief red laser-trace flash (`pathLength={1}`) in `Wordmark` (`Reveal`, `Cta`), static in `Thumbnail`.
 - **Motion & Connectors:** Zero-bounce `snap()` expo-out curves and critically damped `pop()`; curved cubic-Bezier fiber-optic `Beam` traces; no zoom-out scale slams or tilted rubber stamps.
 - **Layout Safe Zone:** All scene visuals stay at or above `y = 820` (`DialogueBox` occupies `y >= 860`). Keep `BrainPanel` at 4 core rows (`570 px`) so `Shutdown` and `Thumbnail` never overflow.
 - **Single Source of Truth:** Dialogue lines, scene lengths, and SFX cues live only in `video/src/script.ts`. Every `line` must be `<= 51` characters (`estimatedWidth <= 1486 px`) and finish typing `>= 1.5 s` before its scene ends, with no `> 4` alternating two-pitch blip runs (`blips.test.ts`).
@@ -20,9 +21,13 @@
 
 ---
 
-### Task 1: Neutral-Carbon Surfaces & High-Chroma Red Accent Overhaul
+### Task 1: Neutral-Carbon Surfaces, Vivid-Red Accent Overhaul & `GenosIcon`
 
 **Files:**
+- Create: `video/src/icon.ts`
+- Create: `video/src/icon.test.ts`
+- Create: `video/src/components/GenosIcon.tsx`
+- Modify: `video/package.json` (add `src/icon.test.ts` to `"test"` script)
 - Modify: `video/src/theme.ts`
 - Modify: `video/src/Main.tsx`
 - Modify: `video/src/components/Window.tsx`
@@ -30,9 +35,24 @@
 - Modify: `video/src/components/BrainPanel.tsx`
 - Modify: `video/src/components/DialogueBox.tsx`
 - Modify: `video/src/components/Stamp.tsx`
+- Modify: `video/src/components/Wordmark.tsx`
+- Modify: `video/src/Thumbnail.tsx`
 - Modify: `video/src/scenes/Build.tsx`
 
-- [ ] **Step 1: Replace muddy maroon neutrals and salmon accents in `video/src/theme.ts`**
+- [ ] **Step 1: Write failing geometry tests in `video/src/icon.test.ts` (TDD red)**
+  - Add `src/icon.test.ts` to `video/package.json` `"test"` script.
+  - Test `GENOS_ICON_POINTS` (`G, E, N, O, S`), `GENOS_ICON_VIEWBOX` (`0 0 256 184`), and `GENOS_ICON_PATH`:
+    - Verifies exact 5-vertex polyline order (`G → E → N → O → S`), exact ANSI X rank ordering (`S.x < E.x < G.x < N.x < O.x`), row Y rank ordering (`E.y === O.y < G.y === S.y < N.y`), and `~1.45:1` bounding-box aspect ratio (`Math.abs(width / height - 1.45) < 0.02`).
+  - Run `npm test` from `video/` to confirm failure before implementing `icon.ts`.
+- [ ] **Step 2: Create `video/src/icon.ts` and `video/src/components/GenosIcon.tsx`**
+  - `video/src/icon.ts`:
+    - `export const GENOS_ICON_VIEWBOX = '0 0 256 184';`
+    - `export const GENOS_ICON_POINTS = [{k:'G',x:116,y:92},{k:'E',x:44,y:17.44},{k:'N',x:164,y:166.56},{k:'O',x:236,y:17.44},{k:'S',x:20,y:92}] as const;`
+    - `export const GENOS_ICON_PATH = 'M 116 92 L 44 17.44 L 164 166.56 L 236 17.44 L 20 92';`
+  - `video/src/components/GenosIcon.tsx`:
+    - Renders SVG (`viewBox={GENOS_ICON_VIEWBOX}`) using `useId()` for unique `<linearGradient>` (`#ef233c` 0%, `#ff3b5c` 60%, `#ffe4e8` 100%) and `<filter>` (`<feGaussianBlur stdDeviation="3.2" />` merged behind `SourceGraphic`) IDs.
+    - Supports `at?: number` (defaults to `-10` static): when `t < at`, returns empty spacer box; draws via `pathLength={1}`, `strokeDasharray="1"`, `strokeDashoffset={1 - snap(t, at, 0.52)}`, with a brief laser-flash boost (`flash = at < 0 ? 0 : ease(t, at, 0.14) * (1 - ease(t, at + 0.28, 0.32))`) raising the `strokeWidth={8}` `#ef233c` under-halo opacity from `0.22` to `0.58`. Core line stays thin (`strokeWidth={3.2}`, `strokeLinecap="round"`, `strokeLinejoin="round"`), zero vertex dots, zero outer box, zero keyboard/letters.
+- [ ] **Step 3: Replace muddy maroon neutrals and salmon accents in `video/src/theme.ts`**
   - Update `theme` to cool carbon/graphite surfaces + high-chroma pure crimson + cool emerald-mint:
     ```ts
     export const theme = {
@@ -53,18 +73,19 @@
       mono: mono.fontFamily,
     };
     ```
-- [ ] **Step 2: Add studio backlight and specular surface separation across shared components**
+- [ ] **Step 4: Add studio backlight, specular surface separation, and `[GenosIcon] genOS` lockup**
   - `video/src/Main.tsx`: add a non-interactive radial studio backlight layer behind the scene `<Sequence>` list (`background: 'radial-gradient(ellipse 75% 55% at 50% 38%, rgba(239, 35, 60, 0.09) 0%, rgba(153, 27, 27, 0.03) 45%, transparent 72%)'`, `pointerEvents: 'none'`).
   - `video/src/components/Window.tsx`: add subtle title-bar fill (`background: 'rgba(255,255,255,0.025)'`) and top specular rim (`inset 0 1px 0 rgba(255,255,255,0.06)` in `boxShadow`, keeping highlight glow `rgba(239,35,60,${0.5 * highlight})`).
   - `video/src/components/PlanCard.tsx`: use `background: theme.panelElevated`, `border: '1.5px solid #343848'`, and `boxShadow: '0 32px 80px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08)'` so overlapping cards cleanly lift off `Terminal`.
   - `video/src/components/BrainPanel.tsx`: give inactive file rows `background: theme.panel` + `boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)'` and active read/write rows high-chroma crimson (`rgba(239,35,60,...)` / `rgba(255,59,92,...)`) glow.
   - `video/src/components/DialogueBox.tsx`, `video/src/components/Stamp.tsx`, `video/src/scenes/Build.tsx`: replace remaining maroon gradient bases (`rgba(28,13,18,...)` / `rgba(22,11,14,...)`) with neutral carbon gradients (`rgba(26,28,36,0.96)` → `rgba(16,17,23,0.96)`) and update `Stamp` / `Build` green borders/glows to match `#34d399`.
-- [ ] **Step 3: Verify tests, typecheck, and visually inspect comparison stills**
+  - `video/src/components/Wordmark.tsx`: pair `<GenosIcon at={at} width={Math.round(size * 0.96)} />` cleanly to the left of `genOS` (`display: 'flex', alignItems: 'center', gap: Math.round(size * 0.14)`), and in `video/src/Thumbnail.tsx` adjust `Wordmark` (`size={136} x={365} y={230}`) so `[GenosIcon] genOS` has clean margin before `BrainPanel`.
+- [ ] **Step 5: Verify tests, typecheck, and visually inspect comparison stills**
   - Run from `video/`: `npm test; npm run typecheck`.
-  - Render comparison stills for `kickoff` (`npx remotion still GenosShowcase out/stills/kickoff.png --frame=671`) and `hook-full` (`--frame=174`), and inspect both via `read_file` to confirm crisp neutral-carbon separation and vivid red accents.
-- [ ] **Step 4: Commit Task 1 on `main` (do not push)**
-  - `git add video/src/theme.ts video/src/Main.tsx video/src/components/Window.tsx video/src/components/PlanCard.tsx video/src/components/BrainPanel.tsx video/src/components/DialogueBox.tsx video/src/components/Stamp.tsx video/src/scenes/Build.tsx`
-  - `git commit -m "feat(video): refine red palette with neutral carbon surfaces and elevated depth"`
+  - Render comparison stills for `kickoff` (`npx remotion still GenosShowcase out/stills/kickoff.png --frame=671`), `hook-full` (`--frame=174`), `reveal` (`--frame=255`), and `thumbnail` (`npx remotion still Thumbnail out/stills/thumbnail-preview.png`), and inspect all four via `read_file` to confirm crisp neutral-carbon separation, vivid red accents, and exact `GenosIcon` thin red-to-white gradient laser trace.
+- [ ] **Step 6: Commit Task 1 on `main` (do not push)**
+  - `git add video/package.json video/src/icon.ts video/src/icon.test.ts video/src/components/GenosIcon.tsx video/src/theme.ts video/src/Main.tsx video/src/components/Window.tsx video/src/components/PlanCard.tsx video/src/components/BrainPanel.tsx video/src/components/DialogueBox.tsx video/src/components/Stamp.tsx video/src/components/Wordmark.tsx video/src/Thumbnail.tsx video/src/scenes/Build.tsx`
+  - `git commit -m "feat(video): neutral carbon surfaces, vivid red accents, and G-E-N-O-S signature icon"`
 
 ---
 
