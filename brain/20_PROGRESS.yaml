@@ -14,7 +14,7 @@ last_agent: agy-agent
 last_ide: antigravity
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M8.1
+current_milestone: M8.2
 
 # Repository-root-relative path to the active implementation plan while executing, or null
 active_plan: null
@@ -24,7 +24,7 @@ current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: [Kernel, Updater]
+systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on: []
@@ -40,4 +40,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Closed M7 as done after human approved M8 (genOS 4.3 Reliability & Update Discovery), split into M8.1 Update Discovery (active) and M8.2 Reliability & Enforcement (planned, 7 Ponytail-trimmed audit fixes). Recorded DEC-023 (24 h OS-cached PyPI update discovery via doctor.py --check-update), wrote spec docs/superpowers/specs/2026-12-15-m8.1-update-discovery-design.md and TDD plan docs/plans/2026-12-15-m8.1-update-discovery.md. Next: execute docs/plans/2026-12-15-m8.1-update-discovery.md."
+session_summary: "Completed M8.1 Update Discovery (commits af30aa9, 05d73ee, 81290e9): added 24 h OS-cached PyPI update check and --check-update to doctor.py, interactive TTY auto-check/stale warning to genos doctor and genos update in src/genos_cli/cli.py, and on-demand prompt wiring in workflow-kickoff.md and doctor.md plus Kernel.md/Updater.md updates with 0 bytes added to AGENTS.md. Verified 256 pytest tests (2 skipped, 124 subtests) and BOOT budget (30916 / 32768 bytes). Closed M8.1 as done and activated M8.2 (Reliability & Enforcement). Next: start a new session and run `kickoff` for M8.2."

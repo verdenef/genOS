@@ -32,8 +32,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M6 | — | done | Brownfield Codebase Digest |
 | M7 | — | done | Visual Workflow Animation |
 | M8 | — | active | genOS 4.3 Reliability & Update Discovery |
-| M8.1 | M8 | active | Update Discovery |
-| M8.2 | M8 | planned | Reliability & Enforcement |
+| M8.1 | M8 | done | Update Discovery |
+| M8.2 | M8 | active | Reliability & Enforcement |
 
 ---
 
@@ -284,7 +284,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M8.1 — Update Discovery
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Notify chat and CLI users when a newer genOS release is on PyPI without polluting `git status`, bloating `AGENTS.md`, or touching offline hooks/CI ([[30_DECISIONS|DEC-023]]).
 - **Deliverables:**
   - 24 h OS-cached PyPI version check (`timeout=1.5s`, silent fail, `CI`/`GENOS_NO_UPDATE_CHECK` guards) and `--check-update` / `--no-check-update` in `guides/scripts/doctor.py`.
@@ -299,12 +299,13 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater
 - **Spec:** `docs/superpowers/specs/2026-12-15-m8.1-update-discovery-design.md`
 - **Plan:** `docs/plans/2026-12-15-m8.1-update-discovery.md`
+- **Closed:** 2026-12-15: PyPI update discovery implemented in doctor.py, genos_cli, kickoff/doctor prompts, and system docs; 256 pytest tests and BOOT budget passed.
 
 ---
 
 ## M8.2 — Reliability & Enforcement
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Resolve the 7 verified reliability findings from the 4.2.1 static audit with senior restraint, keeping existing Brain schemas, agent rosters, and the 32 KiB BOOT budget intact.
 - **Deliverables:**
   - Pre-commit `hook.py` validates the exact staged Git index snapshot of `brain/` in a temporary directory.
