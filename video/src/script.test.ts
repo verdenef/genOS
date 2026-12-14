@@ -23,7 +23,7 @@ test('each scene has one short dialogue line', () => {
       ['stack', 'Personas, AST call graphs, and senior restraint.'],
       ['build', 'Tiered subagents build, test, and audit each task.'],
       ['shutdown', 'Type shutdown. Sanity Gate saves clean state.'],
-      ['handoff', 'Next day. New IDE. It picks up where you left off.'],
+      ['handoff', 'Switch agents or harnesses. Same brain, zero loss.'],
       ['shield', 'Upgrade anytime. Your brain stays 100% shielded.'],
       ['anywhere', 'Any agent that reads your repo. 7 stack profiles.'],
       ['cta', 'One command. Root or sidecar. Never start at zero.'],

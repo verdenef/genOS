@@ -104,11 +104,13 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'handoff',
-    line: 'Next day. New IDE. It picks up where you left off.',
+    line: 'Switch agents or harnesses. Same brain, zero loss.',
     targetSeconds: 12,
     sfx: [
       {atSeconds: 0.0, name: 'whoosh'},
       {atSeconds: 1.5, name: 'whoosh'},
+      {atSeconds: 5.2, name: 'whoosh'},
+      {atSeconds: 8.8, name: 'pop'},
     ],
   },
   {
