@@ -9,6 +9,13 @@ export const BLIP_PITCHES = [494, 554, 622, 659];
 
 export const BLIP_STYLES = Object.freeze(['soft', 'chip', 'warm', 'pluck', 'chirp']);
 
+/** Playback-rate ratios for the four variants of the human's own blip (>1 = higher and shorter). */
+export const GAME_BLIP_RATIOS = Object.freeze([0.94, 1.0, 1.06, 1.12]);
+
+/** Every style sfxFiles accepts: the synthesized ones plus 'game' (the human's recorded blip). */
+export const ALL_STYLES = Object.freeze([...BLIP_STYLES, 'game']);
+const RESAMPLE_FADE = 0.003;
+
 const TAU = Math.PI * 2;
 const ATTACK = 0.003;
 const END_FADE = 0.02;
@@ -148,30 +155,96 @@ const STYLE_RENDERERS = {
 const STYLE_PEAK = {soft: 0.6, chip: 0.5, warm: 0.6, pluck: 0.6, chirp: 0.6};
 
 function assertStyle(style) {
-  if (!Object.hasOwn(STYLE_RENDERERS, style)) throw new Error(`Unknown blip style: ${style} (expected one of ${BLIP_STYLES.join(', ')})`);
+  if (!ALL_STYLES.includes(style)) throw new Error(`Unknown blip style: ${style} (expected one of ${ALL_STYLES.join(', ')})`);
 }
 
 export function blip(style, pitchHz, seconds = 0.05) {
   assertStyle(style);
+  if (style === 'game') throw new Error("Blip style 'game' is derived from a recorded source; use gameBlips()");
   return normalize(STYLE_RENDERERS[style](lengthOf(seconds), pitchHz), STYLE_PEAK[style]);
 }
 
 /** Which of the four pitches word i uses: a gentle non-monotone walk (1, 0, 3, 2, 1, 0, ...). */
 export const pitchIndexForWord = (i) => (i * 3 + 1) % 4;
 
-/** ~2.5 s of 14 blips at caption pace (0.15 s apart, a pause after word 7), cycling the four pitches. */
-export function demoLine(style) {
-  assertStyle(style);
+/** Lay 14 blips out on the caption-pace timeline (0.15 s apart, a pause after word 7), 2.5 s total. */
+function layOutLine(pick) {
   const out = new Float32Array(lengthOf(2.5));
-  const pitched = BLIP_PITCHES.map((f) => blip(style, f));
   let t = 0.1;
   for (let i = 0; i < 14; i++) {
-    const b = pitched[pitchIndexForWord(i)];
-    out.set(b, lengthOf(t));
+    out.set(pick(pitchIndexForWord(i)), lengthOf(t));
     t += i === 6 ? 0.4 : 0.15;
   }
   return out;
 }
+
+/** ~2.5 s of 14 blips at caption pace, cycling the four pitches. */
+export function demoLine(style) {
+  assertStyle(style);
+  const pitched = BLIP_PITCHES.map((f) => blip(style, f));
+  return layOutLine((k) => pitched[k]);
+}
+
+/** Same timing as demoLine, from ready-made blips; vary:false always uses the ratio-1.0 blip. */
+export function demoLineFromBlips(blips, {vary}) {
+  const base = blips[GAME_BLIP_RATIOS.indexOf(1)];
+  return layOutLine((k) => (vary ? blips[k] : base));
+}
+
+/**
+ * Decode 16-bit PCM mono WAV, walking RIFF chunks (extra chunks are skipped).
+ * Throws on anything else.
+ */
+export function decodeWav(buffer) {
+  if (buffer.length < 12 || buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WAVE') {
+    throw new Error('Not a RIFF/WAVE file');
+  }
+  let fmt = null;
+  let pos = 12;
+  while (pos + 8 <= buffer.length) {
+    const id = buffer.toString('ascii', pos, pos + 4);
+    const size = buffer.readUInt32LE(pos + 4);
+    const body = pos + 8;
+    if (id === 'fmt ') {
+      fmt = {
+        format: buffer.readUInt16LE(body),
+        channels: buffer.readUInt16LE(body + 2),
+        sampleRate: buffer.readUInt32LE(body + 4),
+        bits: buffer.readUInt16LE(body + 14),
+      };
+    } else if (id === 'data') {
+      if (!fmt) throw new Error('WAV data chunk before fmt chunk');
+      if (fmt.format !== 1) throw new Error(`Unsupported WAV format ${fmt.format}: need PCM`);
+      if (fmt.channels !== 1) throw new Error(`Unsupported WAV: need mono, got ${fmt.channels} channels`);
+      if (fmt.bits !== 16) throw new Error(`Unsupported WAV: need 16-bit, got ${fmt.bits}-bit`);
+      const n = Math.floor(Math.min(size, buffer.length - body) / 2);
+      const samples = new Float32Array(n);
+      for (let i = 0; i < n; i++) samples[i] = buffer.readInt16LE(body + i * 2) / 32768;
+      return {samples, sampleRate: fmt.sampleRate};
+    }
+    pos = body + size + (size % 2);
+  }
+  throw new Error('WAV has no data chunk');
+}
+
+/** Linear-interpolation resample: ratio > 1 raises pitch and shortens; ends with a short fade to 0. */
+export function resample(samples, ratio) {
+  const n = Math.max(1, Math.round(samples.length / ratio));
+  const out = new Float32Array(n);
+  const last = samples.length - 1;
+  for (let i = 0; i < n; i++) {
+    const pos = Math.min(i * ratio, last);
+    const i0 = Math.floor(pos);
+    const frac = pos - i0;
+    out[i] = samples[i0] + frac * (samples[Math.min(i0 + 1, last)] - samples[i0]);
+  }
+  const fadeN = Math.min(n, lengthOf(RESAMPLE_FADE));
+  for (let k = 0; k < fadeN; k++) out[n - 1 - k] *= 0.5 - 0.5 * Math.cos((Math.PI * k) / fadeN);
+  return out;
+}
+
+/** The four pitch variants of the recorded blip. */
+export const gameBlips = (source) => GAME_BLIP_RATIOS.map((ratio) => resample(source, ratio));
 
 /** ~0.12 s: sine sweeping quickly down from 880 Hz to 330 Hz. */
 export function pop() {
@@ -217,10 +290,15 @@ export function whoosh() {
 }
 
 /** Every committed sound file, by output name, with blips in the chosen style. */
-export function sfxFiles(style) {
+export function sfxFiles(style, {blipSource} = {}) {
   assertStyle(style);
   const files = {};
-  BLIP_PITCHES.forEach((f, i) => (files[`blip-${i}`] = blip(style, f)));
+  if (style === 'game') {
+    if (!blipSource) throw new Error("Style 'game' needs a blip source (assets/sfx/type-blip.wav)");
+    gameBlips(blipSource).forEach((b, i) => (files[`blip-${i}`] = b));
+  } else {
+    BLIP_PITCHES.forEach((f, i) => (files[`blip-${i}`] = blip(style, f)));
+  }
   files.pop = pop();
   files.tick = tick();
   files.whoosh = whoosh();

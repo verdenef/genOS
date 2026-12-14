@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BLIP_STYLES, SAMPLE_RATE, blip, demoLine, encodeWav, pop, sfxFiles, tick, whoosh} from './sfx-lib.mjs';
+import {readFileSync} from 'node:fs';
+import {BLIP_STYLES, GAME_BLIP_RATIOS, SAMPLE_RATE, blip, decodeWav, demoLine, demoLineFromBlips, encodeWav, gameBlips, pop, resample, sfxFiles, tick, whoosh} from './sfx-lib.mjs';
 
 const seconds = (samples) => samples.length / SAMPLE_RATE;
 const peak = (samples) => samples.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
@@ -127,4 +128,91 @@ test('sfxFiles names the seven output files', () => {
   const blips = ['blip-0', 'blip-1', 'blip-2', 'blip-3'].map((name) => encodeWav(files[name]));
   assert.equal(new Set(blips.map((b) => b.toString('base64'))).size, 4);
   for (const samples of Object.values(files)) assert.ok(44 + 2 * samples.length < 64 * 1024);
+});
+
+// ---- game-sound blips (derived from the human's own type-blip.wav) ----
+
+const realWav = () => readFileSync(new URL('../assets/sfx/type-blip.wav', import.meta.url));
+const fakeSource = () => Float32Array.from({length: 1985}, (_, i) => 0.5 * Math.sin(i * 0.2) * Math.exp(-i / 600));
+
+test('decodeWav round-trips encodeWav output (within 16-bit quantisation)', () => {
+  const samples = new Float32Array([0, 0.5, -0.5, 0.25, -1, 1]);
+  const {samples: back, sampleRate} = decodeWav(encodeWav(samples, 22050));
+  assert.equal(sampleRate, 22050);
+  assert.equal(back.length, samples.length);
+  for (let i = 0; i < samples.length; i++) assert.ok(Math.abs(back[i] - samples[i]) < 1e-4, `sample ${i}`);
+});
+
+test('decodeWav skips extra chunks before data', () => {
+  const wav = encodeWav(new Float32Array([0.5, -0.5]));
+  const list = Buffer.concat([Buffer.from('LIST', 'ascii'), Buffer.from([3, 0, 0, 0]), Buffer.from([1, 2, 3, 0])]); // odd size + pad byte
+  const withList = Buffer.concat([wav.subarray(0, 36), list, wav.subarray(36)]);
+  const {samples} = decodeWav(withList);
+  assert.equal(samples.length, 2);
+  assert.ok(Math.abs(samples[0] - 0.5) < 1e-4);
+});
+
+test('decodeWav rejects stereo, 8-bit and non-WAV input', () => {
+  const stereo = encodeWav(new Float32Array(4));
+  stereo.writeUInt16LE(2, 22);
+  assert.throws(() => decodeWav(stereo), /mono/i);
+  const eight = encodeWav(new Float32Array(4));
+  eight.writeUInt16LE(8, 34);
+  assert.throws(() => decodeWav(eight), /16-bit/i);
+  assert.throws(() => decodeWav(Buffer.from('not a wav file at all, really')), /RIFF|WAVE/);
+});
+
+test('resample at ratio 1.0 is the identity except for the end fade', () => {
+  const src = fakeSource();
+  const out = resample(src, 1);
+  assert.equal(out.length, src.length);
+  const fade = Math.ceil(0.003 * SAMPLE_RATE) + 1;
+  for (let i = 0; i < src.length - fade; i++) assert.ok(Math.abs(out[i] - src[i]) < 1e-6, `sample ${i}`);
+});
+
+test('resample at ratio 1.12 shortens to about n/1.12 and ends near zero', () => {
+  const src = Float32Array.from({length: 1985}, () => 0.5);
+  const out = resample(src, 1.12);
+  assert.ok(Math.abs(out.length - src.length / 1.12) <= 2, `length ${out.length}`);
+  assert.ok(Math.abs(out[out.length - 1]) < 0.01);
+});
+
+test('resample ratio below 1 lengthens', () => {
+  assert.ok(resample(fakeSource(), 0.94).length > fakeSource().length);
+});
+
+test('gameBlips gives four distinct, deterministic variants at the declared ratios', () => {
+  assert.deepEqual(GAME_BLIP_RATIOS, [0.94, 1.0, 1.06, 1.12]);
+  const a = gameBlips(fakeSource());
+  const b = gameBlips(fakeSource());
+  assert.equal(a.length, 4);
+  assert.equal(new Set(a.map((x) => encodeWav(x).toString('base64'))).size, 4);
+  a.forEach((x, i) => assert.ok(encodeWav(x).equals(encodeWav(b[i]))));
+  assert.ok(a[0].length > a[1].length && a[1].length > a[2].length && a[2].length > a[3].length);
+});
+
+test("sfxFiles('game') needs a blip source and then names the seven files", () => {
+  assert.throws(() => sfxFiles('game'), /blip source/i);
+  const files = sfxFiles('game', {blipSource: fakeSource()});
+  assert.deepEqual(Object.keys(files).sort(), ['blip-0', 'blip-1', 'blip-2', 'blip-3', 'pop', 'tick', 'whoosh']);
+  for (const samples of Object.values(files)) assert.ok(samples instanceof Float32Array);
+  assert.equal(files['blip-1'].length, fakeSource().length);
+});
+
+test('demoLineFromBlips lasts about 2.5 s; vary:false uses only the ratio-1.0 blip', () => {
+  const blips = gameBlips(fakeSource());
+  const varied = demoLineFromBlips(blips, {vary: true});
+  const same = demoLineFromBlips(blips, {vary: false});
+  assert.ok(Math.abs(seconds(varied) - 2.5) < 0.01 && Math.abs(seconds(same) - 2.5) < 0.01);
+  assert.ok(!encodeWav(varied).equals(encodeWav(same)));
+  const only = demoLineFromBlips([blips[1], blips[1], blips[1], blips[1]], {vary: true});
+  assert.ok(encodeWav(only).equals(encodeWav(same)));
+});
+
+test('the real type-blip.wav is 44.1 kHz and about 45 ms', () => {
+  const {samples, sampleRate} = decodeWav(realWav());
+  assert.equal(sampleRate, 44100);
+  assert.ok(Math.abs(samples.length / sampleRate - 0.045) < 0.003, `${samples.length / sampleRate} s`);
+  assert.ok(peak(samples) > 0.05);
+  for (const b of gameBlips(samples)) assert.ok(Math.abs(b[b.length - 1]) < 0.01);
 });
