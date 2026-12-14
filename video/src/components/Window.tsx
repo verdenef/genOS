@@ -1,0 +1,38 @@
+import type {FC, ReactNode} from 'react';
+import {theme} from '../theme';
+
+/** A generic app window: dark panel, three neutral dots, centered text title. No product chrome. */
+export const Window: FC<{title: string; x: number; y: number; w: number; h: number; highlight?: number; children?: ReactNode}> = ({
+  title,
+  x,
+  y,
+  w,
+  h,
+  highlight = 0,
+  children,
+}) => (
+  <div
+    style={{
+      position: 'absolute',
+      left: x,
+      top: y,
+      width: w,
+      height: h,
+      background: theme.panel,
+      border: `2px solid ${highlight > 0 ? theme.blueSoft : theme.panelBorder}`,
+      borderRadius: 18,
+      overflow: 'hidden',
+      boxShadow: `0 30px 80px rgba(0,0,0,0.45), 0 0 ${40 * highlight}px rgba(96,165,250,${0.5 * highlight})`,
+    }}
+  >
+    <div style={{height: 52, display: 'flex', alignItems: 'center', padding: '0 20px', borderBottom: `1px solid ${theme.panelBorder}`}}>
+      <div style={{display: 'flex', gap: 10}}>
+        {[0, 1, 2].map((i) => (
+          <div key={i} style={{width: 14, height: 14, borderRadius: 7, background: '#3a4566'}} />
+        ))}
+      </div>
+      <div style={{flex: 1, textAlign: 'center', marginRight: 62, fontFamily: theme.sans, fontSize: 22, color: theme.muted}}>{title}</div>
+    </div>
+    <div style={{padding: 28}}>{children}</div>
+  </div>
+);
