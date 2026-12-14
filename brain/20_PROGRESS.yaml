@@ -28,7 +28,7 @@ systems_in_scope: [Showcase]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M7 brainstorm: design spec for the visual workflow animation (owner: claude-code@claude-desktop, since: 2026-12-14)"
+  - "M7 showcase video: spec approved; plan docs/plans/2026-12-14-m7-showcase-video.md written, awaiting execution (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:
