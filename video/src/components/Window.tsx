@@ -22,10 +22,10 @@ export const Window: FC<{title: string; x: number; y: number; w: number; h: numb
       border: `2px solid ${highlight > 0 ? theme.crimsonSoft : theme.panelBorder}`,
       borderRadius: 18,
       overflow: 'hidden',
-      boxShadow: `0 30px 80px rgba(0,0,0,0.45), 0 0 ${40 * highlight}px rgba(220,38,38,${0.5 * highlight})`,
+      boxShadow: `0 30px 80px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06), 0 0 ${40 * highlight}px rgba(239,35,60,${0.5 * highlight})`,
     }}
   >
-    <div style={{height: 52, display: 'flex', alignItems: 'center', padding: '0 20px', borderBottom: `1px solid ${theme.panelBorder}`}}>
+    <div style={{height: 52, display: 'flex', alignItems: 'center', padding: '0 20px', background: 'rgba(255,255,255,0.025)', borderBottom: `1px solid ${theme.panelBorder}`}}>
       <div style={{display: 'flex', gap: 10}}>
         {[0, 1, 2].map((i) => (
           <div key={i} style={{width: 14, height: 14, borderRadius: 7, background: theme.dot}} />

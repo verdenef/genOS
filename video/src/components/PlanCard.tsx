@@ -14,10 +14,10 @@ export const PlanCard: FC<{x: number; y: number; w: number; tasks: string[]; at:
         top: y,
         width: w,
         padding: '26px 32px',
-        background: theme.panel,
-        border: `2px solid ${theme.panelBorder}`,
+        background: theme.panelElevated,
+        border: '1.5px solid #343848',
         borderRadius: 18,
-        boxShadow: '0 30px 80px rgba(0,0,0,0.5)',
+        boxShadow: '0 32px 80px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08)',
         opacity: enter,
         transform: `translateX(${(1 - enter) * 120}px)`,
       }}

@@ -18,6 +18,15 @@ export const Main: FC<MainProps> = ({hasMusic}) => {
 
   return (
     <AbsoluteFill style={{background: theme.bg}}>
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background:
+            'radial-gradient(ellipse 75% 55% at 50% 38%, rgba(239, 35, 60, 0.09) 0%, rgba(153, 27, 27, 0.03) 45%, transparent 72%)',
+          pointerEvents: 'none',
+        }}
+      />
       {SCENES.map((scene, i) => {
         const slot = slots[i];
         const Scene = SCENE_COMPONENTS[scene.id];

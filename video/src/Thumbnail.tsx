@@ -7,7 +7,16 @@ import {theme} from './theme';
 /** 1280×720 YouTube/README thumbnail: wordmark, promise, and a glowing brain/. */
 export const Thumbnail: FC = () => (
   <AbsoluteFill style={{background: theme.bg}}>
-    <Wordmark at={-10} size={170} x={330} y={230} />
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        background:
+          'radial-gradient(ellipse 75% 55% at 50% 38%, rgba(239, 35, 60, 0.09) 0%, rgba(153, 27, 27, 0.03) 45%, transparent 72%)',
+        pointerEvents: 'none',
+      }}
+    />
+    <Wordmark at={-10} size={136} x={365} y={230} />
     <div
       style={{
         position: 'absolute',

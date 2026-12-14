@@ -25,9 +25,9 @@ export const Stamp: FC<{text: string; at: number; x: number; y: number; w?: numb
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'linear-gradient(135deg, rgba(22, 11, 14, 0.96) 0%, rgba(14, 34, 24, 0.96) 100%)',
+        background: 'linear-gradient(135deg, rgba(26, 28, 36, 0.96) 0%, rgba(12, 30, 26, 0.96) 100%)',
         border: `2px solid ${theme.green}`,
-        boxShadow: '0 18px 48px rgba(0,0,0,0.45), 0 0 28px rgba(34,197,94,0.2)',
+        boxShadow: '0 18px 48px rgba(0,0,0,0.5), 0 0 28px rgba(52,211,153,0.2)',
         opacity: fade,
         transform: `translateY(${(1 - p) * 16}px)`,
         clipPath: `inset(0 ${((1 - p) * 100).toFixed(2)}% 0 0 round 14px)`,
@@ -41,7 +41,7 @@ export const Stamp: FC<{text: string; at: number; x: number; y: number; w?: numb
           bottom: 0,
           width: 140,
           left: `${interpolate(sweep, [0, 1], [-30, 120])}%`,
-          background: 'linear-gradient(90deg, transparent, rgba(34, 197, 94, 0.22), transparent)',
+          background: 'linear-gradient(90deg, transparent, rgba(52, 211, 153, 0.22), transparent)',
           transform: 'skewX(-20deg)',
           opacity: sweep > 0 && sweep < 1 ? 1 - Math.abs(sweep * 2 - 1) : 0,
         }}
@@ -60,7 +60,7 @@ export const Stamp: FC<{text: string; at: number; x: number; y: number; w?: numb
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 0 18px rgba(34,197,94,0.45)',
+            boxShadow: '0 0 18px rgba(52,211,153,0.45)',
           }}
         >
           ✓
@@ -77,8 +77,8 @@ export const Stamp: FC<{text: string; at: number; x: number; y: number; w?: numb
           letterSpacing: '0.08em',
           padding: '6px 14px',
           borderRadius: 8,
-          background: 'rgba(34,197,94,0.14)',
-          border: '1px solid rgba(34,197,94,0.45)',
+          background: 'rgba(52,211,153,0.14)',
+          border: '1px solid rgba(52,211,153,0.45)',
           color: theme.green,
         }}
       >

@@ -31,7 +31,7 @@ export const DialogueBox: FC<{schedule: TypedChar[]; startSeconds: number; scene
         padding: `${BOX.paddingY}px ${BOX.paddingX}px`,
         borderRadius: BOX.radius,
         border: `${BOX.border}px solid ${theme.panelBorder}`,
-        background: 'linear-gradient(180deg, rgba(28,13,18,0.96) 0%, rgba(16,8,11,0.96) 100%)',
+        background: 'linear-gradient(180deg, rgba(26,28,36,0.96) 0%, rgba(16,17,23,0.96) 100%)',
         boxShadow: '0 18px 48px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05)',
         opacity,
         transform: `translateY(${rise}px)`,

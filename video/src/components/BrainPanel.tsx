@@ -41,8 +41,13 @@ export const BrainPanel: FC<{x: number; y: number; w: number; glows?: Glow[]; ap
               fontSize: 28,
               color: level > 0.5 ? theme.text : theme.muted,
               border: `2px solid ${level > 0 ? (write ? theme.crimson : theme.crimsonSoft) : theme.panelBorder}`,
-              background: write ? `rgba(220,38,38,${0.3 * level})` : `rgba(248,113,113,${0.12 * level})`,
-              boxShadow: `0 0 ${30 * level}px rgba(220,38,38,${0.48 * level})`,
+              background:
+                level > 0
+                  ? write
+                    ? `rgba(239,35,60,${0.3 * level})`
+                    : `rgba(255,59,92,${0.14 * level})`
+                  : theme.panel,
+              boxShadow: `inset 0 1px 0 rgba(255,255,255,0.04), 0 0 ${30 * level}px rgba(239,35,60,${0.5 * level})`,
               opacity: enter,
               transform: `translateY(${(1 - enter) * 40}px)`,
             }}
