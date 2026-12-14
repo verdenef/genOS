@@ -53,6 +53,7 @@ export function sceneWords(
   if (wordTimes.length !== tokens.length) {
     throw new Error(`wordTimes has ${wordTimes.length} entries but the caption has ${tokens.length} words: ${caption}`);
   }
-  const lastEnd = Math.min(wordTimes[wordTimes.length - 1] + 0.6, targetSeconds - window.tailSeconds);
+  const lastStart = wordTimes[wordTimes.length - 1];
+  const lastEnd = Math.max(lastStart, Math.min(lastStart + 0.6, targetSeconds - window.tailSeconds));
   return tokens.map((text, i) => ({text, start: wordTimes[i], end: i + 1 < wordTimes.length ? wordTimes[i + 1] : lastEnd}));
 }

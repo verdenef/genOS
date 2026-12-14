@@ -53,3 +53,22 @@ test('blipSchedule takes its variant count from opts', () => {
   const schedule = blipSchedule(words, [], {variants: 2, skipNearCueSeconds: 0.12});
   for (const b of schedule) assert.ok(b.variant === 0 || b.variant === 1);
 });
+
+test('blipSchedule avoids long two-pitch sing-song runs in every scene', () => {
+  for (const scene of SCENES) {
+    const v = blipSchedule(sceneWords(scene, CAPTION_WINDOW), scene.sfx).map((b) => b.variant);
+    let run = 2;
+    for (let i = 2; i < v.length; i++) {
+      run = v[i] === v[i - 2] ? run + 1 : 2;
+      assert.ok(run <= 4, `${scene.id}: alternating run in ${v.join('')}`);
+    }
+  }
+});
+
+test('blipSchedule gives punctuation-only words no blip', () => {
+  const list = [word('hello', 0), word('—', 1), word('world', 2), word('42', 3), word('!?', 4)];
+  assert.deepEqual(
+    blipSchedule(list, []).map((b) => b.atSeconds),
+    [0, 2, 3],
+  );
+});
