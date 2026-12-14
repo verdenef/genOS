@@ -30,6 +30,6 @@ export const Kickoff: FC = () => (
     {reads.map((g) => (
       <Beam key={g.file} from={brainRow(g.file, BRAIN.x, BRAIN.y)} to={TERMINAL_PORT} at={g.from} />
     ))}
-    <PlanCard x={560} y={470} w={620} tasks={PLAN_TASKS} at={6.0} ticks={[Infinity, Infinity, Infinity, Infinity]} />
+    <PlanCard x={560} y={470} w={600} tasks={PLAN_TASKS} at={6.0} ticks={[Infinity, Infinity, Infinity, Infinity]} />
   </AbsoluteFill>
 );

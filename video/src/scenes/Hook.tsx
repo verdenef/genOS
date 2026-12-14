@@ -8,7 +8,7 @@ const SLAM = ['Every.', 'Single.', 'Session.'];
 export const Hook: FC = () => {
   const {t, fps} = useT();
   const glitching = t > 3.0 && t < 3.8;
-  const jitter = glitching ? Math.sin(t * 90) * 14 : 0;
+  const jitter = glitching ? Math.sin(t * 20) * 14 : 0;
   const reply = ease(t, 1.6, 0.3) * (1 - ease(t, 3.6, 0.25));
   return (
     <AbsoluteFill style={{fontFamily: theme.sans}}>

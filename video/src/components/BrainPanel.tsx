@@ -16,9 +16,10 @@ export const brainRow = (i: number, x: number, y: number) => ({x, y: y + ROW_TOP
 /** The brain/ folder: four file rows that glow when read (soft teal) or written (solid teal). */
 export const BrainPanel: FC<{x: number; y: number; w: number; glows?: Glow[]; appearAt?: number}> = ({x, y, w, glows = [], appearAt}) => {
   const {t, fps} = useT();
+  const headEnter = appearAt === undefined ? 1 : Math.min(1, pop(t, appearAt, fps));
   return (
     <div style={{position: 'absolute', left: x, top: y, width: w}}>
-      <div style={{height: ROW_TOP, fontFamily: theme.sans, fontSize: 40, fontWeight: 800, color: theme.tealSoft}}>brain/</div>
+      <div style={{height: ROW_TOP, fontFamily: theme.sans, fontSize: 40, fontWeight: 800, color: theme.tealSoft, opacity: headEnter, transform: `translateY(${(1 - headEnter) * 40}px)`}}>brain/</div>
       {BRAIN_FILES.map((name, i) => {
         const glow = glows.find((g) => g.file === i && t >= g.from && t <= g.to + 0.4);
         const level = glow ? Math.min(ease(t, glow.from, 0.15), 1 - ease(t, glow.to, 0.4)) : 0;

@@ -53,7 +53,7 @@ export const Main: FC<MainProps> = ({hasMusic, sfx}) => {
           </Sequence>
         );
       })}
-      {hasMusic ? <Html5Audio src={staticFile('music.mp3')} loop volume={(f) => musicVolume(f, voiceWindows, durationInFrames)} /> : null}
+      {hasMusic ? <Html5Audio src={staticFile('music.mp3')} loop loopVolumeCurveBehavior="extend" volume={(f) => musicVolume(f, voiceWindows, durationInFrames)} /> : null}
     </AbsoluteFill>
   );
 };

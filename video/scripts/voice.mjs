@@ -18,13 +18,18 @@ async function loadManifest() {
 
 const saveManifest = (manifest) => writeFile(manifestUrl, JSON.stringify(manifest, null, 2) + '\n');
 
-async function check() {
-  const manifest = await loadManifest();
+async function staleWithMissingFiles(manifest) {
   const stale = staleSceneIds(SCENES, manifest, VOICE_SETTINGS);
   for (const scene of SCENES) {
     const entry = manifest.scenes[scene.id];
     if (entry && !stale.includes(scene.id) && !(await exists(new URL(entry.file, publicDir)))) stale.push(scene.id);
   }
+  return stale;
+}
+
+async function check() {
+  const manifest = await loadManifest();
+  const stale = await staleWithMissingFiles(manifest);
   if (stale.length > 0) {
     console.error(`Voice cache out of date for: ${stale.join(', ')}. Run: npm run voice`);
     process.exit(1);
@@ -52,7 +57,7 @@ async function generate() {
   }
   await mkdir(voiceDir, {recursive: true});
 
-  const stale = staleSceneIds(SCENES, manifest, VOICE_SETTINGS);
+  const stale = await staleWithMissingFiles(manifest);
   for (const scene of SCENES.filter((s) => stale.includes(s.id))) {
     const hash = sceneHash({narration: scene.narration, voiceId, modelId, voiceSettings: VOICE_SETTINGS});
     const response = await fetch(
