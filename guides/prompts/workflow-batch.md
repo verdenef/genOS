@@ -62,7 +62,7 @@ Once the Workforce Gate passes:
      - Detect the active milestone and systems currently in focus.
      - Cluster **2 to 4 cohesive, related tasks** from the active milestone deliverables and `## Todo` to maximize focus and protect context limits.
 2. Verify the local git working tree is clean (`git status --short`) before starting.
-3. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
+3. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then write the contract's `systems_in_scope` into `20_PROGRESS.yaml` (doctor reads it there) and checkpoint the first task into `working_on` before starting.
 
 ---
 
@@ -78,27 +78,28 @@ Iterate through the batch one task at a time. For each item:
 
 ### Step B: Deterministic Verification & QA Auditor Review
 1. **Deterministic Verification (separate from AI judgment):**
-   - Run applicable unit tests, build/type/lint checks, and `python <genos>/guides/scripts/doctor.py <genos>/brain --scope` (when system `Runtime References` are populated). Record exact commands and exit codes.
+   - Run applicable unit tests, build/type/lint checks, and `python <genos>/guides/scripts/doctor.py <genos>/brain --scope` only when every `systems_in_scope` system declares `Runtime References` that map the files the batch may touch; otherwise skip it and record `scope: not run (unmapped)` under Verification. Record exact commands and exit codes.
 2. **QA Auditor Review (`independent-subagent` vs `self-review`):**
-   - **Preferred (`QA Mode: independent-subagent`):** Where the host runtime supports subagents (e.g., Claude Code Task subagent, Antigravity `invoke_subagent` read-only reviewer, Cursor subagents), dispatch a **fresh, read-only reviewer subagent** with zero Builder chat history. Supply it directly with:
+   - **Preferred (`QA Mode: independent-subagent`):** Where the host runtime supports subagents (e.g., Claude Code subagent (Agent/Task tool), Antigravity `invoke_subagent`, Cursor subagents), dispatch a **fresh reviewer subagent** with zero Builder chat history; where read-only mode is unavailable, instruct it to make no edits. Supply it directly with:
      1. The registered QA Auditor definition file path from `brain/60_AGENTS.md` (e.g., `.agents/skills/<qa-agent>/SKILL.md` or `.cursor/rules/<qa-agent>.mdc`)
      2. Exact roadmap/backlog acceptance criteria, relevant `DEC-XXX` decisions, and `systems_in_scope` invariants
-     3. The actual `git diff` (staged + unstaged + untracked files)
+     3. The actual changes: `git diff HEAD` plus contents of new files from `git ls-files --others --exclude-standard`
      4. Exact deterministic test/build command outputs
    - **Fallback (`QA Mode: self-review`):** Only when the host runtime lacks subagent support, adopt the QA Auditor persona in the current session, audit the actual `git diff` against acceptance criteria, record `QA Mode: self-review`, and state that independent context isolation was unavailable. Always report the mode honestly: never label a same-session persona switch as independent QA.
 3. **Adversarial Audit Findings & Disposition:**
    - Require every finding to cite `file:line`, violated criteria/invariants, or missing test evidence, and record how each finding was resolved or dispositioned.
 4. **Self-Healing Budget (Max 2 Retries):**
-   - If any deterministic check, scope check, or QA audit finding fails:
+   - If any deterministic check or QA audit finding fails:
      - Attempt 1: Diagnose and patch the defect, then re-run deterministic checks and QA review.
      - Attempt 2: Re-test and apply a targeted fix if a secondary error occurs.
-     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, commit or stash safely (or report the dirty state), halt the batch run immediately, and report the issue to the human.
+     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, commit or stash safely (or report the dirty state), halt the batch run immediately, and report the issue to the human with QA Mode and verification commands and exit codes.
+   - Scope-check failures (including `not mapped by any system's Runtime References`) and Batch Scope Contract re-approval conditions are not self-healable: halt and ask the human. Never widen `systems_in_scope` or system `Runtime References` to make `--scope` pass.
 
 ---
 
 ## Phase 3: Atomic Brain Persistence & Sanity Gate
 
-As soon as the QA Auditor approves the implementation:
+As soon as deterministic checks have passed and the QA Auditor approves the implementation:
 
 1. **Atomic Git Commit:** Commit the verified code and tests for this task (`git commit`) before updating brain handoff state or moving to the next task.
 2. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md` (only if design/status changed).
@@ -106,7 +107,7 @@ As soon as the QA Auditor approves the implementation:
    - If the task was a roadmap milestone: follow `workflow-shutdown.md` → "When advancing milestones" (completion evidence, `_TBD_`-criteria guard).
    - If the task was a backlog item: move it from `## Todo` to `## Done` in `40_BACKLOG.md`.
 4. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
-   - Record completed work in `session_summary`.
+   - Record completed work in `session_summary`, including QA Mode and verification commands with exit codes.
    - Update `current_milestone` pointer if advanced.
    - Clear completed task from `working_on` (and set `working_on` to the next batch task if more remain).
 5. **Sanity Gate (Mandatory Integrity Audit):**
@@ -144,6 +145,7 @@ Immediately after Atomic Brain Persistence:
 ## Phase 5: Halting Valves (Emergency Stops)
 
 The agent must pause and notify the human **only** if:
-1. A compilation or test failure persists after the 2-retry self-healing budget.
+1. A deterministic check or QA finding persists after the 2-retry self-healing budget.
 2. An implementation choice fundamentally alters project scope or constraints, requiring human approval for a new `DEC-XXX` decision in `30_DECISIONS.md`.
 3. Missing external dependencies or credentials that cannot be resolved in the local workspace.
+4. A scope-check failure or any Batch Scope Contract re-approval condition occurs.

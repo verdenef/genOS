@@ -109,6 +109,8 @@ class TestKernelLayout(unittest.TestCase):
         self.assertIn("self-review", batch)
         self.assertIn("QA Mode", batch)
         self.assertIn("git diff", batch)
+        self.assertIn("Batch Scope Contract", batch)
+        self.assertIn("| QA Mode | Verification |", batch)
         self.assertIn("never label a same-session persona switch as independent QA", batch)
 
 
