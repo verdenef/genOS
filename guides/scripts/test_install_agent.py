@@ -127,7 +127,8 @@ class TestInstallAgent(unittest.TestCase):
             self.assertIn("Always keep components modular.", rule_text)
 
             # Existing custom file is preserved when force=False
-            rule_path.write_text("custom local edit", encoding="utf-8")
+            marked_edit = rule_path.read_text(encoding="utf-8") + "\ncustom local edit"
+            rule_path.write_text(marked_edit, encoding="utf-8")
             res_skip = install_agent.install_agent(
                 "engineering/engineering-frontend-developer.md",
                 repo_root=repo_root,
@@ -135,7 +136,7 @@ class TestInstallAgent(unittest.TestCase):
                 fetcher=self._fake_fetcher(),
             )
             self.assertEqual(res_skip["status"], "skipped")
-            self.assertEqual(rule_path.read_text(encoding="utf-8"), "custom local edit")
+            self.assertEqual(rule_path.read_text(encoding="utf-8"), marked_edit)
 
             # Force overwrites cleanly
             res_force = install_agent.install_agent(
@@ -444,6 +445,75 @@ class TestInstallAgent(unittest.TestCase):
                             fetcher=self._fake_fetcher(),
                         )
             self.assertFalse((repo_root / ".agents" / "skills" / "genos" / "SKILL.md").exists())
+
+    def test_unmarked_rule_with_marked_skill_is_rejected_under_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            install_agent.install_agent(
+                "engineering/backend-architect.md", repo_root=repo_root, fetcher=self._fake_fetcher()
+            )
+            rule_path = repo_root / ".cursor" / "rules" / "backend-architect.mdc"
+            rule_path.write_bytes(b"---\ndescription: core rule\n---\n\nCore rule.\n")
+            original = rule_path.read_bytes()
+            skill_path = repo_root / ".agents" / "skills" / "backend-architect" / "SKILL.md"
+            skill_before = skill_path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "not an installed Agency agent"):
+                install_agent.install_agent(
+                    "engineering/backend-architect.md",
+                    repo_root=repo_root,
+                    force=True,
+                    fetcher=self._fake_fetcher(),
+                )
+            self.assertEqual(rule_path.read_bytes(), original)
+            self.assertEqual(skill_path.read_bytes(), skill_before)
+
+    def test_unmarked_skill_error_does_not_invite_blind_deletion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            core_skill = repo_root / ".agents" / "skills" / "ponytail" / "SKILL.md"
+            core_skill.parent.mkdir(parents=True)
+            core_skill.write_text("---\nname: ponytail\n---\n\nCore skill.\n", encoding="utf-8")
+            with self.assertRaises(ValueError) as ctx:
+                install_agent.install_agent(
+                    "engineering/ponytail.md", repo_root=repo_root, fetcher=self._fake_fetcher()
+                )
+            msg = str(ctx.exception)
+            self.assertNotIn("if you really want to reinstall", msg)
+            self.assertIn("cannot be installed under that slug", msg)
+            self.assertIn("pre-3.3", msg)
+
+    def test_normalize_strips_leading_dot_slash(self):
+        rel, slug, _ = install_agent.normalize_agent_ref("./engineering/backend-architect.md")
+        self.assertEqual(rel, "engineering/backend-architect.md")
+        self.assertEqual(slug, "backend-architect")
+        rel2, _, _ = install_agent.normalize_agent_ref(".\\engineering\\backend-architect.md")
+        self.assertEqual(rel2, "engineering/backend-architect.md")
+
+    def test_reinstall_via_dot_slash_ref_is_not_a_collision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            install_agent.install_agent(
+                "engineering/backend-architect.md", repo_root=repo_root, fetcher=self._fake_fetcher()
+            )
+            res = install_agent.install_agent(
+                "./engineering/backend-architect.md", repo_root=repo_root, fetcher=self._fake_fetcher()
+            )
+            self.assertEqual(res["status"], "skipped")
+
+    def test_provenance_source_table(self):
+        src = "msitarzewski/agency-agents/engineering/x.md"
+        cases = {
+            "sha": (f"<!-- genos:agency-agent source={src}@{'a' * 40} -->\n\nbody", src),
+            "no_sha": (f"<!-- genos:agency-agent source={src} -->\n\nbody", src),
+            "crlf": (f"---\r\nname: x\r\n---\r\n\r\n<!-- genos:agency-agent source={src}@{'a' * 40} -->\r\n\r\nbody", src),
+            "bom": (f"﻿<!-- genos:agency-agent source={src} -->\n", src),
+            "no_space_close": (f"<!-- genos:agency-agent source={src}-->\n", src),
+            "no_source": ("<!-- genos:agency-agent -->\n", ""),
+            "absent": ("just text\n", None),
+        }
+        for name, (text, expected) in cases.items():
+            with self.subTest(name):
+                self.assertEqual(install_agent._provenance_source(text), expected)
 
 
 if __name__ == "__main__":

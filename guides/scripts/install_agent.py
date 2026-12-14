@@ -48,7 +48,10 @@ def normalize_agent_ref(ref: str) -> tuple[str, str, str]:
     elif "://" in cleaned:
         raise ValueError(f"Unsupported URL (expected {UPSTREAM_REPO}): {ref}")
     else:
-        rel = cleaned.lstrip("/")
+        rel = cleaned
+        while rel.startswith("./"):
+            rel = rel[2:]
+        rel = rel.lstrip("/")
 
     if not rel or ".." in Path(rel).parts or "/" not in rel:
         raise ValueError(f"Invalid agent path (expected <category>/<agent>.md): {ref}")
@@ -138,14 +141,16 @@ def _check_destination_provenance(
     slug: str,
     skill_path: Path,
     rule_path: Path,
+    force: bool = False,
 ) -> None:
     skill_exists = skill_path.exists()
     if skill_exists:
         skill_src = _provenance_source(skill_path.read_text(encoding="utf-8", errors="replace"))
         if skill_src is None:
             raise ValueError(
-                f"Refusing to overwrite '{slug}': {skill_path} exists and is not an installed Agency agent "
-                "(core skill or pre-3.3 install). Delete it manually if you really want to reinstall."
+                f"Refusing to overwrite '{slug}': {skill_path} exists and is not an installed Agency agent. "
+                f"The slug '{slug}' collides with an existing genOS or custom skill, so this agent cannot be installed under that slug. "
+                "Only if this is a pre-3.3 Agency install you created yourself, delete it and reinstall."
             )
         if skill_src != expected_source:
             raise ValueError(
@@ -159,10 +164,11 @@ def _check_destination_provenance(
                 f"Refusing to install '{rel}' into slug '{slug}': {rule_path} already belongs to "
                 f"'{rule_src or 'unknown source'}'. Delete the existing agent first if replacing it."
             )
-        if rule_src is None and not skill_exists:
+        if rule_src is None and (force or not skill_exists):
             raise ValueError(
-                f"Refusing to overwrite '{slug}': {rule_path} exists and is not an installed Agency agent "
-                "(core rule or custom file). Delete it manually if you really want to reinstall."
+                f"Refusing to overwrite '{slug}': {rule_path} exists and is not an installed Agency agent. "
+                f"The slug '{slug}' collides with an existing genOS or custom rule, so this agent cannot be installed under that slug. "
+                "Only if this is a pre-3.3 Agency install you created yourself, delete it and reinstall."
             )
 
 
@@ -180,7 +186,7 @@ def install_agent(
 
     expected_source = f"{UPSTREAM_REPO}/{rel}"
 
-    _check_destination_provenance(expected_source, rel, slug, skill_path, rule_path)
+    _check_destination_provenance(expected_source, rel, slug, skill_path, rule_path, force)
 
     if not force and skill_path.exists() and rule_path.exists():
         return {"slug": slug, "rel": rel, "status": "skipped", "skill": str(skill_path), "rule": str(rule_path)}
