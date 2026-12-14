@@ -99,3 +99,12 @@ class TestKernelLayout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestUpdateListsEveryPrompt(unittest.TestCase):
+    def test_chat_update_copies_every_shipped_prompt(self):
+        """update.md names the prompts it copies; a prompt missing there never reaches chat-upgraded installs."""
+        text = (ROOT / "guides" / "prompts" / "update.md").read_text(encoding="utf-8")
+        for prompt in sorted((ROOT / "guides" / "prompts").glob("*.md")):
+            with self.subTest(prompt=prompt.name):
+                self.assertIn(f"`{prompt.name}`", text)

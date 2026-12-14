@@ -36,7 +36,7 @@ Determine whether the genOS installation lives at repository root or inside a su
 ### 3. Propose Upgrade & Migration Plan (Wait for Approval)
 If outdated, present a clear plan before modifying any files:
 1. **Detected State → Target:** e.g., `Legacy v1 → v<target-version>` or `v3.2 → v<target-version>`, plus relevant `CHANGELOG.md` entries between local and target.
-2. **Core Files to Add/Update:** `AGENTS.md`, `CHANGELOG.md`, `guides/guide.md`, `guides/scripts/`, canonical `guides/prompts/` (`setup-init.md`, `update.md`, `doctor.md`, `workflow-kickoff.md`, `workflow-shutdown.md`, `workflow-batch.md`), `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and core `.agents/skills/` + `.cursor/rules/`. If local `AGENTS.md` has custom edits not in upstream, show the diff before overwriting.
+2. **Core Files to Add/Update:** `AGENTS.md`, `CHANGELOG.md`, `guides/guide.md`, `guides/scripts/`, canonical `guides/prompts/` (`setup-init.md`, `update.md`, `doctor.md`, `workflow-kickoff.md`, `workflow-shutdown.md`, `workflow-batch.md`, `digest.md`), `templates/`, `integrations/`, existing standard `profiles/`, repo-root `CLAUDE.md` (+ root `AGENTS.md` pointer if nested), and core `.agents/skills/` + `.cursor/rules/`. If local `AGENTS.md` has custom edits not in upstream, show the diff before overwriting.
 3. **Obsolete v1/v2 Files to Remove (if any):** List exact legacy prompts to prune.
 4. **Strict Shield List (Untouched During File Sync):**
    - `brain/` (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `40_BACKLOG.md`, `50_ROADMAP.md`, `60_AGENTS.md`, `brain/systems/*.md`, plus any project-specific subfolders in `brain/`)

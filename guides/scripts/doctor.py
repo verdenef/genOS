@@ -64,6 +64,7 @@ UPGRADE_MARKERS = (
     "CHANGELOG.md",
     "guides/prompts/update.md",
     "guides/prompts/doctor.md",
+    "guides/prompts/digest.md",
     "guides/scripts/hook.py",
     "integrations/agency_agents.md",
 )
