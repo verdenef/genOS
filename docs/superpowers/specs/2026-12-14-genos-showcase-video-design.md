@@ -1,0 +1,160 @@
+# genOS Showcase Video — Design
+
+**Date:** 2026-12-14
+**Milestone:** M7 — Visual Workflow Animation
+**Status:** awaiting human review
+**Approach:** Code-rendered motion-graphics video (Remotion), ElevenLabs narration, YouTube-hosted, README thumbnail hero
+
+---
+
+## 1. Goal
+
+A new visitor to the genOS README understands, in about 75 seconds, what genOS does and how to use it: AI agents forget between sessions; genOS keeps a `brain/` of plain files in the repo; `kickoff` reads it, `shutdown` writes it, and the next session, in any IDE, resumes from it.
+
+**Style:** clean motion-graphics product showcase in the style of current Claude + Remotion explainer shorts: bold kinetic type that springs in, real UI snippets (terminal, files, checkboxes) that animate, smooth camera moves, quick beats every 2–3 seconds, word-by-word captions. No characters or mascots: the product carries the story.
+
+**Out of scope:** a vertical 9:16 cut, a longer walkthrough of every genOS feature (personas, doctor, update, digest), and AI-generated video footage.
+
+## 2. Format
+
+| Property | Value |
+|---|---|
+| Aspect / size | 16:9, 1920×1080 |
+| Frame rate | 30 fps |
+| Length | about 75 s (must stay within 60–90 s) |
+| Narration | ElevenLabs text-to-speech, one clip per scene |
+| Captions | Burned in, word-by-word highlight driven by ElevenLabs timestamps; the video works muted |
+| Music | Human-supplied track made in Google Flow, ducked under narration |
+| Sound effects | Optional: royalty-free files the human supplies; without them the motion carries the beats |
+| Hosting | Human uploads the MP4 to YouTube; the README shows the committed thumbnail linking to the video |
+
+GitHub READMEs cannot embed a YouTube player, and PyPI renders no video, so the README hero is an image link, not an embed.
+
+## 3. Storyboard
+
+Times are targets; real scene lengths come from the narration clip lengths (section 4.4).
+
+| # | Scene | Time | On screen | Narration |
+|---|---|---|---|---|
+| 1 | Hook | 0–7 s | A chat bubble types "Where were we?"; the reply "I don't have context from previous sessions" glitches out; "Every. Single. Session." slams in one word per beat. | "Your AI coding agent forgets everything. Every. Single. Session." |
+| 2 | Reveal | 7–14 s | The genOS wordmark springs in; a `brain/` folder pops open and fans out four files: `00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `50_ROADMAP.md`. | "genOS gives your project a brain: plain files in your repo that every agent reads first." |
+| 3 | Kickoff | 14–26 s | Zoom into a terminal titled "Claude Code"; `kickoff` types; lines shoot from each brain file into the terminal as it lights up; reply "Active milestone: M2"; a plan card slides in with `- [ ]` checkboxes. | "Type kickoff. It reads the brain, finds where you are, and plans the next step, test-first." |
+| 4 | Build | 26–36 s | Checkboxes tick in rhythm; a "tests pass" badge pops; a short code diff scrolls past. | "You approve. It builds, tests, and checks off the plan." |
+| 5 | Shutdown | 36–46 s | `shutdown` types; a line flies back into `20_PROGRESS.yaml` as `session_summary` is written; a "Sanity Gate ✓" stamp lands. | "Type shutdown. It saves exactly where it stopped, and checks nothing's lost." |
+| 6 | Handoff | 46–60 s | Whip-pan to a "Next day" card; the terminal title changes to "Cursor"; `kickoff` types; the brain lights up; reply "You were mid-work on M2, task 4. Resuming."; tag "zero chat history needed". | "Next day. New IDE. New model. Type kickoff, and it picks up right where you left off." |
+| 7 | Anywhere | 60–68 s | Tool names tile in a grid (Claude Code, Cursor, Antigravity, Codex), then the grid keeps filling with "+ any agent that can read your repo"; chips pop: Markdown, YAML, Git, Obsidian. | "Claude Code, Cursor, Antigravity, Codex — or any agent that can read your repo. No server. No database. Just files." |
+| 8 | Call to action | 68–75 s | `uvx genos-cli init` types with a copy flash; the wordmark and `github.com/verdenef/genOS` close the video. | "One command. Your AI never starts from zero again. genOS." |
+
+**Accuracy rules for the content:**
+
+- The "any agent" claim stays as worded: genOS needs an agent with read and write access to the repository's files. It must not say or imply that it works in a web chat without file access.
+- IDE and tool windows are generic window frames with a text title. They do not reproduce any product's interface, logo, or icon.
+- Commands, file names, and messages shown match genOS 4.2.x (`kickoff`, `shutdown`, `uvx genos-cli init`, the four brain files named above).
+
+## 4. Architecture
+
+### 4.1 Location and packaging boundary
+
+A self-contained Remotion project in `video/` at the repository root. The genOS sdist and wheel never include it: `pyproject.toml` lists their contents explicitly, and `video/` is not in either list. No genOS kernel file references `video/`.
+
+### 4.2 Layout
+
+```
+video/
+  package.json          remotion, @remotion/cli, react, react-dom, typescript; scripts below
+  tsconfig.json
+  remotion.config.ts
+  .gitignore            node_modules/, out/, public/music.mp3, public/sfx/
+  src/
+    index.ts            registerRoot
+    Root.tsx            Compositions: "GenosShowcase" (video), "Thumbnail" (still)
+    script.ts           single source: per scene id, narration, caption text, beat cues
+    timing.ts           scene durations from voice manifest (+ padding)
+    components/         Terminal, BrainPanel, Caption, PlanCard, Stamp, Wordmark
+    scenes/             Hook, Reveal, Kickoff, Build, Shutdown, Handoff, Anywhere, Cta
+  scripts/
+    voice.mjs           ElevenLabs generation and --check
+    voice-lib.mjs       pure helpers: hashing, manifest diff, word timings from alignment
+    voice-lib.test.mjs  node:test unit tests for voice-lib
+  public/
+    voice/              <scene>-<hash>.mp3 and manifest.json (committed)
+    music.mp3           human-supplied, gitignored
+    sfx/                optional, human-supplied, gitignored
+  out/                  render output, gitignored (thumbnail is copied out, see 4.6)
+```
+
+### 4.3 Single source of truth
+
+`src/script.ts` holds every scene's narration, caption text, and beat cues, plus the ElevenLabs voice settings (stability, similarity, style, speed). Voice clips, captions, and scene timing all derive from it; no narration text is duplicated anywhere else.
+
+### 4.4 Voice pipeline
+
+`npm run voice` runs `scripts/voice.mjs`:
+
+- Reads `ELEVENLABS_API_KEY` and `ELEVENLABS_VOICE_ID` from the environment (optional `ELEVENLABS_MODEL_ID`). The key is never written to any file, log, or manifest.
+- For each scene, hashes narration text + voice id + model id + voice settings. If `public/voice/manifest.json` already has that hash, it skips the scene.
+- Otherwise it calls ElevenLabs text-to-speech with timestamps, writes `public/voice/<scene>-<hash>.mp3`, converts the character alignment into word start and end times, and records hash, file, duration, and words in the manifest. It deletes the scene's superseded clip.
+- `npm run voice -- --check` makes no network calls; it exits non-zero if any scene's clip is missing or its hash no longer matches `script.ts`.
+
+`src/timing.ts` sets each scene's length to its clip duration plus fixed lead-in and tail padding, so the whole video retimes when narration changes. Remotion's `calculateMetadata` sums the scenes into the composition length.
+
+### 4.5 Audio mix
+
+Narration clips play at their scene starts. `public/music.mp3` plays under the whole video at low volume, ducked further while narration plays, with a fade-out over the last two seconds. If `public/music.mp3` is absent, the video renders without music. Sound effects from `public/sfx/` are placed at beat cues only when the files exist.
+
+### 4.6 Visual system
+
+- Dark canvas; genOS blue (`#2563eb`, the README badge color) for the wordmark and accents; teal for everything that is the brain (files, read and write beams).
+- Type: Inter for display and captions, JetBrains Mono for terminal and file text, both SIL OFL, loaded through `@remotion/google-fonts`.
+- Motion: spring-based entrances; one camera move per beat at most; no flashing faster than three times per second.
+- Captions: the current word highlighted; large enough to read on a phone at 1080p; never overlapping the terminal text being typed.
+
+### 4.7 Outputs and commands
+
+| Command | Result |
+|---|---|
+| `npm run dev` | Remotion Studio preview |
+| `npm run voice` / `npm run voice -- --check` | Generate or check narration clips |
+| `npm test` | `node --test scripts/` |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run render` | `out/genos.mp4` |
+| `npm run thumbnail` | Renders the `Thumbnail` still and copies it to `video/thumbnail.png` (committed) |
+
+**Committed:** source, `public/voice/` (clips and manifest), `video/thumbnail.png`. A clean checkout renders without an ElevenLabs key. **Not committed:** `node_modules/`, `out/`, music, sound effects.
+
+### 4.8 README
+
+After the human uploads `out/genos.mp4` to YouTube and provides the URL, the README gets a hero directly under the badges: `video/thumbnail.png` as an image linking to the YouTube video. No README change happens before a real URL exists.
+
+## 5. Brain changes
+
+- **New system `brain/systems/Showcase.md`** (from `SYSTEM.md`), indexed in `brain/systems/README.md`. Invariants: `video/script.ts` is the only home of narration text; `video/` never ships in the genOS package; when the kickoff or shutdown flow, the brain file names, or the install command change, re-check the script and re-render.
+- **`50_ROADMAP.md` M7:** Systems set to `Showcase`; this spec linked; the completion criteria in section 7 added.
+- **`30_DECISIONS.md`:** DEC-021 records the showcase video choices (code-rendered with Remotion in an unshipped `video/`, ElevenLabs narration with a committed voice cache, YouTube hosting with a README thumbnail).
+
+## 6. Verification
+
+1. `npm test`: `voice-lib` unit tests pass (hash stability, manifest diff, alignment-to-words), written test-first.
+2. `npm run voice -- --check` exits 0.
+3. `npm run typecheck` exits 0.
+4. `npm run render` succeeds; the composition is 1920×1080, 30 fps, and 60–90 s long.
+5. A still is rendered at the midpoint of each scene and inspected for layout, caption fit, and contrast.
+6. `uv build` once; the sdist and wheel file lists contain nothing under `video/`.
+7. The human watches `out/genos.mp4` and approves it.
+
+## 7. Completion criteria added to M7
+
+1. `video/` renders `out/genos.mp4`: 1920×1080, 30 fps, 60–90 s, the eight scenes in section 3, ElevenLabs narration, word-by-word captions, and music.
+2. The voice cache is committed, and a clean checkout renders without an ElevenLabs key.
+3. `video/thumbnail.png` is committed, and the README hero links it to the uploaded YouTube video (depends on the human's upload and URL).
+4. The genOS sdist and wheel contain no `video/` files.
+5. `brain/systems/Showcase.md` exists and is indexed.
+6. The human approves the final video.
+
+## 8. Risks
+
+- **Staleness:** the video shows 4.2.x commands and files. The `Showcase` invariant makes the re-render trigger explicit; the narrow story (kickoff, shutdown, handoff, install) keeps churn low.
+- **Remotion license:** free for individuals and companies of up to three people; a larger organization rendering it needs a Remotion company license.
+- **ElevenLabs terms and cost:** generating narration uses the human's plan credits, and plan terms govern attribution and commercial use of the audio; the human confirms them before publishing.
+- **Music license:** the human confirms the Flow track's terms allow use in a public YouTube video.
+- **Repository size:** voice clips add roughly 1–2 MB, and the thumbnail well under 1 MB; the MP4 itself is never committed.
