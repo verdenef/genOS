@@ -8,14 +8,14 @@ Shows a new user, in about 75 seconds, what genOS does and how its kickoff → s
 
 ## Responsibilities
 - Render the genOS showcase video (`out/genos.mp4`, 1920×1080, 30 fps, 60–90 s) and the README thumbnail from code.
-- Generate dialogue blips and beat sound effects from code; time word-by-word captions from the script and play a blip per word.
+- Derive dialogue blips and beat effects from committed source sounds; type one short dialogue line per scene in a text box, blipping while it types.
 
 ## Dependencies
 - [[Kernel]]: The video depicts the kickoff and shutdown protocols, the brain files, and the install command; it must match them.
 
 ## Runtime References
 - `video/`: Remotion project (scenes, components, sound-effect generator, render scripts).
-- `video/src/script.ts`: Only home of on-screen dialogue (caption) text, scene lengths, and beat cues.
+- `video/src/script.ts`: Only home of on-screen dialogue text, scene lengths, and beat cues.
 - `video/assets/sfx/type-blip.wav`: Human's own blip source (from their game project).
 - `video/public/sfx/`: Committed generated blips and beat effects (`npm run sfx -- --check`).
 - `video/thumbnail.png`: README hero image.

@@ -17,7 +17,7 @@ last_ide: claude-desktop
 current_milestone: M7
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: "docs/plans/2026-12-14-m7-blip-audio.md"
+active_plan: "docs/plans/2026-12-14-m7-dialogue-box.md"
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -28,7 +28,7 @@ systems_in_scope: [Showcase]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M7 blip audio (DEC-022): executing docs/plans/2026-12-14-m7-blip-audio.md, Task B1 (owner: claude-code@claude-desktop, since: 2026-12-14)"
+  - "M7 blip audio (DEC-022): executing docs/plans/2026-12-14-m7-dialogue-box.md, Task 1 dialogue box (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:
