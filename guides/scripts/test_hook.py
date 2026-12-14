@@ -158,6 +158,65 @@ class TestHook(unittest.TestCase):
         git(self.repo, "add", "brainstorm.md", "genOS/brain/00_PROJECT.md")
         self.assertEqual(hook.staged_brain_files(self.repo, self.brain), ["genOS/brain/00_PROJECT.md"])
 
+    def test_valid_staged_brain_with_invalid_unstaged_edits_commits(self):
+        self.install()
+        git(self.repo, "add", ".")
+        # Corrupt working-tree 20_PROGRESS.yaml AFTER staging valid brain
+        self.break_brain()
+        result = git(self.repo, "commit", "-q", "-m", "valid staged snapshot")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_invalid_staged_brain_with_valid_unstaged_fix_is_blocked(self):
+        self.install()
+        valid_text = (self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8")
+        self.break_brain()
+        git(self.repo, "add", ".")
+        # Fix working tree WITHOUT staging the fix
+        (self.brain / "20_PROGRESS.yaml").write_text(valid_text, encoding="utf-8")
+        result = git(self.repo, "commit", "-q", "-m", "invalid staged snapshot")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("FAIL:", result.stdout + result.stderr)
+
+    def test_staged_deletion_and_rename_are_evaluated_from_index(self):
+        self.install()
+        self.assertEqual(self.commit(".").returncode, 0)
+
+        # Stage deletion of required brain file while recreating it unstaged on disk
+        backlog = self.brain / "40_BACKLOG.md"
+        saved = backlog.read_text(encoding="utf-8")
+        git(self.repo, "rm", "-q", "genOS/brain/40_BACKLOG.md")
+        backlog.write_text(saved, encoding="utf-8")
+        deleted_commit = git(self.repo, "commit", "-q", "-m", "staged deletion")
+        self.assertNotEqual(deleted_commit.returncode, 0)
+        self.assertIn("40_BACKLOG.md: file missing", deleted_commit.stdout + deleted_commit.stderr)
+
+        # Restore index, then stage rename of in-scope system Core.md -> Other.md while leaving Core.md on disk
+        git(self.repo, "add", "genOS/brain/40_BACKLOG.md")
+        core = self.brain / "systems" / "Core.md"
+        core_text = core.read_text(encoding="utf-8")
+        git(self.repo, "mv", "genOS/brain/systems/Core.md", "genOS/brain/systems/Other.md")
+        core.write_text(core_text, encoding="utf-8")
+        renamed_commit = git(self.repo, "commit", "-q", "-m", "staged rename breaks scope")
+        self.assertNotEqual(renamed_commit.returncode, 0)
+        self.assertIn("systems_in_scope", renamed_commit.stdout + renamed_commit.stderr)
+
+    def test_paths_with_spaces_and_temp_cleanup(self):
+        self.install()
+        spaced = self.brain / "systems" / "Core Engine" / "Move System.md"
+        spaced.parent.mkdir(parents=True, exist_ok=True)
+        spaced.write_text("# Move System\n\nSee [[30_DECISIONS|DEC-001]].\n", encoding="utf-8")
+        before_tmp = set(Path(tempfile.gettempdir()).glob("genos-staged-*"))
+        result = self.commit(".")
+        after_tmp = set(Path(tempfile.gettempdir()).glob("genos-staged-*"))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(after_tmp - before_tmp, set())
+
+        # Also verify temp cleanup on failure
+        self.break_brain()
+        failed = self.commit(".")
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(set(Path(tempfile.gettempdir()).glob("genos-staged-*")) - before_tmp, set())
+
 
 if __name__ == "__main__":
     unittest.main()

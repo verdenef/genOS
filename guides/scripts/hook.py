@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -44,13 +45,46 @@ def staged_brain_files(repo: Path, brain: Path) -> list[str]:
     return [name for name in names if name.startswith(prefix)]
 
 
+def materialize_staged_brain(repo: Path, brain: Path, dest_root: Path) -> Path:
+    """Reconstruct the exact staged Git index snapshot of brain/ under dest_root."""
+    rel_brain = brain.resolve().relative_to(repo.resolve()).as_posix()
+    prefix = rel_brain + "/"
+    raw = subprocess.run(
+        ["git", "ls-files", "--cached", "-s", "-z", "--", prefix],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    ).stdout.decode("utf-8", errors="replace")
+    snap_brain = dest_root / rel_brain
+    snap_brain.mkdir(parents=True, exist_ok=True)
+    for entry in raw.split("\0"):
+        if not entry:
+            continue
+        meta, rel_path = entry.split("\t", 1)
+        mode, sha, stage = meta.split()
+        if stage != "0" or not mode.startswith("100"):
+            continue
+        blob = subprocess.run(
+            ["git", "cat-file", "blob", sha],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+        ).stdout
+        target = dest_root / rel_path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(blob)
+    return snap_brain
+
+
 def run_hook(repo: Path, brain: Path = BRAIN) -> int:
     if not staged_brain_files(repo, brain):
         return 0
     sys.path.insert(0, str(SCRIPTS_DIR))
     import doctor
 
-    code = doctor.main([str(brain)])
+    with tempfile.TemporaryDirectory(prefix="genos-staged-") as tmp:
+        snap_brain = materialize_staged_brain(repo, brain, Path(tmp).resolve())
+        code = doctor.main([str(snap_brain), "--repo-root", str(repo.resolve())])
     if code:
         doctor_path = (SCRIPTS_DIR / "doctor.py").relative_to(repo.resolve()).as_posix()
         print("genOS: commit blocked because the staged Project Brain is invalid.")
