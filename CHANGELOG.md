@@ -1,5 +1,13 @@
 # genOS Changelog
 
+## 4.2.1 (2026-12-14)
+- **Chat `update` copies `digest.md`:** the chat update protocol listed its prompts by name and missed the 4.2 `guides/prompts/digest.md`, so a project upgraded by typing `update` got a kernel pointing at a missing file. `update.md` now copies it, a layout test requires `update.md` to name every shipped prompt, and `doctor` reports `genOS upgrade incomplete` when `digest.md` is missing. `uvx genos-cli update` was not affected.
+- **README:** brought up to date for 4.x (commands, CLI, upgrade paths, repository structure, architecture diagram); the version badge now reads from PyPI.
+
+### Upgrading from 4.2
+
+Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat. If you upgraded to 4.2 in chat and `doctor` reports `digest.md` missing, run `update` again. No brain changes.
+
 ## 4.2 (2026-12-14)
 - **Codebase digest (DEC-020):** `kickoff digest` reads an existing codebase and writes its brain: a system map you approve, system files with Runtime References (paths only) and invariants marked `(inferred from code; confirm)`, an `M0 - Existing baseline` done milestone, and open "why" questions for you. Day 0 (`setup-init.md` Phase 1) and BOOT step 11 route to it when project source code exists; above about 150 source files it saves a digest plan so a later session can resume. The protocol lives only in `guides/prompts/digest.md`.
 - **`genos doctor --coverage`:** lists source areas that no system's Runtime References names and that are not under `## Excluded Paths`. An area is a top-level directory with tracked code, or `<container>/<child>/` for `src`, `lib`, `packages`, `apps`, `services`, `cmd` and `internal`. Off by default; the pre-commit hook and Sanity Gate do not run it. The OK line reads `N source areas: M mapped, K excluded`. A system covers an area by naming the area or any path inside it in Runtime References; a container with code directly in it (e.g. `src/main.rs`) is itself an area, covered by naming the container or one of those direct files; an exclusion must name the area exactly.
