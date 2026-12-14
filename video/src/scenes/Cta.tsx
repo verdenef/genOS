@@ -11,7 +11,18 @@ export const Cta: FC = () => {
   const flash = ease(t, 2.4, 0.15) * (1 - ease(t, 2.7, 0.5));
   return (
     <AbsoluteFill>
-      <Terminal title="Terminal" x={360} y={150} w={1200} h={240} highlight={flash} lines={[{at: 0.4, text: 'uvx genos-cli init', kind: 'cmd'}]} />
+      <Terminal
+        title="Terminal"
+        x={360}
+        y={150}
+        w={1200}
+        h={260}
+        highlight={flash}
+        lines={[
+          {at: 0.4, text: 'uvx genos-cli init --sidecar', kind: 'cmd'},
+          {at: 1.5, text: 'or at repo root: uvx genos-cli init', kind: 'out'},
+        ]}
+      />
       <div
         style={{
           position: 'absolute',

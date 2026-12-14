@@ -19,7 +19,8 @@ export const Shutdown: FC = () => (
       lines={[
         {at: 0.5, text: 'shutdown', kind: 'cmd'},
         {at: 1.4, text: 'Updating brain/20_PROGRESS.yaml', kind: 'out'},
-        {at: 3.0, text: 'session_summary: "M2: task 4 next"', kind: 'ok'},
+        {at: 2.2, text: 'doctor.py brain --budget: 28.7 / 32 KiB ✓', kind: 'out'},
+        {at: 3.3, text: 'session_summary: "M2: task 4 next"', kind: 'ok'},
       ]}
     />
     <BrainPanel x={BRAIN.x} y={BRAIN.y} w={570} glows={[{file: 1, from: 2.2, to: 4.5, mode: 'write'}]} />

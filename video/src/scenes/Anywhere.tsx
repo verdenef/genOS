@@ -4,7 +4,7 @@ import {ease, snap, useT} from '../anim';
 import {theme} from '../theme';
 
 const TOOLS = ['Claude Code', 'Cursor', 'Antigravity', 'Codex'];
-const CHIPS = ['Markdown', 'YAML', 'Git', 'Obsidian'];
+const CHIPS = ['Markdown', 'YAML', 'Git', 'Obsidian', '7 Stack Profiles'] as const;
 
 export const Anywhere: FC = () => {
   const {t} = useT();
@@ -63,22 +63,25 @@ export const Anywhere: FC = () => {
       >
         + any agent that can read your repo
       </div>
-      <div style={{position: 'absolute', top: 590, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 28}}>
+      <div style={{position: 'absolute', top: 590, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 24}}>
         {CHIPS.map((chip, i) => {
-          const at = 3.0 + i * 0.2;
+          const isHighlight = chip === '7 Stack Profiles';
+          const at = isHighlight ? 4.0 : 3.0 + i * 0.2;
           const p = snap(t, at, 0.36);
           const fade = ease(t, at, 0.16);
           return (
             <div
               key={chip}
               style={{
-                padding: '12px 30px',
+                padding: '12px 28px',
                 borderRadius: 40,
-                background: 'rgba(185, 28, 28, 0.22)',
-                border: `2px solid ${theme.crimson}`,
-                color: theme.rose,
+                background: isHighlight ? 'rgba(239, 35, 60, 0.24)' : 'rgba(153, 27, 27, 0.2)',
+                border: `2px solid ${isHighlight ? theme.crimsonSoft : theme.crimson}`,
+                boxShadow: isHighlight ? '0 0 26px rgba(239, 35, 60, 0.36)' : 'none',
+                color: isHighlight ? theme.text : theme.rose,
                 fontFamily: theme.mono,
-                fontSize: 34,
+                fontSize: 32,
+                fontWeight: isHighlight ? 700 : 400,
                 opacity: fade,
                 transform: `translateY(${(1 - p) * 22}px) scale(${interpolate(p, [0, 1], [0.97, 1])})`,
               }}
