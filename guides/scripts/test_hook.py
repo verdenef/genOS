@@ -200,6 +200,22 @@ class TestHook(unittest.TestCase):
         self.assertNotEqual(renamed_commit.returncode, 0)
         self.assertIn("systems_in_scope", renamed_commit.stdout + renamed_commit.stderr)
 
+    def test_output_reports_real_brain_path_not_temp_snapshot(self):
+        self.install()
+        valid = self.commit(".")
+        self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
+        valid_out = valid.stdout + valid.stderr
+        self.assertNotIn("genos-staged-", valid_out)
+        self.assertIn("genOS/brain", valid_out)
+
+        self.break_brain()
+        blocked = self.commit(".")
+        self.assertNotEqual(blocked.returncode, 0)
+        blocked_out = blocked.stdout + blocked.stderr
+        self.assertNotIn("genos-staged-", blocked_out)
+        self.assertIn("FAIL:", blocked_out)
+        self.assertIn("commit blocked", blocked_out)
+
     def test_paths_with_spaces_and_temp_cleanup(self):
         self.install()
         spaced = self.brain / "systems" / "Core Engine" / "Move System.md"

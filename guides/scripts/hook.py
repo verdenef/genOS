@@ -10,6 +10,8 @@ so code-only commits are never blocked. Bypass once with `git commit --no-verify
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import subprocess
 import sys
@@ -84,7 +86,14 @@ def run_hook(repo: Path, brain: Path = BRAIN) -> int:
 
     with tempfile.TemporaryDirectory(prefix="genos-staged-") as tmp:
         snap_brain = materialize_staged_brain(repo, brain, Path(tmp).resolve())
-        code = doctor.main([str(snap_brain), "--repo-root", str(repo.resolve())])
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer):
+            code = doctor.main([str(snap_brain), "--repo-root", str(repo.resolve())])
+        try:
+            real_brain = brain.resolve().relative_to(repo.resolve()).as_posix()
+        except ValueError:
+            real_brain = str(brain)
+        print(buffer.getvalue().replace(str(snap_brain), real_brain), end="")
     if code:
         doctor_path = (SCRIPTS_DIR / "doctor.py").relative_to(repo.resolve()).as_posix()
         print("genOS: commit blocked because the staged Project Brain is invalid.")
