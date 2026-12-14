@@ -3,28 +3,29 @@ import {AbsoluteFill, interpolate} from 'remotion';
 import {ease, snap, useT} from '../anim';
 import {Beam} from '../components/Beam';
 import {BrainPanel, brainRow, type Glow} from '../components/BrainPanel';
+import {HudGlyph} from '../components/HudGlyph';
 import {Terminal} from '../components/Terminal';
 import {theme} from '../theme';
 
 const BRAIN = {x: 740, y: 155, w: 440};
-const writeGlow: Glow = {file: 1, from: 4.0, to: 5.2, mode: 'write'};
-const readGlows: Glow[] = [0, 1, 2, 3].map((file) => ({file, from: 6.0 + file * 0.3, to: 6.9 + file * 0.3, mode: 'read'}));
+const writeGlow: Glow = {file: 1, from: 5.2, to: 6.8, mode: 'write'};
+const readGlows: Glow[] = [0, 1, 2, 3].map((file) => ({file, from: 8.0 + file * 0.35, to: 8.95 + file * 0.35, mode: 'read'}));
 
 export const Handoff: FC = () => {
   const {t} = useT();
-  const cardX = interpolate(t, [0, 0.35, 1.5, 1.8], [-700, 0, 0, 700], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-  const cardOpacity = 1 - ease(t, 1.55, 0.25);
+  const cardX = interpolate(t, [0, 0.4, 2.15, 2.5], [-700, 0, 0, 700], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+  const cardOpacity = 1 - ease(t, 2.2, 0.28);
 
-  const main = snap(t, 1.8, 0.4);
-  const mainFade = ease(t, 1.8, 0.2);
-  const leftDim = 1 - 0.22 * ease(t, 5.4, 0.3);
+  const main = snap(t, 2.5, 0.42);
+  const mainFade = ease(t, 2.5, 0.22);
+  const leftDim = 1 - 0.22 * ease(t, 7.2, 0.35);
 
-  const rightP = snap(t, 5.2, 0.42);
-  const rightFade = ease(t, 5.2, 0.18);
-  const rightFlash = ease(t, 5.2, 0.15) * (1 - ease(t, 5.8, 0.4));
+  const rightP = snap(t, 7.0, 0.42);
+  const rightFade = ease(t, 7.0, 0.18);
+  const rightFlash = ease(t, 7.0, 0.15) * (1 - ease(t, 7.6, 0.4));
 
-  const doneP = snap(t, 8.8, 0.38);
-  const doneFade = ease(t, 8.8, 0.16);
+  const doneP = snap(t, 11.4, 0.38);
+  const doneFade = ease(t, 11.4, 0.16);
 
   return (
     <AbsoluteFill>
@@ -66,6 +67,9 @@ export const Handoff: FC = () => {
         </div>
         <div
           style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
             padding: '12px 28px',
             borderRadius: 999,
             background: theme.panelElevated,
@@ -76,7 +80,10 @@ export const Handoff: FC = () => {
             color: theme.rose,
           }}
         >
-          Claude Desktop · Opus  →  brain/  →  Antigravity
+          <HudGlyph kind="planner" size={20} color={theme.crimsonSoft} />
+          <span>Claude Desktop · Opus  →  brain/  →</span>
+          <HudGlyph kind="agent" size={20} color={theme.crimsonSoft} />
+          <span>Antigravity</span>
         </div>
       </AbsoluteFill>
 
@@ -84,15 +91,16 @@ export const Handoff: FC = () => {
         <div style={{opacity: leftDim}}>
           <Terminal
             title="Claude Desktop · Opus"
+            glyph="planner"
             x={70}
             y={130}
             w={610}
             h={500}
             lines={[
-              {at: 2.1, text: 'kickoff', kind: 'cmd'},
-              {at: 2.8, text: 'Planned M2 · Auth flow', kind: 'out'},
-              {at: 3.5, text: 'docs/plans/m2-auth.md', kind: 'ok'},
-              {at: 4.1, text: 'brain/ updated', kind: 'ok'},
+              {at: 2.9, text: 'kickoff', kind: 'cmd'},
+              {at: 3.7, text: 'Planned M2 · Auth flow', kind: 'out'},
+              {at: 4.5, text: 'docs/plans/m2-auth.md', kind: 'ok'},
+              {at: 5.2, text: 'brain/ updated', kind: 'ok'},
             ]}
           />
           <div
@@ -120,7 +128,7 @@ export const Handoff: FC = () => {
         </div>
 
         <BrainPanel x={BRAIN.x} y={BRAIN.y} w={BRAIN.w} glows={[writeGlow, ...readGlows]} />
-        <Beam from={{x: 680, y: 380}} to={brainRow(1, BRAIN.x, BRAIN.y)} at={3.9} color={theme.crimson} />
+        <Beam from={{x: 680, y: 380}} to={brainRow(1, BRAIN.x, BRAIN.y)} at={5.1} color={theme.crimson} />
         {readGlows.map((g) => (
           <Beam
             key={g.file}
@@ -148,7 +156,7 @@ export const Handoff: FC = () => {
             fontSize: 20,
             fontWeight: 700,
             color: theme.rose,
-            opacity: ease(t, 8.4, 0.3),
+            opacity: ease(t, 11.0, 0.3),
           }}
         >
           ZERO CHAT HISTORY NEEDED
@@ -157,16 +165,17 @@ export const Handoff: FC = () => {
         <div style={{opacity: rightFade, transform: `translateX(${(1 - rightP) * 48}px)`}}>
           <Terminal
             title="Antigravity"
+            glyph="agent"
             x={1240}
             y={130}
             w={610}
             h={500}
             highlight={rightFlash}
             lines={[
-              {at: 5.5, text: 'kickoff execute plan', kind: 'cmd'},
-              {at: 6.4, text: 'Reading brain/…', kind: 'out'},
-              {at: 7.7, text: 'Loaded M2 plan + state', kind: 'out'},
-              {at: 8.5, text: 'Executing Task 1.', kind: 'ok'},
+              {at: 7.4, text: 'kickoff execute plan', kind: 'cmd'},
+              {at: 8.4, text: 'Reading brain/…', kind: 'out'},
+              {at: 9.8, text: 'Loaded M2 plan + state', kind: 'out'},
+              {at: 10.7, text: 'Executing Task 1.', kind: 'ok'},
             ]}
           />
           <div

@@ -48,6 +48,7 @@ export const Digest: FC = () => {
     <AbsoluteFill>
       <Terminal
         title="Claude Code"
+        glyph="cli"
         x={110}
         y={120}
         w={560}
@@ -58,7 +59,7 @@ export const Digest: FC = () => {
           {at: 4.5, text: 'Approved 3 systems → brain/systems/', kind: 'ok'},
         ]}
       />
-      <Window title="Obsidian Graph · brain/systems/" x={720} y={120} w={1100} h={460}>
+      <Window title="Obsidian Graph · brain/systems/" glyph="graph" x={720} y={120} w={1100} h={460}>
         <svg width={GRAPH_W} height={GRAPH_H} viewBox={`0 0 ${GRAPH_W} ${GRAPH_H}`} style={{display: 'block'}}>
           {EDGES.map(([fromId, toId, at]) => {
             const a = nodeById(fromId);

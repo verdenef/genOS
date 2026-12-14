@@ -15,6 +15,7 @@ export const Kickoff: FC = () => (
   <AbsoluteFill>
     <Terminal
       title="Claude Code"
+      glyph="cli"
       x={110}
       y={120}
       w={1000}

@@ -1,6 +1,7 @@
 import type {FC} from 'react';
 import {AbsoluteFill} from 'remotion';
 import {ease, snap, useT} from '../anim';
+import {RepoBadge} from '../components/HudGlyph';
 import {PlanCard} from '../components/PlanCard';
 import {Stamp} from '../components/Stamp';
 import {Window} from '../components/Window';
@@ -39,26 +40,28 @@ export const Build: FC = () => {
   const {t} = useT();
   const builderP = snap(t, 0.8, 0.38);
   const builderFade = ease(t, 0.8, 0.16);
-  const qaP = snap(t, 3.2, 0.38);
-  const qaFade = ease(t, 3.2, 0.16);
-  const scroll = ease(t, 5.0, 4.0) * MAX_SCROLL;
+  const attrP = snap(t, 1.0, 0.36);
+  const attrFade = ease(t, 1.0, 0.16);
+  const qaP = snap(t, 6.2, 0.38);
+  const qaFade = ease(t, 6.2, 0.16);
+  const scroll = ease(t, 2.6, 6.2) * MAX_SCROLL;
 
   return (
     <AbsoluteFill>
-      <PlanCard x={180} y={150} w={820} tasks={PLAN_TASKS} at={-1} ticks={[1.2, 2.4, 3.6, 4.6]} />
+      <PlanCard x={180} y={140} w={820} tasks={PLAN_TASKS} at={-1} ticks={[1.5, 2.9, 4.3, 5.7]} />
       <div
         style={{
           position: 'absolute',
           left: 180,
-          top: 520,
-          padding: '14px 24px',
+          top: 486,
+          padding: '13px 22px',
           borderRadius: 12,
           background: theme.panelElevated,
           border: `1.5px solid ${theme.crimsonSoft}`,
           boxShadow: '0 14px 36px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.06)',
           color: theme.text,
           fontFamily: theme.mono,
-          fontSize: 22,
+          fontSize: 21,
           fontWeight: 700,
           opacity: builderFade,
           transform: `translateY(${(1 - builderP) * 14}px)`,
@@ -70,18 +73,18 @@ export const Build: FC = () => {
         style={{
           position: 'absolute',
           left: 620,
-          top: 520,
+          top: 486,
           width: 380,
           boxSizing: 'border-box',
           textAlign: 'center',
-          padding: '14px 24px',
+          padding: '13px 22px',
           borderRadius: 12,
           background: 'linear-gradient(135deg, rgba(26, 28, 36, 0.96), rgba(12, 30, 26, 0.96))',
           border: `1.5px solid ${theme.green}`,
           boxShadow: '0 14px 36px rgba(0,0,0,0.45), 0 0 20px rgba(52,211,153,0.16)',
           color: theme.green,
           fontFamily: theme.mono,
-          fontSize: 22,
+          fontSize: 21,
           fontWeight: 700,
           opacity: qaFade,
           transform: `translateY(${(1 - qaP) * 14}px)`,
@@ -89,8 +92,26 @@ export const Build: FC = () => {
       >
         QA Auditor · Review ✓
       </div>
-      <Stamp text="12 tests passed · QA Approved ✓" at={5.0} x={180} y={620} w={820} />
-      <Window title="auth.ts" x={1100} y={150} w={740} h={WINDOW_H}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 180,
+          top: 558,
+          width: 820,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 16,
+          opacity: attrFade,
+          transform: `translateY(${(1 - attrP) * 12}px)`,
+        }}
+      >
+        <RepoBadge repo="obra/superpowers" />
+        <span style={{fontFamily: theme.mono, fontSize: 19, color: theme.muted}}>
+          Subagent TDD · Spec & Code Review Gates
+        </span>
+      </div>
+      <Stamp text="12 tests passed · QA Approved ✓" at={7.4} x={180} y={622} w={820} />
+      <Window title="auth.ts" glyph="ide" x={1100} y={140} w={740} h={WINDOW_H}>
         <div style={{height: VISIBLE_H, overflow: 'hidden'}}>
           <div
             style={{
@@ -98,7 +119,7 @@ export const Build: FC = () => {
               fontFamily: theme.mono,
               fontSize: FONT_SIZE,
               lineHeight: LINE_HEIGHT,
-              opacity: ease(t, 4.8, 0.3),
+              opacity: ease(t, 2.0, 0.35),
             }}
           >
             {DIFF.map((line, i) => (

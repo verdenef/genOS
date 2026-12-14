@@ -1,44 +1,64 @@
 import type {FC} from 'react';
 import {AbsoluteFill, interpolate} from 'remotion';
 import {ease, snap, useT} from '../anim';
+import {HudGlyph, type GlyphKind} from '../components/HudGlyph';
 import {theme} from '../theme';
 
-const TOOLS = ['Claude Code', 'Cursor', 'Antigravity', 'Codex'];
+const TOOLS: {name: string; glyph: GlyphKind}[] = [
+  {name: 'Claude Code', glyph: 'cli'},
+  {name: 'Cursor', glyph: 'ide'},
+  {name: 'Antigravity', glyph: 'agent'},
+  {name: 'Codex', glyph: 'codex'},
+];
 const CHIPS = ['Markdown', 'YAML', 'Git', 'Obsidian', '7 Stack Profiles'] as const;
+const PROFILES = [
+  'web-fullstack',
+  'backend-services',
+  'mobile',
+  'ai-data',
+  'cli-system',
+  'gamedev',
+  'academic-research',
+] as const;
 
 export const Anywhere: FC = () => {
   const {t} = useT();
   const anyP = snap(t, 1.5, 0.42);
   const anyFade = ease(t, 1.5, 0.18);
+
   return (
     <AbsoluteFill style={{fontFamily: theme.sans}}>
-      {TOOLS.map((name, i) => {
+      {TOOLS.map((tool, i) => {
         const at = 0.3 + i * 0.2;
         const p = snap(t, at, 0.4);
         const fade = ease(t, at, 0.16);
         return (
           <div
-            key={name}
+            key={tool.name}
             style={{
               position: 'absolute',
               left: 220 + i * 380,
-              top: 200,
+              top: 150,
               width: 340,
-              height: 150,
+              height: 156,
               borderRadius: 20,
               background: theme.panel,
               border: `2px solid ${theme.panelBorder}`,
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.05)',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              fontSize: 42,
+              gap: 12,
+              fontSize: 40,
               fontWeight: 800,
               color: theme.text,
               opacity: fade,
               transform: `translateY(${(1 - p) * 22}px) scale(${interpolate(p, [0, 1], [0.97, 1])})`,
             }}
           >
-            {name}
+            <HudGlyph kind={tool.glyph} size={30} color={theme.crimsonSoft} />
+            <span>{tool.name}</span>
           </div>
         );
       })}
@@ -46,15 +66,15 @@ export const Anywhere: FC = () => {
         style={{
           position: 'absolute',
           left: 220,
-          top: 390,
+          top: 338,
           width: 1480,
-          height: 130,
+          height: 118,
           borderRadius: 20,
           border: `3px dashed ${theme.crimsonSoft}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          fontSize: 48,
+          fontSize: 46,
           fontWeight: 800,
           color: theme.crimsonSoft,
           opacity: anyFade,
@@ -63,7 +83,7 @@ export const Anywhere: FC = () => {
       >
         + any agent that can read your repo
       </div>
-      <div style={{position: 'absolute', top: 590, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 24}}>
+      <div style={{position: 'absolute', top: 492, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 24}}>
         {CHIPS.map((chip, i) => {
           const isHighlight = chip === '7 Stack Profiles';
           const at = isHighlight ? 4.0 : 3.0 + i * 0.2;
@@ -87,6 +107,37 @@ export const Anywhere: FC = () => {
               }}
             >
               {chip}
+            </div>
+          );
+        })}
+      </div>
+      <div style={{position: 'absolute', top: 598, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 12}}>
+        {PROFILES.map((profile, i) => {
+          const at = 5.2 + i * 0.07;
+          const p = snap(t, at, 0.34);
+          const fade = ease(t, at, 0.14);
+          return (
+            <div
+              key={profile}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '9px 15px',
+                borderRadius: 10,
+                background: theme.panelElevated,
+                border: `1.5px solid ${theme.panelBorder}`,
+                boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)',
+                fontFamily: theme.mono,
+                fontSize: 18,
+                color: theme.muted,
+                whiteSpace: 'nowrap',
+                opacity: fade,
+                transform: `translateY(${(1 - p) * 14}px)`,
+              }}
+            >
+              <span style={{width: 6, height: 6, borderRadius: 3, background: theme.crimsonSoft}} />
+              <span>{profile}</span>
             </div>
           );
         })}

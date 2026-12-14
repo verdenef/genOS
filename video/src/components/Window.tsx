@@ -1,9 +1,11 @@
 import type {FC, ReactNode} from 'react';
 import {theme} from '../theme';
+import {HudGlyph, type GlyphKind} from './HudGlyph';
 
-/** A generic app window: dark panel, three neutral dots, centered text title. No product chrome. */
-export const Window: FC<{title: string; x: number; y: number; w: number; h: number; highlight?: number; children?: ReactNode}> = ({
+/** A generic app window: dark panel, three neutral dots, centered text title (with optional HUD glyph). No product chrome. */
+export const Window: FC<{title: string; glyph?: GlyphKind; x: number; y: number; w: number; h: number; highlight?: number; children?: ReactNode}> = ({
   title,
+  glyph,
   x,
   y,
   w,
@@ -31,7 +33,22 @@ export const Window: FC<{title: string; x: number; y: number; w: number; h: numb
           <div key={i} style={{width: 14, height: 14, borderRadius: 7, background: theme.dot}} />
         ))}
       </div>
-      <div style={{flex: 1, textAlign: 'center', marginRight: 62, fontFamily: theme.sans, fontSize: 22, color: theme.muted}}>{title}</div>
+      <div
+        style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 10,
+          marginRight: 62,
+          fontFamily: theme.sans,
+          fontSize: 22,
+          color: theme.muted,
+        }}
+      >
+        {glyph ? <HudGlyph kind={glyph} size={19} color={theme.crimsonSoft} /> : null}
+        <span>{title}</span>
+      </div>
     </div>
     <div style={{padding: 28}}>{children}</div>
   </div>

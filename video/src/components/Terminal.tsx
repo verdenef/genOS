@@ -1,12 +1,13 @@
 import type {FC} from 'react';
 import {ease, typed, useT} from '../anim';
 import {theme} from '../theme';
+import type {GlyphKind} from './HudGlyph';
 import {Window} from './Window';
 
 export type TermLine = {at: number; text: string; kind: 'cmd' | 'out' | 'ok'};
 
 /** A Window whose body shows commands typing out and output lines fading in. */
-export const Terminal: FC<{title: string; lines: TermLine[]; x: number; y: number; w: number; h: number; highlight?: number}> = ({
+export const Terminal: FC<{title: string; glyph?: GlyphKind; lines: TermLine[]; x: number; y: number; w: number; h: number; highlight?: number}> = ({
   title,
   lines,
   ...frame

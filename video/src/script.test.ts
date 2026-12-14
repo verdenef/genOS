@@ -35,8 +35,12 @@ test('each scene has one short dialogue line', () => {
 test('scene lengths are unchanged', () => {
   assert.deepEqual(
     SCENES.map((s) => s.targetSeconds),
-    [7, 8, 11, 11, 12, 12, 10, 12, 11, 9, 7],
+    [8, 8, 11, 11, 15, 14, 10, 16, 12, 12, 9],
   );
+});
+
+test('handoff dialogue waits for its title card before typing', () => {
+  assert.equal(SCENES.find((s) => s.id === 'handoff')?.startSeconds, 2.8);
 });
 
 test('the hook keeps its "Every. Single. Session." slam pops', () => {

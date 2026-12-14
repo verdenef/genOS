@@ -2,6 +2,7 @@ import type {FC} from 'react';
 import {AbsoluteFill, Html5Audio, Sequence, staticFile, useVideoConfig} from 'remotion';
 import {typedBlips} from './blips';
 import {DialogueBox} from './components/DialogueBox';
+import {HudRail} from './components/HudRail';
 import {SceneShell} from './components/SceneShell';
 import {sceneSchedule} from './dialogue';
 import {CUE_VOLUME, musicVolume} from './mix';
@@ -27,6 +28,7 @@ export const Main: FC<MainProps> = ({hasMusic}) => {
           pointerEvents: 'none',
         }}
       />
+      <HudRail />
       {SCENES.map((scene, i) => {
         const slot = slots[i];
         const Scene = SCENE_COMPONENTS[scene.id];
