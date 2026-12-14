@@ -44,6 +44,8 @@
 
 ### Task 2: Remove narration; caption timing, blip schedule, mix
 
+> Done before this task: the human chose their own game blip, varied pitch (`BLIP = {style: 'game'}` in `script.ts`; `public/sfx/blip-0..3.wav`, `pop.wav`, `tick.wav`, `whoosh.wav` committed, WAV). `public/music.mp3` is present locally (gitignored).
+
 **Files:**
 - Delete: `video/scripts/voice.mjs`, `video/scripts/voice-lib.mjs`, `video/scripts/voice-lib.test.mjs`, `video/public/voice/` (manifest).
 - Modify: `video/src/script.ts`, `video/src/timing.ts` (+ test), `video/src/captions.ts` (+ test), `video/src/mix.ts` (+ test), `video/src/Main.tsx`, `video/src/Root.tsx`, `video/scripts/stills.mjs`, `video/package.json` (drop `voice`, update `test`).

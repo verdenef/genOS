@@ -16,7 +16,8 @@ Shows a new user, in about 75 seconds, what genOS does and how its kickoff → s
 ## Runtime References
 - `video/`: Remotion project (scenes, components, sound-effect generator, render scripts).
 - `video/src/script.ts`: Only home of on-screen dialogue (caption) text, scene lengths, and beat cues.
-- `video/public/sfx/`: Committed generated blips and beat effects.
+- `video/assets/sfx/type-blip.wav`: Human's own blip source (from their game project).
+- `video/public/sfx/`: Committed generated blips and beat effects (`npm run sfx -- --check`).
 - `video/thumbnail.png`: README hero image.
 - Spec: `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`.
 
