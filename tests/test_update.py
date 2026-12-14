@@ -7,7 +7,7 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-from genos_cli import kernel, scaffold, update
+from genos_cli import kernel, profile_hashes, scaffold, update
 from genos_cli.kernel import KERNEL, GenosError, framework_version
 
 
@@ -266,6 +266,117 @@ class TestPlanUpdate(UpdateCase):
         self.assertTrue(link.is_symlink())
         self.assertEqual(Path(os.readlink(link)), target)
         self.assertEqual(target.read_text(encoding="utf-8"), "precious\n")
+
+
+class TestProfileConflicts(UpdateCase):
+    def test_custom_local_profile_and_pruned_profile_are_untouched(self):
+        local_override = self.genos / "profiles" / "local" / "custom-unity.yaml"
+        local_override.parent.mkdir(parents=True)
+        local_override.write_text("id: custom-unity\n", encoding="utf-8")
+        shutil.rmtree(self.genos / "profiles" / "mobile")
+        set_version(self.genos / "AGENTS.md", "4.0")
+
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.profile_conflicts, [])
+        update.apply_update(plan)
+        self.assertEqual(local_override.read_text(encoding="utf-8"), "id: custom-unity\n")
+        self.assertFalse((self.genos / "profiles" / "mobile").exists())
+
+    def test_profiles_local_is_never_planned_even_if_a_kernel_shipped_it(self):
+        local = self.genos / "profiles" / "local" / "custom" / "profile.yaml"
+        local.parent.mkdir(parents=True)
+        local.write_text("id: custom\n", encoding="utf-8")
+        real = update.kernel_files
+
+        def with_local(paths):
+            files = list(real(paths))
+            return [*files, "profiles/local/custom/profile.yaml"] if "profiles" in paths else files
+
+        with unittest.mock.patch.object(update, "kernel_files", side_effect=with_local):
+            plan = update.plan_update(self.root)
+        self.assertNotIn(local, self.dsts(plan))
+        self.assertNotIn(local, [c.dst for c in plan.profile_conflicts])
+
+    def test_new_file_in_kept_profile_is_planned_as_new_not_conflict(self):
+        target = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        target.unlink()
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.profile_conflicts, [])
+        self.assertEqual(self.dsts(plan).get(target), "new")
+
+    def test_profiles_readme_is_framework_not_profile_conflict(self):
+        readme = self.genos / "profiles" / "README.md"
+        readme.write_text("old\n", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.profile_conflicts, [])
+        self.assertEqual(self.dsts(plan).get(readme), "changed")
+
+    def _allow(self, rel: str, *contents: bytes):
+        """Pretend each of contents was shipped at rel by some earlier genOS release."""
+        hashes = {profile_hashes.digest(c) for c in contents}
+        hashes.add(profile_hashes.digest((KERNEL / rel).read_bytes()))
+        return unittest.mock.patch.object(profile_hashes, "load", return_value={rel: frozenset(hashes)})
+
+    def test_pristine_older_shipped_profile_is_a_normal_update_not_a_conflict(self):
+        gamedev = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        older = b"# genOS 3.2 gamedev profile\nid: gamedev\n"
+        gamedev.write_bytes(older)
+        with self._allow("profiles/gamedev/profile.yaml", older):
+            plan = update.plan_update(self.root)
+        self.assertEqual(plan.profile_conflicts, [])
+        self.assertEqual(self.dsts(plan).get(gamedev), "changed")
+        update.apply_update(plan)
+        self.assertEqual(gamedev.read_bytes(), (KERNEL / "profiles" / "gamedev" / "profile.yaml").read_bytes())
+
+    def test_crlf_copy_of_a_shipped_version_is_pristine(self):
+        gamedev = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        older = b"# genOS 3.2 gamedev profile\nid: gamedev\n"
+        gamedev.write_bytes(older.replace(b"\n", b"\r\n"))
+        with self._allow("profiles/gamedev/profile.yaml", older):
+            plan = update.plan_update(self.root)
+        self.assertEqual(plan.profile_conflicts, [])
+        self.assertEqual(self.dsts(plan).get(gamedev), "changed")
+
+    def test_edit_away_from_every_shipped_version_is_a_conflict(self):
+        gamedev = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        older = b"# genOS 3.2 gamedev profile\nid: gamedev\n"
+        gamedev.write_bytes(older + b"# team tweak\n")
+        with self._allow("profiles/gamedev/profile.yaml", older):
+            plan = update.plan_update(self.root)
+        self.assertEqual([c.dst for c in plan.profile_conflicts], [gamedev])
+        self.assertNotIn(gamedev, self.dsts(plan))
+
+    def test_keep_and_overwrite_are_mutually_exclusive(self):
+        plan = update.plan_update(self.root)
+        with self.assertRaisesRegex(GenosError, "at most one"):
+            update.apply_update(plan, keep_profiles=True, overwrite_profiles=True)
+
+    def test_modified_shipped_profile_is_flagged_and_never_silently_overwritten(self):
+        gamedev = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        gamedev.write_text("# Team custom edit\nid: gamedev\n", encoding="utf-8")
+        set_version(self.genos / "AGENTS.md", "4.0")
+
+        plan = update.plan_update(self.root)
+        self.assertEqual([c.dst for c in plan.profile_conflicts], [gamedev])
+        self.assertNotIn(gamedev, self.dsts(plan))
+
+        # Default apply_update refuses unresolved profile conflict without modifying files
+        with self.assertRaisesRegex(GenosError, "profile conflict"):
+            update.apply_update(plan)
+        self.assertEqual(framework_version(self.genos / "AGENTS.md"), "4.0")
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Team custom edit\nid: gamedev\n")
+
+        # keep_profiles=True updates framework files and preserves modified profile
+        update.apply_update(plan, keep_profiles=True)
+        self.assertEqual(framework_version(self.genos / "AGENTS.md"), plan.bundled)
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Team custom edit\nid: gamedev\n")
+
+        # overwrite_profiles=True resets modified shipped profile to bundled default
+        plan2 = update.plan_update(self.root)
+        self.assertEqual([c.dst for c in plan2.profile_conflicts], [gamedev])
+        update.apply_update(plan2, overwrite_profiles=True)
+        self.assertEqual(gamedev.read_bytes(), (KERNEL / "profiles" / "gamedev" / "profile.yaml").read_bytes())
+
 
 class TestChangelogSince(unittest.TestCase):
     TEXT = "# Changelog\n\n## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b\n\n## 4.0 (2026-12-12)\n- c\n\n## 3.3 (2026-12-12)\n- d\n"

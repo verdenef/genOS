@@ -41,30 +41,61 @@ def _update(root: Path, args: argparse.Namespace) -> int:
             print(f"NOTICE: {notice}")
     for path in plan.shielded:
         print(f"  shielded  {_rel(path, root)} (project-installed Agency Agent)")
-    if not plan.changes and not plan.obsolete:
+    if not plan.changes and not plan.obsolete and not plan.profile_conflicts:
         print("Already up to date.")
         return 0
     for change in plan.changes:
         print(f"  {change.kind:<8}  {_rel(change.dst, root)}")
     for path in plan.obsolete:
         print(f"  {'remove':<8}  {_rel(path, root)}")
+    for conflict in plan.profile_conflicts:
+        print(f"  {'conflict':<8}  {_rel(conflict.dst, root)} (edited away from every shipped version)")
     notes = update.changelog_since((KERNEL / "CHANGELOG.md").read_text(encoding="utf-8"), plan.installed)
     if notes:
         print(f"\nRelease notes since {plan.installed}:\n\n{notes}\n")
-    print("Never touched: brain/, the sidecar .gitignore, CLAUDE.md, the root AGENTS.md pointer, a root install's LICENSE, profiles you removed, and files genOS does not ship.")
+    print(
+        "Never touched: brain/, the sidecar .gitignore, CLAUDE.md, the root AGENTS.md pointer, a root install's LICENSE, "
+        "profiles you removed, profiles/local/, and files genOS does not ship."
+    )
+    keep_profiles, overwrite_profiles = args.keep_profiles, args.overwrite_profiles
+    if plan.profile_conflicts and not (keep_profiles or overwrite_profiles):
+        # --yes approves the listed changes; it never decides a profile conflict.
+        if args.yes or not sys.stdin.isatty():
+            names = ", ".join(_rel(c.dst, root) for c in plan.profile_conflicts)
+            print(
+                f"Modified shipped profile conflict(s): {names}. No changes made. Move custom profiles to profiles/local/, "
+                "or re-run with --keep-profiles (keep your edits) or --overwrite-profiles (reset shipped defaults)."
+            )
+            return 1
+        try:
+            choice = input("Shipped profile(s) were modified locally: [k]eep local / [o]verwrite with shipped / [a]bort? [a] ")
+        except (EOFError, KeyboardInterrupt):
+            choice = ""
+        choice = choice.strip().lower()
+        if choice in ("k", "keep"):
+            keep_profiles = True
+        elif choice in ("o", "overwrite"):
+            overwrite_profiles = True
+        else:
+            print("No changes made.")
+            return 1
+    total = len(plan.changes) + len(plan.obsolete) + (len(plan.profile_conflicts) if overwrite_profiles else 0)
+    if total == 0:
+        print("Kept locally modified shipped profile(s); no other framework changes needed.")
+        return 0
     if not args.yes:
         if not sys.stdin.isatty():
             print("No terminal to confirm in; re-run with --yes to apply.")
             return 1
         try:
-            answer = input(f"Apply {len(plan.changes) + len(plan.obsolete)} change(s)? [y/N] ")
+            answer = input(f"Apply {total} change(s)? [y/N] ")
         except (EOFError, KeyboardInterrupt):
             answer = ""
         if answer.strip().lower() not in ("y", "yes"):
             print("No changes made.")
             return 1
-    update.apply_update(plan)
-    print(f"Updated {len(plan.changes) + len(plan.obsolete)} file(s). Validating the brain:")
+    update.apply_update(plan, keep_profiles=keep_profiles, overwrite_profiles=overwrite_profiles)
+    print(f"Updated {total} file(s). Validating the brain:")
     return load_script("doctor").main([str(plan.genos / "brain")])
 
 
@@ -105,6 +136,13 @@ def main(argv: list[str] | None = None) -> int:
         action=argparse.BooleanOptionalAction,
         default=None,
         help="check PyPI for a newer genOS release than this CLI package (default: on interactive terminals)",
+    )
+    profile_choice = update_parser.add_mutually_exclusive_group()
+    profile_choice.add_argument(
+        "--keep-profiles", action="store_true", help="keep locally modified shipped profile files; apply every other change"
+    )
+    profile_choice.add_argument(
+        "--overwrite-profiles", action="store_true", help="reset locally modified shipped profile files to the bundled defaults"
     )
     commands.add_parser("doctor", add_help=False, help="validate the brain (doctor.py options such as --fix and --budget pass through)")
     commands.add_parser("install-agent", add_help=False, help="install Agency Agents (install_agent.py arguments pass through)")

@@ -1,0 +1,39 @@
+{
+  "profiles/academic-research/profile.yaml": [
+    "1b5058d383b180244d9e8f3ccc30030a26d6584b5e1807b618facaa5b898bf7a",
+    "1dffc687fcd60cd41a06e40433019b88ea09c366630fe591767fff863b8478ae"
+  ],
+  "profiles/ai-data/profile.yaml": [
+    "56910c73cf0bff452eae51f9fe29bd3700c67d85014fb288af4698026d64788d",
+    "91e5ccdab493e942eb2088f3a909b8910c65aef5c77770886d97e5d51511717c"
+  ],
+  "profiles/backend-services/profile.yaml": [
+    "2479673368974727d46edfb6b35330675d08a7e65fefe3938bdef842200bb4dc",
+    "9b936b807a99d084635938d70479cf1fb058b524c6e4b00036bf6023f003ea47",
+    "b3af51269ea2d8905ba2f97374ea25076f949216c66f263e91139f6f98e1a1e6"
+  ],
+  "profiles/cli-system/profile.yaml": [
+    "6f44e49a40cdfad623f43a746c1c498bf609a398678b9681456f5de635b96daf",
+    "ed0993d719faae31e4d14f6d32a3e126cabe3c48e9b2feaf71c5384b41fc880b",
+    "f8328c3388dcd67edf6ae4956ec73d0875c466ca63be31638de79bbe87d1c5bc"
+  ],
+  "profiles/gamedev/profile.yaml": [
+    "32956906173c805d2d178d47dcdbc07a9902810684c6aae02109fb88b07530ad",
+    "6e0b6b592c2059c35dc714b648437853d9abf04a18b8707f591e8ba30e3db780",
+    "9610044182f99efdc457b025527fc3f4d3711e56bc998ccb66b94d369cd0d1ab",
+    "a336e32a17f44e454b1504c05a877c2a26c76e7b9299096ca5f841fc4ab150d0"
+  ],
+  "profiles/mobile/profile.yaml": [
+    "a85fce8240f70ef389733ab28b4df59f9acffd94d6473cc2e117ebb64f206408",
+    "d341f66276f476c3addd6b43b8ab131dd6ea57e7e5464443f2d139f8691c02e7"
+  ],
+  "profiles/templates/mcp-graphify.json": [
+    "873ce90b680cb2aff847c3adecd39c74ef993e81ce311e78a9b54c1b0f84f7d4",
+    "bdd6f61f23f6c7f7ba046b3ab0e05fb7ef1866c7b82a21e8c900be2d6229d436"
+  ],
+  "profiles/web-fullstack/profile.yaml": [
+    "5538b9fd4c21dc246ecfe6c14d0d48c50756a5fd6bb5941ded7fe3cc082f1e99",
+    "8c766fc0c32ea9f0513f46ac07656f599f633cc49a4d49bce6cd97d5b277d1a1",
+    "f3a3f5c8392fce2176aa3608573d76a4971401501fc4f09688d1766be968eda1"
+  ]
+}

@@ -26,8 +26,10 @@ When you run `guides/prompts/setup-init.md`, genOS detects your project environm
 ## Creating a Custom Profile
 
 To add a custom profile for your internal company stack:
-1. Create a new directory under `profiles/<your-profile-name>/`.
+1. Create a new directory under `profiles/local/<your-profile-name>/` (preferred) or `profiles/<your-custom-name>/` (a name genOS does not ship).
 2. Add a `profile.yaml` following the schema below:
+
+These locations are project-owned: `genos update` and the chat `update` command never read, overwrite, or delete them. Prefer them over editing a shipped `profiles/<name>/profile.yaml`. An untouched copy from any earlier genOS release updates silently; if you edit a shipped profile away from every version genOS shipped (checked against the release's hash allowlist), updates report it as a **profile conflict** and never overwrite it silently: `genos update` refuses until you pass `--keep-profiles` (keep your edit, apply everything else) or `--overwrite-profiles` (reset to the shipped default), or answer the interactive `[k]eep / [o]verwrite / [a]bort` prompt; `--yes` alone does not decide a conflict. Chat `update` asks the same keep-or-overwrite question per file.
 
 ```yaml
 id: custom-profile

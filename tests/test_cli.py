@@ -128,6 +128,84 @@ class TestCli(CliCase):
         self.assertIn("No changes made.", out.getvalue())
         self.assertEqual(doctor_md.read_text(encoding="utf-8"), "old\n")
 
+    def test_update_blocks_on_modified_shipped_profile_until_resolved(self):
+        self.run_cli("init", "--sidecar")
+        gamedev = self.root / "genOS" / "profiles" / "gamedev" / "profile.yaml"
+        gamedev.write_text("# Custom edit\n", encoding="utf-8")
+
+        # Even --yes refuses silent overwrite when conflict resolution is unspecified
+        code, out = self.run_cli("update", "--yes")
+        self.assertEqual(code, 1, out)
+        self.assertIn("conflict", out)
+        self.assertIn("genOS/profiles/gamedev/profile.yaml", out)
+        self.assertIn("--keep-profiles", out)
+        self.assertIn("--overwrite-profiles", out)
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+        # Non-TTY without --yes also names the conflict flags (not just --yes)
+        code, out = self.run_cli("update")
+        self.assertEqual(code, 1, out)
+        self.assertIn("--keep-profiles", out)
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+        # --keep-profiles preserves user edit and exits 0
+        code_keep, out_keep = self.run_cli("update", "--yes", "--keep-profiles")
+        self.assertEqual(code_keep, 0, out_keep)
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+        # --overwrite-profiles resets to bundled default and exits 0
+        code_over, out_over = self.run_cli("update", "--yes", "--overwrite-profiles")
+        self.assertEqual(code_over, 0, out_over)
+        self.assertEqual(gamedev.read_bytes(), (KERNEL / "profiles" / "gamedev" / "profile.yaml").read_bytes())
+
+    def test_update_keep_profiles_still_applies_other_changes(self):
+        self.run_cli("init", "--sidecar")
+        gamedev = self.root / "genOS" / "profiles" / "gamedev" / "profile.yaml"
+        gamedev.write_text("# Custom edit\n", encoding="utf-8")
+        doctor_md = self.root / "genOS" / "guides" / "prompts" / "doctor.md"
+        doctor_md.write_text("old\n", encoding="utf-8")
+        code, out = self.run_cli("update", "--yes", "--keep-profiles")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(doctor_md.read_bytes(), (KERNEL / "guides" / "prompts" / "doctor.md").read_bytes())
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+    def test_update_profile_flags_are_mutually_exclusive(self):
+        self.run_cli("init", "--sidecar")
+        with self.assertRaises(SystemExit) as ctx:
+            self.run_cli("update", "--yes", "--keep-profiles", "--overwrite-profiles")
+        self.assertEqual(ctx.exception.code, 2)
+
+    def test_update_interactive_profile_conflict_choice(self):
+        class Tty(io.StringIO):
+            def isatty(self):
+                return True
+
+        self.run_cli("init", "--sidecar")
+        gamedev = self.root / "genOS" / "profiles" / "gamedev" / "profile.yaml"
+        bundled = (KERNEL / "profiles" / "gamedev" / "profile.yaml").read_bytes()
+
+        def run(stdin_text):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out), mock.patch("sys.stdin", Tty(stdin_text)):
+                code = cli.main(["update"])
+            return code, out.getvalue()
+
+        for answer in ("", "x\n", "a\n"):  # EOF, invalid input, explicit abort
+            gamedev.write_text("# Custom edit\n", encoding="utf-8")
+            code, out = run(answer)
+            self.assertEqual(code, 1, out)
+            self.assertIn("[k]eep", out)
+            self.assertIn("No changes made.", out)
+            self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+        code, out = run("k\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(gamedev.read_text(encoding="utf-8"), "# Custom edit\n")
+
+        code, out = run("o\ny\n")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(gamedev.read_bytes(), bundled)
+
     def test_init_hook_failure_returns_nonzero_exit_code_while_skip_returns_zero(self):
         # Intentional skip outside git returns 0
         code_skip, out_skip = self.run_cli("init", "--sidecar", "--hook")

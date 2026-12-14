@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+from . import profile_hashes
 from .kernel import (
     DISCOVERY_PATHS,
     KERNEL,
@@ -39,7 +40,7 @@ CHANGELOG_HEADING_RE = re.compile(r"^## ([0-9]+(?:\.[0-9]+)*)\b", re.MULTILINE)
 
 
 class Change(NamedTuple):
-    kind: str  # "new" or "changed"
+    kind: str  # "new", "changed", or "conflict" (locally modified shipped profile file)
     src: Path
     dst: Path
 
@@ -52,12 +53,24 @@ class UpdatePlan:
     changes: list[Change]
     shielded: list[Path]
     obsolete: list[Path]
+    profile_conflicts: list[Change] = field(default_factory=list)
 
 
 def _pruned_profile(genos: Path, rel: str) -> bool:
     """profiles/<name>/... whose folder the project deleted (Day 0 prunes unused profiles)."""
     parts = rel.split("/")
     return parts[0] == "profiles" and len(parts) > 2 and not (genos / "profiles" / parts[1]).is_dir()
+
+
+def _is_shipped_profile_file(rel: str) -> bool:
+    """Shipped profile/template files under profiles/<dir>/... (excludes profiles/README.md)."""
+    parts = rel.split("/")
+    return parts[0] == "profiles" and len(parts) > 2
+
+
+def _project_owned_profile(rel: str) -> bool:
+    """profiles/local/ is the project's own profile namespace: update never reads, writes, or deletes it."""
+    return rel.split("/")[:2] == ["profiles", "local"]
 
 
 def _same(a: bytes, b: bytes) -> bool:
@@ -76,9 +89,13 @@ def plan_update(root: Path) -> UpdatePlan:
     bundled = framework_version(KERNEL / "AGENTS.md")
     if version_key(installed) > version_key(bundled):
         raise GenosError(f"installed genOS {installed} is newer than this package ({bundled}). Run `uvx genos-cli@latest update`.")
-    pairs = [(rel, genos / rel) for rel in kernel_files(KERNEL_PATHS) if not _pruned_profile(genos, rel)]
+    pairs = [
+        (rel, genos / rel)
+        for rel in kernel_files(KERNEL_PATHS)
+        if not _pruned_profile(genos, rel) and not _project_owned_profile(rel)
+    ]
     pairs += [(rel, root / rel) for rel in kernel_files(DISCOVERY_PATHS)]
-    changes, shielded = [], []
+    changes, shielded, profile_conflicts = [], [], []
     for rel, dst in pairs:
         src = KERNEL / rel
         if rel in ROOT_OWNED and genos == root:
@@ -89,22 +106,38 @@ def plan_update(root: Path) -> UpdatePlan:
             continue
         elif AGENCY_MARKER in dst.read_text(encoding="utf-8", errors="replace"):
             shielded.append(dst)
+        elif _is_shipped_profile_file(rel) and not profile_hashes.is_shipped(rel, dst.read_bytes()):
+            # Edited away from every version genOS ever shipped here; an untouched older copy updates normally.
+            profile_conflicts.append(Change("conflict", src, dst))
         else:
             changes.append(Change("changed", src, dst))
     obsolete = [genos / rel for rel in OBSOLETE if (genos / rel).is_file()]
-    return UpdatePlan(genos, installed, bundled, changes, shielded, obsolete)
+    return UpdatePlan(genos, installed, bundled, changes, shielded, obsolete, profile_conflicts)
 
 
-def apply_update(plan: UpdatePlan) -> None:
-    """Apply plan all-or-nothing: any failure (including post-update validation) restores every touched file."""
-    tracked = [str(plan.genos.resolve()), *(str(c.dst.resolve()) for c in plan.changes), *(str(p.resolve()) for p in plan.obsolete)]
+def apply_update(plan: UpdatePlan, *, keep_profiles: bool = False, overwrite_profiles: bool = False) -> None:
+    """Apply plan all-or-nothing: any failure (including post-update validation) restores every touched file.
+
+    Locally modified shipped profiles (plan.profile_conflicts) are never overwritten silently: the caller
+    must choose keep_profiles (leave them, apply everything else) or overwrite_profiles (reset to bundled).
+    """
+    if keep_profiles and overwrite_profiles:
+        raise GenosError("choose at most one of keep_profiles and overwrite_profiles.")
+    if plan.profile_conflicts and not (keep_profiles or overwrite_profiles):
+        names = ", ".join(c.dst.as_posix() for c in plan.profile_conflicts)
+        raise GenosError(
+            f"modified shipped profile conflict(s): {names}. "
+            "Move custom overrides to profiles/local/, or pass --keep-profiles / --overwrite-profiles."
+        )
+    to_write = [*plan.changes, *(plan.profile_conflicts if overwrite_profiles else [])]
+    tracked = [str(plan.genos.resolve()), *(str(c.dst.resolve()) for c in to_write), *(str(p.resolve()) for p in plan.obsolete)]
     try:
         common = Path(os.path.commonpath(tracked))
     except ValueError:  # resolved paths on different drives (junction/symlink): fall back to the install dir
         common = plan.genos.resolve()
     with FileTransaction(common) as txn:
         # AGENTS.md (the version line) goes last, so an interrupted update still plans as outdated.
-        for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
+        for change in sorted(to_write, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
             txn.copy(change.src, change.dst)
         for path in plan.obsolete:
             txn.unlink(path)
