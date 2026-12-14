@@ -39,6 +39,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-020 | accepted | 2026-12-14 | Brownfield Digest Has One Home and a Coverage Check |
 | DEC-022 | accepted | 2026-12-14 | Showcase Audio Is Generated Blips, Not Narration |
 | DEC-021 | superseded | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
+| DEC-023 | accepted | 2026-12-15 | Non-Blocking 24h-Cached PyPI Update Discovery |
 
 ---
 
@@ -58,6 +59,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-023: Non-Blocking 24h-Cached PyPI Update Discovery
+- **Status:** accepted
+- **Date:** 2026-12-15
+- **Reason:** After Day 0 `genos init`, most sessions happen exclusively in AI chat (`kickoff`, `shutdown`, `doctor`) rather than the terminal CLI, so users have no visibility when a new genOS release ships. Conversely, users who installed `genos-cli` globally via `pipx` or `uv tool` can get a false "Already up to date" from `genos update` because it compares against its own older bundled kernel. Update checks must never touch `brain/` or dirty `git status`, must never add bytes to `AGENTS.md` BOOT overhead ([[30_DECISIONS|DEC-015]]), and must never run in pre-commit hooks, CI, or offline Sanity Gates. Human-approved 2026-12-15.
+- **Impact:** `guides/scripts/doctor.py` owns stdlib PyPI version discovery (`https://pypi.org/pypi/genos-cli/json`, 1.5 s timeout, 24 h TTL cache in OS user cache dir `%LOCALAPPDATA%/genos`, `~/Library/Caches/genos`, `${XDG_CACHE_HOME:-~/.cache}/genos`, or `GENOS_CACHE_DIR`), opt-in via `--check-update` (`--no-check-update` to suppress). Skips immediately on `--template`, truthy `CI`, or truthy `GENOS_NO_UPDATE_CHECK`; network/cache errors fail silently and never alter exit codes. Comparing cached `latest` against live local `AGENTS.md` silences notices immediately after an upgrade. Wired into on-demand `guides/prompts/workflow-kickoff.md` and `guides/prompts/doctor.md` (0 BOOT overhead bytes), interactive TTY `genos doctor`, and `genos update` (warning when PyPI has a release newer than `plan.bundled`). `hook.py`, `workflow-shutdown.md`, `workflow-batch.md`, and CI remain 100% offline. Owned by [[Kernel]] and [[Updater]].
+- **Supersedes:** none
 
 ### DEC-022: Showcase Audio Is Generated Blips, Not Narration
 - **Status:** accepted

@@ -30,13 +30,16 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.4 | M4 | done | Workflow Proof |
 | M5 | — | done | Workflow Consistency |
 | M6 | — | done | Brownfield Codebase Digest |
-| M7 | — | active | Visual Workflow Animation |
+| M7 | — | done | Visual Workflow Animation |
+| M8 | — | active | genOS 4.3 Reliability & Update Discovery |
+| M8.1 | M8 | active | Update Discovery |
+| M8.2 | M8 | planned | Reliability & Enforcement |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7`
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7` -> `M8` (`M8.1` -> `M8.2`)
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -245,7 +248,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M7 — Visual Workflow Animation
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
@@ -264,4 +267,57 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Spec:** `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`
 - **Plan:** `docs/plans/2026-12-14-m7-full-capabilities-video.md`
 - **Closed:** 2026-12-15: 126 s showcase video rendered, approved, uploaded (`https://youtu.be/OP-GMA2pxPo`), README hero + genOS icon added, clean-clone and packaging checks verified.
+
+---
+
+## M8 — genOS 4.3 Reliability & Update Discovery
+
+- **Status:** active
+- **Objective:** Surface new genOS releases non-intrusively to chat and CLI users, and harden enforcement, recovery, and validation guarantees for release 4.3 without growing BOOT overhead.
+- **Deliverables:** Child milestones `M8.1` Update Discovery and `M8.2` Reliability & Enforcement, shipped together as genOS 4.3.
+- **Completion criteria:**
+  - `M8.1` and `M8.2` are both `done`, BOOT overhead passes `doctor.py brain --budget`, and genOS 4.3 is released.
+- **Dependencies:** M7
+- **Systems:** Kernel, Updater, Workforce
+
+---
+
+## M8.1 — Update Discovery
+
+- **Status:** active
+- **Objective:** Notify chat and CLI users when a newer genOS release is on PyPI without polluting `git status`, bloating `AGENTS.md`, or touching offline hooks/CI ([[30_DECISIONS|DEC-023]]).
+- **Deliverables:**
+  - 24 h OS-cached PyPI version check (`timeout=1.5s`, silent fail, `CI`/`GENOS_NO_UPDATE_CHECK` guards) and `--check-update` / `--no-check-update` in `guides/scripts/doctor.py`.
+  - Interactive TTY auto-check in `genos doctor` and stale-package warning in `genos update`.
+  - On-demand `--check-update` wiring in `workflow-kickoff.md` and `doctor.md`.
+- **Completion criteria:**
+  - `doctor.py --check-update` prints a `NOTICE:` when PyPI has a newer version, exits 0, caches in the OS cache dir for 24 h, skips on `--template`/`CI`/`GENOS_NO_UPDATE_CHECK`, and stays silent offline or when current.
+  - Default `doctor.py` (used by `hook.py`, SHUTDOWN, batch, and CI) performs zero update checks.
+  - Interactive TTY `genos doctor` checks automatically (`--no-check-update` suppresses) and `genos update` warns when PyPI is newer than the running `genos-cli` bundle.
+  - `workflow-kickoff.md` and `doctor.md` pass `--check-update` with 0 bytes added to `AGENTS.md`, and `pytest` + `doctor.py brain --budget` pass.
+- **Dependencies:** M7
+- **Systems:** Kernel, Updater
+- **Spec:** `docs/superpowers/specs/2026-12-15-m8.1-update-discovery-design.md`
+- **Plan:** `docs/plans/2026-12-15-m8.1-update-discovery.md`
+
+---
+
+## M8.2 — Reliability & Enforcement
+
+- **Status:** planned
+- **Objective:** Resolve the 7 verified reliability findings from the 4.2.1 static audit with senior restraint, keeping existing Brain schemas, agent rosters, and the 32 KiB BOOT budget intact.
+- **Deliverables:**
+  - Pre-commit `hook.py` validates the exact staged Git index snapshot of `brain/` in a temporary directory.
+  - `doctor.py` reports structural validation accurately, unifies shared Sanity Gate vs Doctor checklist homes (`TASK-011`), and adds opt-in `--scope` against mapped `Runtime References`.
+  - `doctor.py --coverage` includes root-level tracked code files and eligible untracked non-ignored code files (`--others --exclude-standard`).
+  - `workflow-batch.md` dispatches a fresh read-only reviewer subagent with `git diff` + criteria where supported and labels `QA Mode` (`independent-subagent` vs `self-review`).
+  - `install_agent.py` verifies `source=<repo>/<rel>` provenance before skipping and rejects cross-category or core-skill collisions explicitly without breaking existing slugs.
+  - Transactional backup-and-rollback wrapper around `genos init` and `genos update`, plus nonzero exit propagation for failed `genos init --hook` and modified shipped-profile conflict handling.
+  - Framework Version `4.3` and `CHANGELOG.md` release notes.
+- **Completion criteria:**
+  - All 7 reliability items have regression tests (temp Git repos / injected filesystem failures) and `python -m pytest guides/scripts tests -q` passes with 0 failures.
+  - `doctor.py brain --budget` and `doctor.py templates/brain --template` exit 0.
+  - `AGENTS.md` shows Framework Version `4.3` and `CHANGELOG.md` documents 4.3 changes.
+- **Dependencies:** M8.1
+- **Systems:** Kernel, Updater, Workforce
 
