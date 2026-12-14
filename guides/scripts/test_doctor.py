@@ -1147,6 +1147,23 @@ class TestScope(unittest.TestCase):
         issues, _ = doctor.check_scope(self.brain, self.root)
         self.assertTrue(any("billing/pay.py" in i for i in issues), issues)
 
+    def test_rev_equal_to_directory_name_is_reported_not_path_filter(self):
+        issues, report = doctor.check_scope(self.brain, self.root, rev="api")
+        self.assertTrue(issues)
+        self.assertTrue(issues[0].startswith("scope:"))
+        self.assertEqual(report, [])
+
+    def test_rev_starting_with_dash_is_rejected_without_git_call(self):
+        issues, report = doctor.check_scope(self.brain, self.root, rev="--output=x")
+        self.assertTrue(any("scope:" in i and "--output=x" in i for i in issues))
+        self.assertEqual(report, [])
+        self.assertFalse((self.root / "x").exists())
+
+    def test_repo_root_subfolder_reports_untracked_sibling_outside_scope(self):
+        (self.root / "other").mkdir()
+        (self.root / "other" / "new.py").write_text("x = 1\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root / "api")
+        self.assertTrue(any("other/new.py" in i for i in issues), issues)
 
 if __name__ == "__main__":
     unittest.main()

@@ -806,10 +806,10 @@ def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
         if rev == "WORKING":
             staged = _git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached")
             unstaged = _git_out(repo_root, "diff", "--name-status", "-M", "-z")
-            untracked = _git_out(repo_root, "ls-files", "--others", "--exclude-standard", "-z").decode("utf-8", "replace").split("\0")
+            untracked = _git_out(repo_root, "ls-files", "--others", "--exclude-standard", "--full-name", "-z").decode("utf-8", "replace").split("\0")
             paths = _parse_name_status_z(staged) | _parse_name_status_z(unstaged) | {p for p in untracked if p}
         else:
-            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", rev))
+            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", rev, "--"))
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
         raise ValueError(f"cannot inspect git changes in {repo_root}: {detail or 'git failed'}") from exc
@@ -818,6 +818,14 @@ def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
 
 def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[list[str], list[str]]:
     """Verify git-changed files map to systems_in_scope Runtime References or permitted shared files."""
+    if rev.startswith("-"):
+        return [f"scope: invalid revision '{rev}': must not start with '-'"], []
+    try:
+        top = Path(_git_out(repo_root, "rev-parse", "--show-toplevel").decode("utf-8", "replace").strip())
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+        return [f"scope: cannot locate git toplevel from {repo_root}: {detail or 'git failed'}"], []
+    repo_root = top
     try:
         changed = _changed_git_files(repo_root, rev=rev)
     except ValueError as exc:
@@ -1015,7 +1023,7 @@ def main(argv: list[str] | None = None) -> int:
         const="WORKING",
         default=None,
         metavar="REV",
-        help="Also fail if git-changed files fall outside systems_in_scope Runtime References (default: working tree + staged + untracked; or pass a git rev/range)",
+        help="Also fail if git-changed files fall outside systems_in_scope Runtime References. Default: working tree + staged + untracked. A single REV compares REV to the working tree (tracked changes only; untracked files are not included); use A..B for a committed-only range",
     )
     parser.add_argument(
         "--check-update",
