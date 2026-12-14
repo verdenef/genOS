@@ -70,3 +70,20 @@ The hook's "Every. Single. Session." slams stay visual, with their pops. Scene l
 - Render the stills and inspect the dialogue box in every scene.
 - Render the preview and check the audio levels.
 - Send the preview to the human. After approval, continue with Task 3 of `2026-12-14-m7-blip-audio.md` (thumbnail, clean-clone check) and Task 10 of the original M7 plan.
+
+### Task 3: Techy beat effects (human review 2026-12-14)
+
+The human approved the dialogue-box preview, but found the ElevenLabs whoosh, pop and tick "weird": too soft and cartoony for genOS. They should sound techy and futuristic, like a clean sci-fi HUD or interface.
+
+**Steps:**
+1. In `video/scripts/sfx-eleven.mjs`, replace the `ELEVEN_SFX` prompts:
+   - **whoosh:** "short futuristic digital swipe, sleek sci-fi interface transition, filtered synth sweep with a soft data shimmer, clean, no reverb tail", 0.7 s.
+   - **pop:** "futuristic holographic UI confirm sound, short glassy digital chime with a subtle synth blip, sci-fi HUD, clean", 0.5 s.
+   - **tick:** "tiny precise digital interface tick, sci-fi HUD data click, crisp and very short, clean", 0.5 s.
+2. Audition before committing. Generate 3 takes of each sound into `out/sfx-takes/` (not `assets/`), for example by running the script with a temporary out dir or adding a `--takes N` flag that writes `<name>-<k>.wav`. Send the takes to the human and let them pick one per sound. (Each generation uses ElevenLabs credits. The key comes from `ELEVENLABS_API_KEY` in the environment; never print or write it.)
+3. Copy the chosen takes to `video/assets/sfx/{whoosh,pop,tick}.wav`, then run `npm run sfx`, `npm run sfx -- --check` and `npm test`.
+4. Render: run `npm run stills`, then `npm run render`. Check that `out/genos.mp4` has an h264 stream (2250 frames) and an AAC stream. Send the MP4 to the human for approval.
+5. Commit with `feat(video): techy ElevenLabs beat effects`. Do not push.
+6. Then continue: Task 3 of `2026-12-14-m7-blip-audio.md` (thumbnail `npx remotion still Thumbnail video/thumbnail.png`, a clean-clone check with `npm ci`, `npm run sfx -- --check`, and render frames 0–89 with no env vars, plus the packaging check that `video/` is absent from the sdist and wheel). After that, Task 10 of `2026-12-14-m7-showcase-video.md`: a README hero linked to the human's YouTube URL (never invent one) and Showcase status `stable`.
+
+**Optional polish:** lines finish typing by about 2.4 s, so long scenes such as handoff (14 s) hold a static line. Consider a later `startSeconds` there. The mix is quiet (RMS about -31.5 dBFS, peak -0.6). Ask the human whether to raise it.
