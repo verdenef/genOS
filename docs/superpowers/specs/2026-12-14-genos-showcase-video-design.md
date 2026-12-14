@@ -7,7 +7,7 @@
 
 > **Amendment 2026-12-14 (DEC-022, human-approved):** no ElevenLabs narration. Captions are timed from `script.ts`; each caption word plays a generated, pitch-varied dialogue blip (game-style), and whoosh/pop/tick effects are generated from code and committed. Everything about narration clips, the voice pipeline (4.4), voice cache, ElevenLabs key, and ducking under narration is superseded; scene lengths are the target times in section 3. Music stays human-supplied and optional.
 
-> **Amendment 2026-12-14 (Full-Stack Showcase & Dark-Red HUD, human-approved):** Expanded from an 8-scene (~75 s) intro to an 11-scene (~110 s, allowed window 90–130 s) full-capabilities showcase covering brownfield codebase digest + Obsidian [[wikilink]] graph, the 5-layer pre-planning stack (specialist workforce personas, offline Graphify AST topology, Ponytail restraint, timeless 3-tier model routing), autonomous SDD/batch execution with QA review, shielded framework upgrades + pre-commit hook/Doctor enforcement, 7 stack profiles, and root/sidecar one-command install. Visual palette updated to dark-red / obsidian crimson (#0b0608 / #150b0e / #dc2626 / #f87171 / #fda4af with semantic #22c55e PASS green), curved cubic-Bezier fiber-optic Beam traces, and zero-bounce expo-out kinetic HUD motion.
+> **Amendment 2026-12-14 (Full-Stack Showcase & Dark-Red HUD, human-approved):** Expanded from an 8-scene (~75 s) intro to an 11-scene (~110 s, allowed window 90–130 s) full-capabilities showcase covering brownfield codebase digest + Obsidian [[wikilink]] graph, the 5-layer pre-planning stack (specialist workforce personas, offline Graphify AST topology, Ponytail restraint, timeless 3-tier model routing), autonomous SDD/batch execution with QA review, shielded framework upgrades + pre-commit hook/Doctor enforcement, 7 stack profiles, and root/sidecar one-command install. Visual palette updated to cool neutral carbon/graphite surfaces (#09090c canvas with subtle crimson radial studio backlight, #121318 panels, #1a1c24 elevated cards, #282b37 slate borders, #9499ad muted slate) paired with high-chroma vivid red accents (#ef233c primary red, #991b1b deep crimson, #ff3b5c electric crimson highlight, #ffe4e8 crisp rose pill text) and cool emerald-mint (#34d399) for semantic PASS checks, curved cubic-Bezier fiber-optic Beam traces, and zero-bounce expo-out kinetic HUD motion.
 
 ---
 
@@ -15,7 +15,7 @@
 
 A new visitor to the genOS README understands, in about 110 seconds, what genOS does across its full workflow: AI agents forget between sessions; genOS keeps a `brain/` of plain files in the repo; `kickoff digest` maps existing codebases into Obsidian-linked systems; `kickoff` enforces specialist personas, offline Graphify AST topology, Ponytail restraint, and 3-tier model routing; tiered subagents (`batch` / SDD) build and QA-audit each task; `shutdown` persists state behind a Sanity Gate; the next IDE resumes with zero chat history; and `uvx genos-cli@latest update` upgrades the kernel while strictly shielding `brain/`.
 
-**Style:** clean dark-red / obsidian-crimson HUD motion-graphics showcase (`#0b0608` / `#150b0e` / `#dc2626` / `#f87171` / `#fda4af`, semantic `#22c55e` PASS green): crisp expo-out kinetic type (`snap()`), real UI snippets (terminal, files, checkboxes, SVG graphs), curved cubic-Bezier fiber-optic `Beam` traces, quick beats every 2–3 seconds, and a game-style typewriter dialogue box. No characters or mascots: the product carries the story.
+**Style:** clean neutral-carbon + vivid-red HUD motion-graphics showcase (`#09090c` / `#121318` / `#1a1c24` surfaces, `#ef233c` / `#ff3b5c` vivid red accents, semantic `#34d399` emerald-mint PASS green): crisp expo-out kinetic type (`snap()`), real UI snippets (terminal, files, checkboxes, SVG graphs), curved cubic-Bezier fiber-optic `Beam` traces, quick beats every 2–3 seconds, and a game-style typewriter dialogue box. No characters or mascots: the product carries the story.
 
 **Out of scope:** a vertical 9:16 cut and AI-generated video footage.
 
@@ -111,7 +111,7 @@ Narration clips play at their scene starts. `public/music.mp3` plays under the w
 
 ### 4.6 Visual system
 
-- Obsidian dark-red canvas (`#0b0608`), crimson panels (`#150b0e` / `#3a1a22`), crimson accents (`#dc2626` / `#f87171` / `#fda4af`), and semantic green (`#22c55e`) for passing checks and diffs.
+- Cool neutral carbon/graphite canvas (`#09090c` with subtle crimson radial studio backlight), crisp dark-graphite panels (`#121318` windows, `#1a1c24` elevated overlapping cards, `#282b37` slate borders, `#9499ad` muted slate), high-chroma vivid red accents (`#ef233c` / `#ff3b5c` / `#ffe4e8`), and cool emerald-mint (`#34d399`) for passing checks and diffs.
 - Type: Inter for display and dialogue box, JetBrains Mono for terminal and file text, both SIL OFL, loaded through `@remotion/google-fonts`.
 - Motion: zero-bounce expo-out `snap()` entrances and critically damped `pop()`, curved cubic-Bezier fiber-optic `Beam` traces, one camera move per beat at most, and no flashing faster than three times per second.
 - Dialogue box: single-line typewriter panel in the bottom band (`y >= 860`, lines `<= 51` characters), fading out cleanly without overlapping scene content.

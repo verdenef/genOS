@@ -2,15 +2,15 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Expand the 75 s genOS showcase video into an 11-scene (`110 s`, `3300` frames at 30 fps) dark-red HUD product showcase covering brownfield digest, Obsidian wikilinks, specialist personas, Graphify AST topology, Ponytail restraint, tiered SDD/batch + QA loop, Sanity Gate budget, cross-IDE handoff, shielded updates + hooks, 7 stack profiles, and root/sidecar install, then render and verify the final MP4, thumbnail, clean-clone, and packaging boundary.
+**Goal:** Expand the 75 s genOS showcase video into an 11-scene (`110 s`, `3300` frames at 30 fps) neutral-carbon + vivid-red HUD product showcase covering brownfield digest, Obsidian wikilinks, specialist personas, Graphify AST topology, Ponytail restraint, tiered SDD/batch + QA loop, Sanity Gate budget, cross-IDE handoff, shielded updates + hooks, 7 stack profiles, and root/sidecar install, then render and verify the final MP4, thumbnail, clean-clone, and packaging boundary.
 
-**Architecture:** All dialogue lines, scene durations, and SFX beat cues stay centralized in `video/src/script.ts`. Three focused new scenes (`Digest.tsx`, `Stack.tsx`, `Shield.tsx`) and targeted upgrades to existing scenes reuse `video/src/theme.ts` (obsidian crimson), `snap()` / critically damped `pop()` in `anim.ts`, curved cubic-Bezier `Beam` traces, `Window`, `Terminal`, `BrainPanel`, `PlanCard`, and `Stamp`. Pure unit tests (`node --test`) verify scene lengths, frame layout (`3300` frames), dialogue box width (`<= 51` chars / `<= 1486 px`), typing tail (`>= 1.5 s`), and deterministic blip pacing before Remotion renders stills and `out/genos.mp4`.
+**Architecture:** All dialogue lines, scene durations, and SFX beat cues stay centralized in `video/src/script.ts`. Task 1 upgrades `theme.ts` and shared components from muddy maroon/salmon to cool neutral carbon surfaces (`#09090c` / `#121318` / `#1a1c24`) with high-chroma vivid crimson (`#ef233c` / `#ff3b5c`) and emerald-mint (`#34d399`), plus subtle crimson radial studio backlighting and specular card rims. Three focused new scenes (`Digest.tsx`, `Stack.tsx`, `Shield.tsx`) and targeted upgrades to existing scenes reuse those primitives, `snap()` / critically damped `pop()` in `anim.ts`, and curved cubic-Bezier `Beam` traces. Pure unit tests (`node --test`) verify scene lengths, frame layout (`3300` frames), dialogue box width (`<= 51` chars / `<= 1486 px`), typing tail (`>= 1.5 s`), and deterministic blip pacing before Remotion renders stills and `out/genos.mp4`.
 
 **Tech Stack:** Remotion 4.0.549, React 19, TypeScript 5.9, Node 24 (`node --test`), committed WAV SFX (`video/assets/sfx/`), Python (`uv build` packaging check).
 
 ## Global Constraints
 
-- **Palette:** Dark-red / obsidian-crimson theme (`video/src/theme.ts`: `#0b0608`, `#150b0e`, `#3a1a22`, `#dc2626`, `#991b1b`, `#f87171`, `#fda4af`, semantic `#22c55e` PASS green). Zero `theme.blue`, `theme.teal`, or navy/cyan hex values anywhere in `video/src/`.
+- **Palette:** Cool neutral carbon/graphite surfaces (`video/src/theme.ts`: `bg: '#09090c'`, `panel: '#121318'`, `panelElevated: '#1a1c24'`, `panelBorder: '#282b37'`, `dot: '#3d4152'`, `text: '#f4f5f8'`, `muted: '#9499ad'`) with high-chroma vivid red hero accents (`crimson: '#ef233c'`, `crimsonDark: '#991b1b'`, `crimsonSoft: '#ff3b5c'`, `rose: '#ffe4e8'`) and cool emerald-mint (`green: '#34d399'`) for passing checks/diffs. Never use muddy maroon-tinted neutrals (`#0b0608`, `#150b0e`, `#3a1a22`, `#a3858e`), washed-out salmon (`#f87171`), `theme.blue`, `theme.teal`, or navy/cyan hex values anywhere in `video/src/`.
 - **Motion & Connectors:** Zero-bounce `snap()` expo-out curves and critically damped `pop()`; curved cubic-Bezier fiber-optic `Beam` traces; no zoom-out scale slams or tilted rubber stamps.
 - **Layout Safe Zone:** All scene visuals stay at or above `y = 820` (`DialogueBox` occupies `y >= 860`). Keep `BrainPanel` at 4 core rows (`570 px`) so `Shutdown` and `Thumbnail` never overflow.
 - **Single Source of Truth:** Dialogue lines, scene lengths, and SFX cues live only in `video/src/script.ts`. Every `line` must be `<= 51` characters (`estimatedWidth <= 1486 px`) and finish typing `>= 1.5 s` before its scene ends, with no `> 4` alternating two-pitch blip runs (`blips.test.ts`).
@@ -20,7 +20,55 @@
 
 ---
 
-### Task 1: 11-Scene Script, Timing Contract & Scene Registry (`110 s` / `3300` frames)
+### Task 1: Neutral-Carbon Surfaces & High-Chroma Red Accent Overhaul
+
+**Files:**
+- Modify: `video/src/theme.ts`
+- Modify: `video/src/Main.tsx`
+- Modify: `video/src/components/Window.tsx`
+- Modify: `video/src/components/PlanCard.tsx`
+- Modify: `video/src/components/BrainPanel.tsx`
+- Modify: `video/src/components/DialogueBox.tsx`
+- Modify: `video/src/components/Stamp.tsx`
+- Modify: `video/src/scenes/Build.tsx`
+
+- [ ] **Step 1: Replace muddy maroon neutrals and salmon accents in `video/src/theme.ts`**
+  - Update `theme` to cool carbon/graphite surfaces + high-chroma pure crimson + cool emerald-mint:
+    ```ts
+    export const theme = {
+      bg: '#09090c',
+      panel: '#121318',
+      panelElevated: '#1a1c24',
+      panelBorder: '#282b37',
+      dot: '#3d4152',
+      text: '#f4f5f8',
+      muted: '#9499ad',
+      crimson: '#ef233c',
+      crimsonDark: '#991b1b',
+      crimsonSoft: '#ff3b5c',
+      rose: '#ffe4e8',
+      green: '#34d399',
+      red: '#fb7185',
+      sans: inter.fontFamily,
+      mono: mono.fontFamily,
+    };
+    ```
+- [ ] **Step 2: Add studio backlight and specular surface separation across shared components**
+  - `video/src/Main.tsx`: add a non-interactive radial studio backlight layer behind the scene `<Sequence>` list (`background: 'radial-gradient(ellipse 75% 55% at 50% 38%, rgba(239, 35, 60, 0.09) 0%, rgba(153, 27, 27, 0.03) 45%, transparent 72%)'`, `pointerEvents: 'none'`).
+  - `video/src/components/Window.tsx`: add subtle title-bar fill (`background: 'rgba(255,255,255,0.025)'`) and top specular rim (`inset 0 1px 0 rgba(255,255,255,0.06)` in `boxShadow`, keeping highlight glow `rgba(239,35,60,${0.5 * highlight})`).
+  - `video/src/components/PlanCard.tsx`: use `background: theme.panelElevated`, `border: '1.5px solid #343848'`, and `boxShadow: '0 32px 80px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08)'` so overlapping cards cleanly lift off `Terminal`.
+  - `video/src/components/BrainPanel.tsx`: give inactive file rows `background: theme.panel` + `boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)'` and active read/write rows high-chroma crimson (`rgba(239,35,60,...)` / `rgba(255,59,92,...)`) glow.
+  - `video/src/components/DialogueBox.tsx`, `video/src/components/Stamp.tsx`, `video/src/scenes/Build.tsx`: replace remaining maroon gradient bases (`rgba(28,13,18,...)` / `rgba(22,11,14,...)`) with neutral carbon gradients (`rgba(26,28,36,0.96)` → `rgba(16,17,23,0.96)`) and update `Stamp` / `Build` green borders/glows to match `#34d399`.
+- [ ] **Step 3: Verify tests, typecheck, and visually inspect comparison stills**
+  - Run from `video/`: `npm test; npm run typecheck`.
+  - Render comparison stills for `kickoff` (`npx remotion still GenosShowcase out/stills/kickoff.png --frame=671`) and `hook-full` (`--frame=174`), and inspect both via `read_file` to confirm crisp neutral-carbon separation and vivid red accents.
+- [ ] **Step 4: Commit Task 1 on `main` (do not push)**
+  - `git add video/src/theme.ts video/src/Main.tsx video/src/components/Window.tsx video/src/components/PlanCard.tsx video/src/components/BrainPanel.tsx video/src/components/DialogueBox.tsx video/src/components/Stamp.tsx video/src/scenes/Build.tsx`
+  - `git commit -m "feat(video): refine red palette with neutral carbon surfaces and elevated depth"`
+
+---
+
+### Task 2: 11-Scene Script, Timing Contract & Scene Registry (`110 s` / `3300` frames)
 
 **Files:**
 - Modify: `video/src/script.test.ts`
@@ -69,13 +117,13 @@
   - Each placeholder exports `const <Name>: FC = () => <AbsoluteFill />;` and is mapped in `SCENE_COMPONENTS`.
 - [ ] **Step 5: Run `npm test` and `npm run typecheck` from `video/`**
   - Expected: all unit tests pass (`0` failed, including `dialogue.test.ts` width/tail checks and `blips.test.ts` anti-sing-song checks) and `tsc --noEmit` exits `0`.
-- [ ] **Step 6: Commit Task 1 on `main` (do not push)**
+- [ ] **Step 6: Commit Task 2 on `main` (do not push)**
   - `git add video/src/script.ts video/src/script.test.ts video/src/timing.test.ts video/src/scenes/index.ts video/src/scenes/Digest.tsx video/src/scenes/Stack.tsx video/src/scenes/Shield.tsx`
   - `git commit -m "feat(video): expand script and scene contract to 11-scene 110s full showcase"`
 
 ---
 
-### Task 2: Onboarding & Brownfield Digest + Obsidian Graph (`Reveal.tsx`, `Digest.tsx`)
+### Task 3: Onboarding & Brownfield Digest + Obsidian Graph (`Reveal.tsx`, `Digest.tsx`)
 
 **Files:**
 - Modify: `video/src/scenes/Reveal.tsx`
@@ -95,13 +143,13 @@
 - [ ] **Step 3: Verify tests, typecheck, and visually inspect stills for `reveal` and `digest`**
   - Run from `video/`: `npm test; npm run typecheck`.
   - Render stills for `reveal` (at `30 * 7 + 30 * 5.8 = 384`) and `digest` (at `30 * 15 + 30 * 7.5 = 675`), inspect both PNGs with `read_file` to verify zero overlap, crisp alignment, and dark-red HUD consistency.
-- [ ] **Step 4: Commit Task 2 on `main` (do not push)**
+- [ ] **Step 4: Commit Task 3 on `main` (do not push)**
   - `git add video/src/scenes/Reveal.tsx video/src/scenes/Digest.tsx`
   - `git commit -m "feat(video): add brownfield digest and Obsidian graph scene"`
 
 ---
 
-### Task 3: 5-Layer Pre-Planning Stack & Tiered SDD/QA Build (`Kickoff.tsx`, `Stack.tsx`, `Build.tsx`)
+### Task 4: 5-Layer Pre-Planning Stack & Tiered SDD/QA Build (`Kickoff.tsx`, `Stack.tsx`, `Build.tsx`)
 
 **Files:**
 - Modify: `video/src/scenes/Kickoff.tsx`
@@ -126,13 +174,13 @@
 - [ ] **Step 4: Verify tests, typecheck, and visually inspect stills for `kickoff`, `stack`, `build`**
   - Run from `video/`: `npm test; npm run typecheck`.
   - Render stills for `kickoff` (`frame = 30 * 26 + 30 * 8 = 1020`), `stack` (`frame = 30 * 37 + 30 * 9 = 1380`), `build` (`frame = 30 * 49 + 30 * 8 = 1710`) and inspect via `read_file`.
-- [ ] **Step 5: Commit Task 3 on `main` (do not push)**
+- [ ] **Step 5: Commit Task 4 on `main` (do not push)**
   - `git add video/src/scenes/Kickoff.tsx video/src/scenes/Stack.tsx video/src/scenes/Build.tsx`
   - `git commit -m "feat(video): add 5-layer planning stack and tiered SDD/QA build visuals"`
 
 ---
 
-### Task 4: Sanity Gate Budget, Shielded Updates, Stack Profiles & Sidecar CTA (`Shutdown.tsx`, `Handoff.tsx`, `Shield.tsx`, `Anywhere.tsx`, `Cta.tsx`)
+### Task 5: Sanity Gate Budget, Shielded Updates, Stack Profiles & Sidecar CTA (`Shutdown.tsx`, `Handoff.tsx`, `Shield.tsx`, `Anywhere.tsx`, `Cta.tsx`)
 
 **Files:**
 - Modify: `video/src/scenes/Shutdown.tsx`
@@ -160,13 +208,13 @@
 - [ ] **Step 4: Verify tests, typecheck, and visually inspect stills for `shutdown`, `handoff`, `shield`, `anywhere`, `cta`**
   - Run from `video/`: `npm test; npm run typecheck`.
   - Run `npm run stills` and inspect `shutdown.png`, `handoff.png`, `shield.png`, `anywhere.png`, and `cta.png` with `read_file`.
-- [ ] **Step 5: Commit Task 4 on `main` (do not push)**
+- [ ] **Step 5: Commit Task 5 on `main` (do not push)**
   - `git add video/src/scenes/Shutdown.tsx video/src/scenes/Shield.tsx video/src/scenes/Anywhere.tsx video/src/scenes/Cta.tsx`
   - `git commit -m "feat(video): add shielded updates scene, stack profiles, and sidecar CTA"`
 
 ---
 
-### Task 5: Full 110 s Render, Thumbnail, Clean-Clone Check, Packaging Check & Human Approval Gate
+### Task 6: Full 110 s Render, Thumbnail, Clean-Clone Check, Packaging Check & Human Approval Gate
 
 **Files:**
 - Create/Update: `video/thumbnail.png` (committed)
