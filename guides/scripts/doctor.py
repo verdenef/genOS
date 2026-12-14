@@ -43,6 +43,7 @@ CODE_EXTENSIONS = frozenset(
     ".py .js .jsx .ts .tsx .go .rs .java .kt .cs .cpp .c .h .hpp .rb .php .swift .m .scala .ex .exs .lua .gd .dart .vue .svelte .sql .sh".split()
 )
 GENOS_CODE_DIR = "guides/scripts"  # the only code genOS ships into a root-layout install
+COVERAGE_SKIP_DIRS = frozenset({"__pycache__", "node_modules"})
 SYSTEM_DOC_SKIP = {"SYSTEM.md", "README.md"}
 RUNTIME_REFS_RE = re.compile(r"^## Runtime References[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 EXCLUDED_PATHS_RE = re.compile(r"^## Excluded Paths[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
@@ -649,6 +650,8 @@ def check_budget(brain: Path, limit: int) -> tuple[list[str], list[str]]:
 
 def _norm_path(raw: str) -> str:
     path = raw.strip().replace("\\", "/")
+    if path in (".", "./"):
+        return "."
     while path.startswith("./"):
         path = path[2:]
     path = re.sub(r":\d+(?:-\d+)?$", "", path)
@@ -656,12 +659,14 @@ def _norm_path(raw: str) -> str:
 
 
 def _git_files(repo_root: Path) -> list[str]:
+    """Existing tracked + untracked non-ignored files, relative to the git toplevel."""
     try:
-        done = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z"], capture_output=True, check=True)
+        raw = _git_out(repo_root, "ls-files", "--cached", "--others", "--exclude-standard", "--full-name", "-z")
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
         raise ValueError(f"cannot list source files with git in {repo_root}: {detail or 'git failed'}") from exc
-    return [name for name in done.stdout.decode("utf-8", "replace").split("\0") if name]
+    names = raw.decode("utf-8", "replace").split("\0")
+    return [name for name in dict.fromkeys(names) if name and (repo_root / name).is_file()]
 
 
 CONTAINER_DIRS = ("src", "lib", "packages", "apps", "services", "cmd", "internal")
@@ -670,7 +675,9 @@ EXCLUDED_BULLET_RE = re.compile(r"^[ \t]*[-*][ \t]+(.*)$")
 
 
 def source_areas(repo_root: Path, genos: Path) -> list[str]:
-    """Source areas as 'dir/' (DEC-020): each top-level directory with tracked code, plus the children of container dirs."""
+    """Source areas (DEC-020): root-level code files, top-level dirs with code (tracked or untracked non-ignored), and children of container dirs.
+
+    repo_root must be the git toplevel so paths are toplevel-relative."""
     genos, root = genos.resolve(), repo_root.resolve()
     skip = ""
     if genos != root and genos.is_relative_to(root):
@@ -678,11 +685,14 @@ def source_areas(repo_root: Path, genos: Path) -> list[str]:
     areas = set()
     for name in _git_files(repo_root):
         parts = name.split("/")
-        if len(parts) < 2 or Path(name).suffix.lower() not in CODE_EXTENSIONS:
+        if Path(name).suffix.lower() not in CODE_EXTENSIONS:
+            continue
+        if any(part.startswith(".") or part in COVERAGE_SKIP_DIRS for part in parts):
+            continue
+        if len(parts) == 1:
+            areas.add(name)
             continue
         folder = "/".join(parts[:-1])
-        if any(part.startswith(".") for part in parts[:-1]):
-            continue
         if skip and (folder == skip or folder.startswith(skip + "/")):
             continue
         if not skip and genos == root and (folder == GENOS_CODE_DIR or folder.startswith(GENOS_CODE_DIR + "/")):
@@ -728,7 +738,8 @@ def _excluded_paths(readme: Path) -> tuple[set[str], list[str]]:
         if reason.strip():
             paths.add(path)
         else:
-            issues.append(f"systems/README.md: excluded path '{path}/': reason is missing (write '- {path}/: <reason>')")
+            label = path if path == "." or ("/" not in path and Path(path).suffix.lower() in CODE_EXTENSIONS) else f"{path}/"
+            issues.append(f"systems/README.md: excluded path '{label}': reason is missing (write '- {label}: <reason>')")
     return paths, issues
 
 
@@ -749,6 +760,10 @@ def _system_runtime_refs(brain: Path) -> dict[str, set[str]]:
 def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     """Issues and report lines: every source area must be mapped by a system or excluded with a reason (DEC-020)."""
     try:
+        repo_root = Path(_git_out(repo_root, "rev-parse", "--show-toplevel").decode("utf-8", "replace").strip())
+    except (OSError, subprocess.CalledProcessError):
+        pass  # _git_files reports the git failure below
+    try:
         areas = source_areas(repo_root, brain.resolve().parent)
     except ValueError as exc:
         return [f"coverage: {exc}"], []
@@ -757,12 +772,17 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     excluded, issues = _excluded_paths(brain / "systems" / "README.md")
 
     def within(area: str, paths: set[str]) -> bool:
+        if "/" not in area:  # a root-level code file: covered by itself or by '.'
+            return area in paths or "." in paths
         a = area.rstrip("/")  # a path covers the area only when it equals it or lies under it
         if a in CONTAINER_DIRS:  # the container's own area is its direct files: a listed child directory does not cover it
             return any(p == a or (p.startswith(a + "/") and "/" not in p[len(a) + 1:] and Path(p).suffix.lower() in CODE_EXTENSIONS) for p in paths)
-        return any(p == a or p.startswith(a + "/") for p in paths)
+        return any(p == a or p.startswith(a + "/") or p == "." for p in paths)
 
-    missing = [a for a in areas if not within(a, mapped) and a.rstrip("/") not in excluded]
+    def is_excluded(area: str) -> bool:
+        return "." in excluded or area.rstrip("/") in excluded
+
+    missing = [a for a in areas if not within(a, mapped) and not is_excluded(a)]
     missing = [f"{a} (files directly in it)" if a.rstrip("/") in CONTAINER_DIRS else a for a in missing]
     if missing:
         issues.append(f"coverage: {len(missing)} source area(s) not mapped by any system's Runtime References or excluded: {', '.join(missing)}")
@@ -1016,7 +1036,7 @@ def main(argv: list[str] | None = None) -> int:
         metavar="BYTES",
         help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped. Put it after BRAIN_DIR",
     )
-    parser.add_argument("--coverage", action="store_true", help="Also fail if a tracked source directory is mapped by no system's Runtime References and not listed under Excluded Paths in systems/README.md")
+    parser.add_argument("--coverage", action="store_true", help="Also fail if a tracked or untracked non-ignored source area (including root code files) is mapped by no system's Runtime References and not listed under Excluded Paths in systems/README.md")
     parser.add_argument(
         "--scope",
         nargs="?",

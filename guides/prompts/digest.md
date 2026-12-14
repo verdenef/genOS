@@ -21,7 +21,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 
 ### 1. Inventory
 
-- Run `git ls-files`. Then run `python <genos>/guides/scripts/doctor.py <genos>/brain --coverage` (CLI installs: `genos doctor --coverage`). It lists the source areas that no system maps yet; that list is your work list.
+- Run `git ls-files --cached --others --exclude-standard`, then `python <genos>/guides/scripts/doctor.py <genos>/brain --coverage` (CLI installs: `genos doctor --coverage`). It inventories tracked and eligible untracked non-ignored code areas (including root-level code files) that no system maps yet; that list is your work list.
 - Find the manifests, the entry points (mains, CLIs, servers, routes), the test roots, and any generated or vendored code.
 - Size: about 150 source files or fewer is one session. Larger: save a digest plan (inventory, map, one task per system) per `workflow-kickoff.md` step 4b, checkpoint `active_plan` and `working_on` (`AGENTS.md` Execution Checkpointing), and resume it in later sessions through the Resume Plan route.
 

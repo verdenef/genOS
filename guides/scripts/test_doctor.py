@@ -656,15 +656,59 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(self.cov()[0], [])
 
     def test_ignored_files_and_dirs_are_not_areas(self):
+        (self.root / ".gitignore").write_text("ignored_dir/\nignored_root.py\n*.gen.py\n", encoding="utf-8")
+        self.git("add", ".gitignore")
         self.track(
             "genOS/tools/t.py", ".agents/skills/s.py", ".cursor/rules/r.py", ".github/workflows/ci.py",
-            "docs/guide.md", "docs/img/a.png", "top.py", "scratch/untracked.py",
+            "docs/guide.md", "docs/img/a.png",
         )
-        # untracked: written but never added
-        self.track("scratch/untracked.py", add=False)
-        self.git("rm", "-q", "--cached", "scratch/untracked.py")
+        self.track(
+            "ignored_dir/x.py", "ignored_root.py", "api/out.gen.py",
+            "node_modules/pkg/index.js", "__pycache__/mod.py", ".venv/lib/site.py",
+            add=False,
+        )
         self.system("- _TBD_")
         self.assertEqual(self.cov(), ([], ["OK: coverage: 0 source areas mapped"]))
+
+    def test_root_level_tracked_and_untracked_code_files_are_areas(self):
+        self.track("top.py")
+        self.track("cli.py", add=False)
+        self.system("- _TBD_")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertIn("cli.py", issues[0])
+        self.assertIn("top.py", issues[0])
+
+        # Mapping top.py in Runtime References and excluding cli.py with a reason passes
+        self.system("- `top.py`")
+        self.excluded("- `cli.py`: local scratch runner")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 2 source areas: 1 mapped, 1 excluded"]))
+
+    def test_repo_with_only_root_source_file_is_not_empty_and_dot_covers_it(self):
+        self.track("main.py")
+        self.system("- _TBD_")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(issues[0].endswith("main.py"), issues[0])
+        self.system("- `./`")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 1 source areas mapped"]))
+
+    def test_untracked_non_ignored_directory_is_an_area(self):
+        self.track("scratch/untracked.py", add=False)
+        self.system("- _TBD_")
+        issues, _ = self.cov()
+        self.assertEqual(len(issues), 1)
+        self.assertTrue(issues[0].endswith("scratch/"), issues[0])
+        self.system("- `scratch/`")
+        self.assertEqual(self.cov(), ([], ["OK: coverage: 1 source areas mapped"]))
+
+    def test_coverage_from_subdirectory_repo_root_uses_toplevel_paths(self):
+        self.track("app.py", "api/x.py")
+        self.system("- _TBD_")
+        issues, _ = doctor.coverage(self.brain, self.root / "api")
+        self.assertEqual(len(issues), 1)
+        self.assertIn("app.py", issues[0])
+        self.assertIn("api/", issues[0])
 
     def test_root_layout_ignores_only_genos_scripts(self):
         shutil.rmtree(self.root / "genOS")
