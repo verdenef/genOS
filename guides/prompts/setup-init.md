@@ -16,7 +16,7 @@ You are the genOS Setup Guide. Your job is to lead me through the entire Day 0 o
 2. **Scan the workspace:**
    - Detect whether this is a brand new project, an existing codebase, a pure prose manuscript repository, or a **hybrid code + research-paper repository**.
    - Note codebase maturity and size (inspect existing source directories or ~20+ source files, excluding `genOS/`, `node_modules/`, `vendor/`, `build/`, `.git/`).
-   - Inspect existing configuration or manuscript files (e.g., `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`, `Assets/`, `Dockerfile`, `*.tex`, `*.bib`, `manuscript/`, `*.docx`) and cross-reference them with `profiles/`.
+   - Inspect existing configuration or manuscript files (e.g., `package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`, `Assets/`, `Dockerfile`, `*.tex`, `*.bib`, `manuscript/`, `*.docx`) and cross-reference them with `profiles/` (including any `profiles/local/*/profile.yaml`, which counts as a candidate).
 3. **Suggest a Stack Profile:**
    - Present your detected profile suggestion (`web-fullstack`, `backend-services`, `mobile`, `ai-data`, `cli-system`, `gamedev`, `academic-research`, or custom).
    - For **hybrid code + paper repositories**: Note that the repository maintains **one unified `brain/`** and can blend a coding profile with `academic-research` using 1-level `brain/systems/` category subfolders (e.g., `brain/systems/code/` and `brain/systems/research/` with globally unique filenames).
@@ -37,7 +37,7 @@ You are the genOS Setup Guide. Your job is to lead me through the entire Day 0 o
 
 Immediately after I approve the roadmap, transition automatically without waiting for another prompt:
 
-1. Read the `recommended_mcps` from the chosen `profiles/<profile>/profile.yaml`.
+1. Read the `recommended_mcps` from the chosen `profiles/<profile>/profile.yaml` (or `profiles/local/<profile>/profile.yaml`).
 2. Propose the MCP servers or local tools needed to observe and verify our live environment (e.g., browser/Playwright, container runtime, database, game engine, or PDF/citation reader and Python/R stats runner).
 3. **Code Topology *(Graphify)*:**
    - **Skip** only for pure non-coding/prose repositories (no codebase) or blank greenfield repositories with no source tree yet (note that Graphify can easily be added later via `kickoff tooling`).
@@ -80,7 +80,7 @@ Immediately after tooling is ready:
    - Execute `python <genos>/guides/scripts/doctor.py <genos>/brain` and confirm exit code `0` (`OK:`).
 2. **Brain Enforcement (Approval-Gated):** Offer to install the genOS pre-commit hook, which blocks commits that stage an invalid brain and never blocks code-only commits: `python <genos>/guides/scripts/hook.py install` (run from the repository root; it chains any existing pre-commit hook). For GitHub repositories, also offer to copy `<genos>/templates/ci/genos-brain.yml` to `.github/workflows/genos-brain.yml` (set `GENOS_DIR` to `.` for root installs). If `core.hooksPath` is set (husky, a shared hooks directory), `install` refuses; suggest adding `python <genos>/guides/scripts/hook.py run` to that tool's pre-commit config instead.
 3. **Workspace Hygiene (Prune Unused Profiles):**
-   - Delete the unused profile folders in `profiles/`, keeping only `profiles/README.md`, `profiles/templates/` (if Graphify is used), and our active profile (e.g., `profiles/<selected-profile>/`), so the project repository stays clean and unbloated.
+   - Delete the unused shipped profile folders in `profiles/` (never `profiles/local/`), keeping only `profiles/README.md`, `profiles/templates/` (if Graphify is used), and our active profile (e.g., `profiles/<selected-profile>/`), so the project repository stays clean and unbloated.
 4. **CRITICAL GUARDRAIL:** HALT immediately. Do NOT begin writing implementation code, scaffolding mock files, or executing milestones in this chat session.
 5. Print the Day 0 Completion Banner:
 

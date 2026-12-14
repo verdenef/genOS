@@ -64,7 +64,7 @@ def _update(root: Path, args: argparse.Namespace) -> int:
             names = ", ".join(_rel(c.dst, root) for c in plan.profile_conflicts)
             print(
                 f"Modified shipped profile conflict(s): {names}. No changes made. Move custom profiles to profiles/local/, "
-                "or re-run with --keep-profiles (keep your edits) or --overwrite-profiles (reset shipped defaults)."
+                "or re-run with `--yes --keep-profiles` (keep your edits) or `--yes --overwrite-profiles` (reset shipped defaults)."
             )
             return 1
         try:

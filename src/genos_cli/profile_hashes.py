@@ -9,13 +9,14 @@ The data lives in shipped_profiles.json beside this module: inside the genos_cli
 wheel), outside the kernel (never synced into projects).
 
 Regenerate after changing anything under profiles/ (a test fails until you do), from a full git checkout:
-    python src/genos_cli/profile_hashes.py
+    python src/genos_cli/profile_hashes.py   (optionally pass the repo root; default: this checkout)
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from functools import lru_cache
@@ -36,10 +37,20 @@ def is_profile_file(rel: str) -> bool:
 
 @lru_cache(maxsize=None)
 def load() -> dict[str, frozenset[str]]:
-    """{profiles/<path>: shipped digests}. A missing file means nothing is known pristine (all edits conflict)."""
+    """{profiles/<path>: shipped digests}. A missing, unreadable, or malformed file means nothing is known
+    pristine (every differing file conflicts: the safe direction), with one stderr NOTICE."""
     try:
         data = json.loads(ALLOWLIST.read_text(encoding="utf-8"))
-    except FileNotFoundError:
+        if not isinstance(data, dict) or not all(
+            isinstance(hashes, list) and all(isinstance(h, str) for h in hashes) for hashes in data.values()
+        ):
+            raise ValueError("expected an object of {path: [sha256, ...]}")
+    except (OSError, ValueError) as exc:
+        print(
+            f"NOTICE: shipped-profile allowlist unavailable ({ALLOWLIST.name}: {exc}); "
+            "treating every locally differing profile file as a conflict.",
+            file=sys.stderr,
+        )
         return {}
     return {rel: frozenset(hashes) for rel, hashes in data.items()}
 
@@ -53,14 +64,19 @@ def render(mapping: dict[str, set[str]]) -> str:
 
 
 def _git(repo: Path, *args: str) -> bytes:
-    return subprocess.run(["git", *args], cwd=repo, capture_output=True, check=True).stdout
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=True).stdout
 
 
 def generate(repo: Path) -> dict[str, set[str]]:
-    """Every version of every profile file in the history of HEAD (renamed/deleted paths included),
-    plus the working-tree files, so a profile edit and its regenerated allowlist land in one commit."""
+    """Every version of every profile file in the full history of HEAD (renamed/deleted paths included),
+    plus the tracked working-tree files, so a profile edit and its regenerated allowlist land in one commit."""
+    top = _git(repo, "rev-parse", "--show-toplevel").decode("utf-8").strip()
+    if not os.path.samefile(top, repo):
+        raise ValueError(f"{repo} is not the top level of its git repository ({top})")
+    if not (repo / "profiles").is_dir():
+        raise ValueError(f"{repo / 'profiles'} is not a directory")
     blobs: dict[str, set[str]] = {}
-    for commit in _git(repo, "rev-list", "HEAD", "--", "profiles").split():
+    for commit in _git(repo, "rev-list", "--full-history", "HEAD", "--", "profiles").split():
         for entry in _git(repo, "ls-tree", "-r", "-z", commit.decode(), "--", "profiles").split(b"\0"):
             if not entry:
                 continue
@@ -72,22 +88,26 @@ def generate(repo: Path) -> dict[str, set[str]]:
     for rel, shas in blobs.items():
         for sha in shas:
             found.setdefault(rel, set()).add(digest(_git(repo, "cat-file", "blob", sha)))
-    for path in (repo / "profiles").rglob("*"):
-        rel = path.relative_to(repo).as_posix()
-        if path.is_file() and is_profile_file(rel) and "__pycache__" not in path.parts:
-            found.setdefault(rel, set()).add(digest(path.read_bytes()))
+    for raw in _git(repo, "ls-files", "-z", "--cached", "--", "profiles").split(b"\0"):
+        rel = raw.decode("utf-8")
+        if rel and is_profile_file(rel) and (repo / rel).is_file():
+            found.setdefault(rel, set()).add(digest((repo / rel).read_bytes()))
     return found
 
 
 def main(argv: list[str] | None = None) -> int:
-    repo = Path(argv[0] if argv else ".").resolve()
+    repo = Path(argv[0] if argv else Path(__file__).resolve().parents[2]).resolve()
+    out = repo / "src" / "genos_cli" / ALLOWLIST.name
     try:
-        text = render(generate(repo))
-    except (OSError, subprocess.CalledProcessError) as exc:
+        mapping = generate(repo)
+        if not mapping:
+            raise ValueError("no shipped profile files found (refusing to write an empty allowlist)")
+        text = render(mapping)
+        out.write_bytes(text.encode("utf-8"))
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"error: needs a full genOS git checkout at {repo}: {exc}", file=sys.stderr)
         return 1
-    ALLOWLIST.write_bytes(text.encode("utf-8"))
-    print(f"wrote {ALLOWLIST} ({sum(len(v) for v in json.loads(text).values())} hashes)")
+    print(f"wrote {out} ({sum(len(v) for v in mapping.values())} hashes)")
     return 0
 
 

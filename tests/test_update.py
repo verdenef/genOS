@@ -346,6 +346,17 @@ class TestProfileConflicts(UpdateCase):
         self.assertEqual([c.dst for c in plan.profile_conflicts], [gamedev])
         self.assertNotIn(gamedev, self.dsts(plan))
 
+    def test_conflict_overwrite_is_rolled_back_when_a_later_step_fails(self):
+        gamedev = self.genos / "profiles" / "gamedev" / "profile.yaml"
+        edited = b"# Team custom edit\nid: gamedev\n"
+        gamedev.write_bytes(edited)
+        plan = update.plan_update(self.root)
+        self.assertEqual([c.dst for c in plan.profile_conflicts], [gamedev])
+        with unittest.mock.patch.object(update, "framework_version", return_value="0.0"):
+            with self.assertRaisesRegex(GenosError, "post-update validation"):
+                update.apply_update(plan, overwrite_profiles=True)
+        self.assertEqual(gamedev.read_bytes(), edited)
+
     def test_keep_and_overwrite_are_mutually_exclusive(self):
         plan = update.plan_update(self.root)
         with self.assertRaisesRegex(GenosError, "at most one"):

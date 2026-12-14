@@ -62,12 +62,6 @@ def _pruned_profile(genos: Path, rel: str) -> bool:
     return parts[0] == "profiles" and len(parts) > 2 and not (genos / "profiles" / parts[1]).is_dir()
 
 
-def _is_shipped_profile_file(rel: str) -> bool:
-    """Shipped profile/template files under profiles/<dir>/... (excludes profiles/README.md)."""
-    parts = rel.split("/")
-    return parts[0] == "profiles" and len(parts) > 2
-
-
 def _project_owned_profile(rel: str) -> bool:
     """profiles/local/ is the project's own profile namespace: update never reads, writes, or deletes it."""
     return rel.split("/")[:2] == ["profiles", "local"]
@@ -106,7 +100,7 @@ def plan_update(root: Path) -> UpdatePlan:
             continue
         elif AGENCY_MARKER in dst.read_text(encoding="utf-8", errors="replace"):
             shielded.append(dst)
-        elif _is_shipped_profile_file(rel) and not profile_hashes.is_shipped(rel, dst.read_bytes()):
+        elif profile_hashes.is_profile_file(rel) and not profile_hashes.is_shipped(rel, dst.read_bytes()):
             # Edited away from every version genOS ever shipped here; an untouched older copy updates normally.
             profile_conflicts.append(Change("conflict", src, dst))
         else:
