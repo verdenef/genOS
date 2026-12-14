@@ -62,7 +62,7 @@ Once the Workforce Gate passes:
      - Detect the active milestone and systems currently in focus.
      - Cluster **2 to 4 cohesive, related tasks** from the active milestone deliverables and `## Todo` to maximize focus and protect context limits.
 2. Verify the local git working tree is clean (`git status --short`) before starting.
-3. Present the selected batch and execution order, and checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
+3. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then checkpoint the first task into `20_PROGRESS.yaml` → `working_on`.
 
 ---
 
@@ -76,18 +76,22 @@ Iterate through the batch one task at a time. For each item:
 3. Implement the required code, assets, and configurations with TDD (failing test first).
 4. Run build and test commands to verify clean syntax with zero warnings or compile errors.
 
-### Step B: QA Auditor Persona Verification
-1. Shift explicitly into the designated **QA Auditor Persona** from `brain/60_AGENTS.md` (e.g., Game Tester, Code Reviewer). Inspect and read its full definition file (e.g., `.agents/skills/<qa-agent>/SKILL.md`) to apply its testing rigor.
-2. **Adversarial Audit:**
-   - Verify all acceptance criteria from the roadmap or backlog are satisfied.
-   - Audit code quality: enforce defensive null checks, boundary checks, and system invariants.
-   - Verify no regressions were introduced to existing mechanics.
-3. **Automated Verification:**
-   - Run relevant unit tests, linters, or runtime verification commands.
+### Step B: Deterministic Verification & QA Auditor Review
+1. **Deterministic Verification (separate from AI judgment):**
+   - Run applicable unit tests, build/type/lint checks, and `python <genos>/guides/scripts/doctor.py <genos>/brain --scope` (when system `Runtime References` are populated). Record exact commands and exit codes.
+2. **QA Auditor Review (`independent-subagent` vs `self-review`):**
+   - **Preferred (`QA Mode: independent-subagent`):** Where the host runtime supports subagents (e.g., Claude Code Task subagent, Antigravity `invoke_subagent` read-only reviewer, Cursor subagents), dispatch a **fresh, read-only reviewer subagent** with zero Builder chat history. Supply it directly with:
+     1. The registered QA Auditor definition file path from `brain/60_AGENTS.md` (e.g., `.agents/skills/<qa-agent>/SKILL.md` or `.cursor/rules/<qa-agent>.mdc`)
+     2. Exact roadmap/backlog acceptance criteria, relevant `DEC-XXX` decisions, and `systems_in_scope` invariants
+     3. The actual `git diff` (staged + unstaged + untracked files)
+     4. Exact deterministic test/build command outputs
+   - **Fallback (`QA Mode: self-review`):** Only when the host runtime lacks subagent support, adopt the QA Auditor persona in the current session, audit the actual `git diff` against acceptance criteria, record `QA Mode: self-review`, and state that independent context isolation was unavailable. Always report the mode honestly: never label a same-session persona switch as independent QA.
+3. **Adversarial Audit Findings & Disposition:**
+   - Require every finding to cite `file:line`, violated criteria/invariants, or missing test evidence, and record how each finding was resolved or dispositioned.
 4. **Self-Healing Budget (Max 2 Retries):**
-   - If any compilation, test, or invariant check fails:
-     - Attempt 1: The QA Auditor identifies the defect; the Builder diagnoses and patches it.
-     - Attempt 2: Re-test. If a secondary error occurs, apply a targeted fix.
+   - If any deterministic check, scope check, or QA audit finding fails:
+     - Attempt 1: Diagnose and patch the defect, then re-run deterministic checks and QA review.
+     - Attempt 2: Re-test and apply a targeted fix if a secondary error occurs.
      - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, commit or stash safely (or report the dirty state), halt the batch run immediately, and report the issue to the human.
 
 ---
@@ -123,15 +127,15 @@ Immediately after Atomic Brain Persistence:
      - Run the Brain Doctor diagnostic check (`doctor` protocol in `guides/prompts/doctor.md`).
      - Print the **Batch Completion Summary**:
        ```markdown
-       🎉 Autonomous Batch Completed Successfully!
-       
-       | Task ID | Title | Status | Primary Agent |
-       | :--- | :--- | :---: | :--- |
-       | [ID] | [Task Title] | DONE | [Agent Role] |
-       
-       - All systems documents updated.
-       - Sanity Gate passed with 0 errors.
-       - Memory persisted to Project Brain.
+       🎉 Autonomous Batch Completed!
+
+       | Task ID | Title | Status | Primary Agent | QA Mode | Verification |
+       | :--- | :--- | :---: | :--- | :---: | :--- |
+       | [ID] | [Task Title] | DONE | [Agent Role] | [`independent-subagent` / `self-review`] | [Exact test/scope command & result] |
+
+       - Systems documents updated where design/invariants changed.
+       - Brain structural validation (`doctor.py`) passed with 0 errors.
+       - Execution state persisted to Project Brain.
        ```
      - Halt execution and yield control back to the human.
 

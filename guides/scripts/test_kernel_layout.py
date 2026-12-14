@@ -103,6 +103,14 @@ class TestKernelLayout(unittest.TestCase):
         for rel in named:
             self.assertTrue((ROOT / rel).is_file(), rel)
 
+    def test_batch_protocol_enforces_qa_mode_and_diff_handoff(self):
+        batch = (ROOT / "guides/prompts/workflow-batch.md").read_text(encoding="utf-8")
+        self.assertIn("independent-subagent", batch)
+        self.assertIn("self-review", batch)
+        self.assertIn("QA Mode", batch)
+        self.assertIn("git diff", batch)
+        self.assertIn("never label a same-session persona switch as independent QA", batch)
+
 
 if __name__ == "__main__":
     unittest.main()
