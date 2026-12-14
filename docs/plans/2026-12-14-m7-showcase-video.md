@@ -37,7 +37,7 @@
 **Interfaces:**
 - Produces: `theme` (colors, `sans`, `mono` font families), `FPS`, `WIDTH`, `HEIGHT` from `src/theme.ts`; `useT(): {t: number; fps: number}`, `ease(t, at, dur?)`, `pop(t, at, fps)`, `typed(text, t, at, cps?)` from `src/anim.ts`; the empty manifest file.
 
-- [ ] **Step 1: Write `video/package.json`**
+- [x] **Step 1: Write `video/package.json`**
 
 ```json
 {
@@ -68,7 +68,7 @@
 }
 ```
 
-- [ ] **Step 2: Write `video/tsconfig.json`**
+- [x] **Step 2: Write `video/tsconfig.json`**
 
 ```json
 {
@@ -89,7 +89,7 @@
 }
 ```
 
-- [ ] **Step 3: Write `video/remotion.config.ts`**
+- [x] **Step 3: Write `video/remotion.config.ts`**
 
 ```ts
 import {Config} from '@remotion/cli/config';
@@ -98,7 +98,7 @@ Config.setVideoImageFormat('jpeg');
 Config.setOverwriteOutput(true);
 ```
 
-- [ ] **Step 4: Write `video/.gitignore`**
+- [x] **Step 4: Write `video/.gitignore`**
 
 ```
 node_modules/
@@ -107,7 +107,7 @@ public/music.mp3
 public/sfx/
 ```
 
-- [ ] **Step 5: Write `video/public/voice/manifest.json`**
+- [x] **Step 5: Write `video/public/voice/manifest.json`**
 
 ```json
 {
@@ -117,7 +117,7 @@ public/sfx/
 }
 ```
 
-- [ ] **Step 6: Write `video/src/theme.ts`**
+- [x] **Step 6: Write `video/src/theme.ts`**
 
 ```ts
 import {loadFont as loadInter} from '@remotion/google-fonts/Inter';
@@ -147,7 +147,7 @@ export const theme = {
 };
 ```
 
-- [ ] **Step 7: Write `video/src/anim.ts`**
+- [x] **Step 7: Write `video/src/anim.ts`**
 
 ```ts
 import {Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
@@ -176,7 +176,7 @@ export const typed = (text: string, t: number, at: number, cps = 22): string =>
   text.slice(0, Math.max(0, Math.floor((t - at) * cps)));
 ```
 
-- [ ] **Step 8: Write `video/src/index.ts` and a temporary `video/src/Root.tsx`**
+- [x] **Step 8: Write `video/src/index.ts` and a temporary `video/src/Root.tsx`**
 
 `video/src/index.ts`:
 
@@ -200,7 +200,7 @@ export const Root = () => (
 );
 ```
 
-- [ ] **Step 9: Install and verify**
+- [x] **Step 9: Install and verify**
 
 Run: `cd video && npm install`
 Expected: completes; `video/package-lock.json` is created.
@@ -211,7 +211,7 @@ Expected: exit 0, no output.
 Run: `cd video && npx remotion compositions`
 Expected: a line listing `GenosShowcase` with `30` fps, `1920x1080`, `30` frames.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add video/package.json video/package-lock.json video/tsconfig.json video/remotion.config.ts video/.gitignore video/public/voice/manifest.json video/src
@@ -233,7 +233,7 @@ git commit -m "feat(video): scaffold Remotion project for the M7 showcase"
   - `clipDuration(alignment): number` (seconds)
   - `staleSceneIds(scenes: {id, narration}[], manifest: {voiceId, modelId, scenes}, voiceSettings): string[]`
 
-- [ ] **Step 1: Write the failing tests** in `video/scripts/voice-lib.test.mjs`
+- [x] **Step 1: Write the failing tests** in `video/scripts/voice-lib.test.mjs`
 
 ```js
 import {test} from 'node:test';
@@ -294,12 +294,12 @@ test('staleSceneIds flags missing, changed, and unvoiced scenes', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `cd video && node --test scripts/voice-lib.test.mjs`
 Expected: FAIL with `Cannot find module` for `./voice-lib.mjs`.
 
-- [ ] **Step 3: Write `video/scripts/voice-lib.mjs`**
+- [x] **Step 3: Write `video/scripts/voice-lib.mjs`**
 
 ```js
 import {createHash} from 'node:crypto';
@@ -354,12 +354,12 @@ export function staleSceneIds(scenes, manifest, voiceSettings) {
 }
 ```
 
-- [ ] **Step 4: Run the tests to verify they pass**
+- [x] **Step 4: Run the tests to verify they pass**
 
 Run: `cd video && node --test scripts/voice-lib.test.mjs`
 Expected: `pass 5`, `fail 0`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add video/scripts/voice-lib.mjs video/scripts/voice-lib.test.mjs
@@ -379,7 +379,7 @@ git commit -m "feat(video): voice cache helpers (hash, alignment, staleness)"
 - Produces (from `src/script.ts`): `type SceneId`, `type SfxName = 'whoosh' | 'pop' | 'tick'`, `type SfxCue = {atSeconds: number; name: SfxName}`, `type Scene = {id: SceneId; narration: string; targetSeconds: number; sfx: SfxCue[]}`, `SCENES: Scene[]`, `VOICE_SETTINGS`, `PADDING: {leadSeconds: number; tailSeconds: number}`.
 - Produces (manifest written by `voice.mjs`): `{voiceId: string | null, modelId: string | null, scenes: Record<SceneId, {hash: string; file: string; durationSeconds: number; words: {text, start, end}[]}>}`, where `file` is relative to `video/public/` (e.g. `voice/hook-0123456789ab.mp3`).
 
-- [ ] **Step 1: Write `video/src/script.ts`** (the only home of narration)
+- [x] **Step 1: Write `video/src/script.ts`** (the only home of narration)
 
 ```ts
 export type SceneId = 'hook' | 'reveal' | 'kickoff' | 'build' | 'shutdown' | 'handoff' | 'anywhere' | 'cta';
@@ -470,7 +470,7 @@ export const SCENES: Scene[] = [
 ];
 ```
 
-- [ ] **Step 2: Write `video/scripts/voice.mjs`**
+- [x] **Step 2: Write `video/scripts/voice.mjs`**
 
 ```js
 import {access, mkdir, readdir, readFile, unlink, writeFile} from 'node:fs/promises';
@@ -567,17 +567,17 @@ if (process.argv.includes('--check')) await check();
 else await generate();
 ```
 
-- [ ] **Step 3: Verify the check mode against the empty cache**
+- [x] **Step 3: Verify the check mode against the empty cache**
 
 Run: `cd video && npm run voice -- --check; echo "exit=$?"`
 Expected: `Voice cache out of date for: hook, reveal, kickoff, build, shutdown, handoff, anywhere, cta. Run: npm run voice` and `exit=1`.
 
-- [ ] **Step 4: Verify generation refuses to run without credentials**
+- [x] **Step 4: Verify generation refuses to run without credentials**
 
 Run: `cd video && env -u ELEVENLABS_API_KEY -u ELEVENLABS_VOICE_ID npm run voice; echo "exit=$?"`
 Expected: `Set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in the environment first.` and `exit=1`. No network call, no file written (`git status --short video/public` shows nothing).
 
-- [ ] **Step 5: Typecheck and commit**
+- [x] **Step 5: Typecheck and commit**
 
 Run: `cd video && npm run typecheck`
 Expected: exit 0.
@@ -600,7 +600,7 @@ git commit -m "feat(video): narration script and ElevenLabs voice cache CLI"
 - Produces (`src/captions.ts`): `fallbackWords(narration, startSeconds, durationSeconds): Word[]`, `chunkWords(words, maxWords): Word[][]`, `activeChunk(chunks, t, holdSeconds = 0.6): {chunk: Word[]; index: number} | null`.
 - Produces (`src/mix.ts`): `type FrameWindow = {start: number; end: number}`, `MUSIC = {base: 0.28, ducked: 0.1, rampFrames: 8, fadeOutFrames: 60}`, `musicVolume(frame, voice: FrameWindow[], totalFrames): number`.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 `video/src/timing.test.ts`:
 
@@ -717,12 +717,12 @@ test('music fades out over the last frames', () => {
 });
 ```
 
-- [ ] **Step 2: Run the tests to verify they fail**
+- [x] **Step 2: Run the tests to verify they fail**
 
 Run: `cd video && node --test src/timing.test.ts src/captions.test.ts src/mix.test.ts`
 Expected: FAIL with `Cannot find module` for `./timing.ts`, `./captions.ts`, `./mix.ts`.
 
-- [ ] **Step 3: Write `video/src/timing.ts`**
+- [x] **Step 3: Write `video/src/timing.ts`**
 
 ```ts
 export type Word = {text: string; start: number; end: number};
@@ -754,7 +754,7 @@ export function layoutScenes(
 }
 ```
 
-- [ ] **Step 4: Write `video/src/captions.ts`**
+- [x] **Step 4: Write `video/src/captions.ts`**
 
 ```ts
 import type {Word} from './timing';
@@ -798,7 +798,7 @@ export function activeChunk(chunks: Word[][], t: number, holdSeconds = 0.6): {ch
 }
 ```
 
-- [ ] **Step 5: Write `video/src/mix.ts`**
+- [x] **Step 5: Write `video/src/mix.ts`**
 
 ```ts
 export type FrameWindow = {start: number; end: number};
@@ -820,7 +820,7 @@ export function musicVolume(frame: number, voice: FrameWindow[], totalFrames: nu
 }
 ```
 
-- [ ] **Step 6: Run all tests to verify they pass**
+- [x] **Step 6: Run all tests to verify they pass**
 
 Run: `cd video && npm test`
 Expected: `fail 0`; every test from Tasks 2 and 4 passes (`pass 16`).
@@ -828,7 +828,7 @@ Expected: `fail 0`; every test from Tasks 2 and 4 passes (`pass 16`).
 Run: `cd video && npm run typecheck`
 Expected: exit 0.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add video/src/timing.ts video/src/captions.ts video/src/mix.ts video/src/timing.test.ts video/src/captions.test.ts video/src/mix.test.ts
@@ -855,7 +855,7 @@ git commit -m "feat(video): scene timing, caption chunking, and music ducking"
   - `Caption: FC<{words: Word[]}>`
   - `SceneShell: FC<{children: ReactNode}>`
 
-- [ ] **Step 1: Write `video/src/components/Window.tsx`**
+- [x] **Step 1: Write `video/src/components/Window.tsx`**
 
 ```tsx
 import type {FC, ReactNode} from 'react';
@@ -898,7 +898,7 @@ export const Window: FC<{title: string; x: number; y: number; w: number; h: numb
 );
 ```
 
-- [ ] **Step 2: Write `video/src/components/Terminal.tsx`**
+- [x] **Step 2: Write `video/src/components/Terminal.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -945,7 +945,7 @@ export const Terminal: FC<{title: string; lines: TermLine[]; x: number; y: numbe
 };
 ```
 
-- [ ] **Step 3: Write `video/src/components/BrainPanel.tsx`**
+- [x] **Step 3: Write `video/src/components/BrainPanel.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1005,7 +1005,7 @@ export const BrainPanel: FC<{x: number; y: number; w: number; glows?: Glow[]; ap
 };
 ```
 
-- [ ] **Step 4: Write `video/src/components/Beam.tsx`**
+- [x] **Step 4: Write `video/src/components/Beam.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1034,7 +1034,7 @@ export const Beam: FC<{from: Point; to: Point; at: number; dur?: number; color?:
 };
 ```
 
-- [ ] **Step 5: Write `video/src/components/PlanCard.tsx`**
+- [x] **Step 5: Write `video/src/components/PlanCard.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1092,7 +1092,7 @@ export const PlanCard: FC<{x: number; y: number; w: number; tasks: string[]; at:
 };
 ```
 
-- [ ] **Step 6: Write `video/src/components/Stamp.tsx` and `Wordmark.tsx`**
+- [x] **Step 6: Write `video/src/components/Stamp.tsx` and `Wordmark.tsx`**
 
 `video/src/components/Stamp.tsx`:
 
@@ -1164,7 +1164,7 @@ export const Wordmark: FC<{at: number; size: number; x: number; y: number}> = ({
 };
 ```
 
-- [ ] **Step 7: Write `video/src/components/Caption.tsx` and `SceneShell.tsx`**
+- [x] **Step 7: Write `video/src/components/Caption.tsx` and `SceneShell.tsx`**
 
 `video/src/components/Caption.tsx`:
 
@@ -1229,12 +1229,12 @@ export const SceneShell: FC<{children: ReactNode}> = ({children}) => {
 };
 ```
 
-- [ ] **Step 8: Typecheck**
+- [x] **Step 8: Typecheck**
 
 Run: `cd video && npm run typecheck`
 Expected: exit 0.
 
-- [ ] **Step 9: Commit**
+- [x] **Step 9: Commit**
 
 ```bash
 git add video/src/components
@@ -1252,7 +1252,7 @@ git commit -m "feat(video): shared components (window, terminal, brain panel, ca
 - Consumes: components and helpers from Tasks 1 and 5.
 - Produces: `Hook`, `Reveal`, `Kickoff`, `Build`, each `FC` with no props. All timings are seconds from the scene start; content stays above y = 860 (captions sit below).
 
-- [ ] **Step 1: Write `video/src/scenes/Hook.tsx`**
+- [x] **Step 1: Write `video/src/scenes/Hook.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1328,7 +1328,7 @@ export const Hook: FC = () => {
 };
 ```
 
-- [ ] **Step 2: Write `video/src/scenes/Reveal.tsx`**
+- [x] **Step 2: Write `video/src/scenes/Reveal.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1344,7 +1344,7 @@ export const Reveal: FC = () => (
 );
 ```
 
-- [ ] **Step 3: Write `video/src/scenes/Kickoff.tsx`**
+- [x] **Step 3: Write `video/src/scenes/Kickoff.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1384,7 +1384,7 @@ export const Kickoff: FC = () => (
 );
 ```
 
-- [ ] **Step 4: Write `video/src/scenes/Build.tsx`**
+- [x] **Step 4: Write `video/src/scenes/Build.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1452,7 +1452,7 @@ export const Build: FC = () => {
 };
 ```
 
-- [ ] **Step 5: Typecheck and commit**
+- [x] **Step 5: Typecheck and commit**
 
 Run: `cd video && npm run typecheck`
 Expected: exit 0.
@@ -1475,7 +1475,7 @@ git commit -m "feat(video): scenes 1-4 (hook, reveal, kickoff, build)"
 - Consumes: everything from Tasks 1–6; `SCENES`, `PADDING`, `type SfxName`, `type SceneId` (Task 3); `layoutScenes`, `type Manifest` (Task 4); `fallbackWords` (Task 4); `musicVolume` (Task 4).
 - Produces: compositions `GenosShowcase` (1920×1080, 30 fps, duration from `layoutScenes`) and `Thumbnail` (1280×720 still); `type MainProps = {hasMusic: boolean; sfx: SfxName[]}`.
 
-- [ ] **Step 1: Write `video/src/scenes/Shutdown.tsx`**
+- [x] **Step 1: Write `video/src/scenes/Shutdown.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1509,7 +1509,7 @@ export const Shutdown: FC = () => (
 );
 ```
 
-- [ ] **Step 2: Write `video/src/scenes/Handoff.tsx`**
+- [x] **Step 2: Write `video/src/scenes/Handoff.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1576,7 +1576,7 @@ export const Handoff: FC = () => {
 };
 ```
 
-- [ ] **Step 3: Write `video/src/scenes/Anywhere.tsx`**
+- [x] **Step 3: Write `video/src/scenes/Anywhere.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1669,7 +1669,7 @@ export const Anywhere: FC = () => {
 };
 ```
 
-- [ ] **Step 4: Write `video/src/scenes/Cta.tsx`**
+- [x] **Step 4: Write `video/src/scenes/Cta.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1724,7 +1724,7 @@ export const Cta: FC = () => {
 };
 ```
 
-- [ ] **Step 5: Write `video/src/scenes/index.ts`**
+- [x] **Step 5: Write `video/src/scenes/index.ts`**
 
 ```ts
 import type {FC} from 'react';
@@ -1750,7 +1750,7 @@ export const SCENE_COMPONENTS: Record<SceneId, FC> = {
 };
 ```
 
-- [ ] **Step 6: Write `video/src/Main.tsx`**
+- [x] **Step 6: Write `video/src/Main.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1814,7 +1814,7 @@ export const Main: FC<MainProps> = ({hasMusic, sfx}) => {
 };
 ```
 
-- [ ] **Step 7: Write `video/src/Thumbnail.tsx`**
+- [x] **Step 7: Write `video/src/Thumbnail.tsx`**
 
 ```tsx
 import type {FC} from 'react';
@@ -1847,7 +1847,7 @@ export const Thumbnail: FC = () => (
 );
 ```
 
-- [ ] **Step 8: Replace `video/src/Root.tsx`**
+- [x] **Step 8: Replace `video/src/Root.tsx`**
 
 ```tsx
 import {Composition, Still, staticFile} from 'remotion';
@@ -1897,7 +1897,7 @@ export const Root = () => (
 );
 ```
 
-- [ ] **Step 9: Typecheck and list compositions**
+- [x] **Step 9: Typecheck and list compositions**
 
 Run: `cd video && npm run typecheck`
 Expected: exit 0.
@@ -1905,7 +1905,7 @@ Expected: exit 0.
 Run: `cd video && npx remotion compositions`
 Expected: `GenosShowcase` at 30 fps, 1920x1080, **2250** frames (75 s: the unvoiced target lengths 7+7+12+10+10+14+8+7), and `Thumbnail` at 1280x720.
 
-- [ ] **Step 10: Commit**
+- [x] **Step 10: Commit**
 
 ```bash
 git add video/src
@@ -1923,7 +1923,7 @@ git commit -m "feat(video): scenes 5-8, main composition with audio mix, thumbna
 - Consumes: `SCENES`, `PADDING` (Task 3), `layoutScenes` (Task 4), the manifest.
 - Produces: `npm run stills` → `video/out/stills/<scene>.png`, one frame per scene at 70% of its length.
 
-- [ ] **Step 1: Write `video/scripts/stills.mjs`**
+- [x] **Step 1: Write `video/scripts/stills.mjs`**
 
 ```js
 import {execFileSync} from 'node:child_process';
@@ -1942,12 +1942,12 @@ for (const slot of layoutScenes(SCENES, manifest, 30, PADDING)) {
 }
 ```
 
-- [ ] **Step 2: Render the stills**
+- [x] **Step 2: Render the stills**
 
 Run: `cd video && npm run stills`
 Expected: eight lines `<scene>: frame N` and eight PNGs in `video/out/stills/`.
 
-- [ ] **Step 3: Inspect every still** (coordinator, not a subagent)
+- [x] **Step 3: Inspect every still** (coordinator, not a subagent)
 
 Open each `video/out/stills/<scene>.png` with the Read tool and check, writing findings into the task report:
 - Nothing overlaps the caption band (bottom ~200 px) except the caption itself.
@@ -1957,7 +1957,7 @@ Open each `video/out/stills/<scene>.png` with the Read tool and check, writing f
 
 Fix any defect in the scene or component file, re-run `npm run stills`, and re-inspect until clean.
 
-- [ ] **Step 4: Render a full preview and verify the format**
+- [x] **Step 4: Render a full preview and verify the format**
 
 Run: `cd video && npm run render`
 Expected: `out/genos.mp4` written. (Unvoiced preview: no narration; music only if `public/music.mp3` exists.)
@@ -1965,7 +1965,7 @@ Expected: `out/genos.mp4` written. (Unvoiced preview: no narration; music only i
 Run: `cd video && npx remotion compositions`
 Expected: `GenosShowcase` 1920x1080, 30 fps, 2250 frames.
 
-- [ ] **Step 5: Verify the packaging boundary**
+- [x] **Step 5: Verify the packaging boundary**
 
 Run:
 ```bash
@@ -1975,7 +1975,7 @@ rm -rf "$TEMP/genos-build" && uv build --out-dir "$TEMP/genos-build" && \
 ```
 Expected: `0` and `0` (no `video/` file in the sdist or the wheel).
 
-- [ ] **Step 6: Verify brain health and coverage**
+- [x] **Step 6: Verify brain health and coverage**
 
 Run: `python guides/scripts/doctor.py brain --budget && python guides/scripts/doctor.py brain --coverage`
 Expected: `OK: brain is healthy.`, BOOT overhead under 32768, and coverage OK (`video/` is mapped by `Showcase.md`'s Runtime References).
@@ -1983,7 +1983,7 @@ Expected: `OK: brain is healthy.`, BOOT overhead under 32768, and coverage OK (`
 Run: `python -m pytest -q`
 Expected: the existing genOS suite passes unchanged.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add video/scripts/stills.mjs video/src

@@ -4,7 +4,7 @@
 Shows a new user, in about 75 seconds, what genOS does and how its kickoff → shutdown → handoff loop works, as a code-rendered video that the README links to ([[30_DECISIONS|DEC-021]]).
 
 ## Status
-`unstarted`
+`active`
 
 ## Responsibilities
 - Render the genOS showcase video (`out/genos.mp4`, 1920×1080, 30 fps, 60–90 s) and the README thumbnail from code.

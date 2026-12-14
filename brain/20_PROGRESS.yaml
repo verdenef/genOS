@@ -28,16 +28,18 @@ systems_in_scope: [Showcase]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M7 showcase video: executing plan via SDD, Task 1 scaffold (owner: claude-code@claude-desktop, since: 2026-12-14)"
+  - "M7 showcase video: Tasks 1-8 done (86c392b..235be81, final review With fixes); paused at Task 9 human gate (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:
   - "BOOT budget headroom is about 4 KB (28750 of 32768 after M6); hook and Sanity Gate skip --budget, so run doctor.py brain --budget before pushing (see Kernel.md)."
+  - "pytest test_install_agent::test_main_list_catches_value_error_and_prints_stderr failed once in a full-suite run (2026-12-14) but passes alone and in its file; likely a flake."
   - "The 3.x BOOT second-pass trigger (DEC-017) is still unproven by a live agent (TASK-014): M5 Run H graded the 3.2 upgrade but the agent took the upstream update.md path."
 
 # Blockers requiring human decision or external input
-blocked: []
+blocked:
+  - "M7 Task 9 gate: human to approve two plan-mandated fixes (music loopVolumeCurveBehavior extend; voice generate() regenerates missing clips), set ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID in the agent shell env (never in chat), place video/public/music.mp3 (optional sfx), and confirm ElevenLabs plan and music terms allow public YouTube use."
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M6 done: genOS 4.2 released 2026-12-14 (tag v4.2, release workflow green, on PyPI). Built the codebase digest: guides/prompts/digest.md (only home, DEC-020) via kickoff digest, setup-init Phase 1 step 4 and BOOT step 11; doctor.py --coverage with exact-match Excluded Paths; check.py --stage digest. Live runs on pallets/click 8.1.8 passed 7/7 (report docs/superpowers/reports/2026-12-14-brownfield-digest.md). Backlog: TASK-015 coverage granularity, TASK-016 hardening. M7 Visual Workflow Animation is active: start a new session with a brainstorm for the design spec, not implementation; its Systems are set by the spec."
+session_summary: "M7 paused at the Task 9 human gate. Executed docs/plans/2026-12-14-m7-showcase-video.md Tasks 1-8 via SDD (commits 187a271..235be81): Remotion project in video/ (scaffold, ElevenLabs voice cache CLI, timing/captions/mix with 16 passing node tests, components, 8 scenes, main composition, thumbnail, stills script). Coordinator checks: unvoiced preview render 1920x1080 30 fps 2250 frames 75 s; per-scene stills inspected and clean after fix 55d7bea; sdist/wheel contain no video/ files; doctor --budget/--coverage OK. Final whole-branch review: With fixes. Two plan-mandated Importants need human approval before voicing (music Html5Audio loopVolumeCurveBehavior=extend; voice.mjs generate() must regenerate a clip whose mp3 is missing); recommended cosmetic one-liners: Kickoff PlanCard w=600, Reveal BrainPanel x=649, brain/ header honours appearAt, video/.gitignore *.mp4, gentler Hook glitch. Ledger: .superpowers/sdd/progress.md (M7 section). Next: on approval, one fix subagent for those items, re-stills, then Task 9 steps 2-8 (voice, re-inspect stills incl. Hook beat sync, final render, thumbnail, human video approval, commit cache, clean-clone check), then Task 10 (YouTube URL from human, README hero, Showcase stable)."
