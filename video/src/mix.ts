@@ -7,3 +7,6 @@ export function musicVolume(frame: number, totalFrames: number): number {
   const fadeOut = Math.min(1, Math.max(0, remaining) / MUSIC.fadeOutFrames);
   return MUSIC.base * fadeIn * fadeOut;
 }
+
+/** Beat effects (whoosh, pop, tick) play at this volume; dialogue blips (BLIP.volume) sit below it. */
+export const CUE_VOLUME = 0.5;

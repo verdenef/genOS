@@ -1,12 +1,12 @@
 import type {FC} from 'react';
 import {AbsoluteFill, Html5Audio, Sequence, staticFile, useVideoConfig} from 'remotion';
-import {blipSchedule} from './blips';
-import {sceneWords} from './captions';
-import {Caption} from './components/Caption';
+import {typedBlips} from './blips';
+import {DialogueBox} from './components/DialogueBox';
 import {SceneShell} from './components/SceneShell';
-import {musicVolume} from './mix';
+import {sceneSchedule} from './dialogue';
+import {CUE_VOLUME, musicVolume} from './mix';
 import {SCENE_COMPONENTS} from './scenes';
-import {BLIP, CAPTION_WINDOW, SCENES} from './script';
+import {BLIP, DIALOGUE, SCENES} from './script';
 import {theme} from './theme';
 import {layoutScenes} from './timing';
 
@@ -21,17 +21,21 @@ export const Main: FC<MainProps> = ({hasMusic}) => {
       {SCENES.map((scene, i) => {
         const slot = slots[i];
         const Scene = SCENE_COMPONENTS[scene.id];
-        const words = sceneWords(scene, CAPTION_WINDOW);
-        const blips = blipSchedule(words, scene.sfx);
+        const schedule = sceneSchedule(scene);
+        const blips = typedBlips(schedule, scene.sfx);
         return (
           <Sequence key={scene.id} name={scene.id} from={slot.from} durationInFrames={slot.durationInFrames}>
             <SceneShell>
               <Scene />
             </SceneShell>
-            <Caption words={words} />
+            <DialogueBox
+              schedule={schedule}
+              startSeconds={scene.startSeconds ?? DIALOGUE.startSeconds}
+              sceneSeconds={slot.durationInFrames / fps}
+            />
             {scene.sfx.map((cue, j) => (
               <Sequence key={`cue-${j}`} name={`sfx ${cue.name}`} from={Math.round(cue.atSeconds * fps)}>
-                <Html5Audio src={staticFile(`sfx/${cue.name}.wav`)} volume={0.5} />
+                <Html5Audio src={staticFile(`sfx/${cue.name}.wav`)} volume={CUE_VOLUME} />
               </Sequence>
             ))}
             {blips.map((blip, j) => (

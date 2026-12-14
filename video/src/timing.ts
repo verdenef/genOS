@@ -1,4 +1,3 @@
-export type Word = {text: string; start: number; end: number};
 export type SceneSlot = {id: string; from: number; durationInFrames: number};
 
 /** Scenes back to back, in order, each lasting its target length rounded to the nearest frame. */

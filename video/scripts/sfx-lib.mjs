@@ -164,10 +164,10 @@ export function blip(style, pitchHz, seconds = 0.05) {
   return normalize(STYLE_RENDERERS[style](lengthOf(seconds), pitchHz), STYLE_PEAK[style]);
 }
 
-/** Which of the four pitches word i uses: a gentle non-monotone walk (1, 0, 3, 2, 1, 0, ...). */
+/** Which of the four pitches demo blip i uses: a gentle non-monotone walk (1, 0, 3, 2, 1, 0, ...). */
 export const pitchIndexForWord = (i) => (i * 3 + 1) % 4;
 
-/** Lay 14 blips out on the caption-pace timeline (0.15 s apart, a pause after word 7), 2.5 s total. */
+/** Lay 14 blips out at a steady dialogue pace (0.15 s apart, a pause after blip 7), 2.5 s total. */
 function layOutLine(pick) {
   const out = new Float32Array(lengthOf(2.5));
   let t = 0.1;
@@ -178,7 +178,7 @@ function layOutLine(pick) {
   return out;
 }
 
-/** ~2.5 s of 14 blips at caption pace, cycling the four pitches. */
+/** ~2.5 s of 14 blips at dialogue pace, cycling the four pitches. */
 export function demoLine(style) {
   assertStyle(style);
   const pitched = BLIP_PITCHES.map((f) => blip(style, f));
@@ -302,5 +302,29 @@ export function sfxFiles(style, {blipSource} = {}) {
   files.pop = pop();
   files.tick = tick();
   files.whoosh = whoosh();
+  return files;
+}
+
+const EFFECTS = Object.freeze(['pop', 'tick', 'whoosh']);
+const MAX_FILE_BYTES = 64 * 1024;
+
+/** Throws unless `bytes` is a 16-bit mono 44.1 kHz PCM WAV under 64 KB (the committed-sound rules). */
+function assertEffectSource(name, bytes) {
+  const {sampleRate} = decodeWav(bytes);
+  if (sampleRate !== SAMPLE_RATE) throw new Error(`Effect source ${name}.wav must be ${SAMPLE_RATE} Hz, got ${sampleRate}`);
+  if (bytes.length >= MAX_FILE_BYTES) throw new Error(`Effect source ${name}.wav must be under 64 KB, got ${bytes.length} bytes`);
+}
+
+/**
+ * Every committed sound file as WAV bytes, by output name. A beat effect whose source WAV is given in
+ * `effectSources` (assets/sfx/<name>.wav) is copied byte for byte; a missing one falls back to the synthesized sound.
+ */
+export function outputFiles(style, {blipSource, effectSources = {}} = {}) {
+  const files = {};
+  for (const [name, samples] of Object.entries(sfxFiles(style, {blipSource}))) {
+    const source = EFFECTS.includes(name) ? effectSources[name] : undefined;
+    if (source) assertEffectSource(name, source);
+    files[name] = source ? Buffer.from(source) : encodeWav(samples);
+  }
   return files;
 }

@@ -1,21 +1,32 @@
 export type SceneId = 'hook' | 'reveal' | 'kickoff' | 'build' | 'shutdown' | 'handoff' | 'anywhere' | 'cta';
 export type SfxName = 'whoosh' | 'pop' | 'tick';
 export type SfxCue = {atSeconds: number; name: SfxName};
-/** `wordTimes` (seconds into the scene, one per caption word) pins words to beats; without it words spread over the caption window. */
-export type Scene = {id: SceneId; caption: string; targetSeconds: number; sfx: SfxCue[]; wordTimes?: number[]};
+/** `line` is the scene's dialogue, typed into the dialogue box from `startSeconds` (default DIALOGUE.startSeconds). */
+export type Scene = {id: SceneId; line: string; targetSeconds: number; sfx: SfxCue[]; startSeconds?: number};
 
-/** Dialogue blips: `style` picks the timbre rendered by `npm run sfx` (soft, chip, warm, pluck, chirp, game); one blip per caption word, quiet under the visuals. */
-export const BLIP = {style: 'game', volume: 0.35, variants: 4, skipNearCueSeconds: 0.12} as const;
+/** Dialogue blips: `style` picks the timbre rendered by `npm run sfx` (soft, chip, warm, pluck, chirp, game); quiet under the visuals. */
+export const BLIP = {style: 'game', volume: 0.3, variants: 4, skipNearCueSeconds: 0.12} as const;
 
-/** Captions start `leadSeconds` into a scene and finish `tailSeconds` before its end. */
-export const CAPTION_WINDOW = {leadSeconds: 0.4, tailSeconds: 0.8};
+/**
+ * Typewriter dialogue: characters appear at `charsPerSecond`, with a short pause after `.`, `,` and `?`;
+ * every `blipEvery`-th letter or digit blips. Typing ends at least `minTailSeconds` before its scene does.
+ * The box fades in `fadeInSeconds` before typing starts and out over the scene's last `fadeOutSeconds`.
+ */
+export const DIALOGUE = {
+  charsPerSecond: 30,
+  blipEvery: 3,
+  pauseAfterPunctuation: 0.12,
+  startSeconds: 0.5,
+  minTailSeconds: 1.5,
+  fadeInSeconds: 0.2,
+  fadeOutSeconds: 0.3,
+} as const;
 
 export const SCENES: Scene[] = [
   {
     id: 'hook',
-    caption: 'Your AI coding agent forgets everything. Every. Single. Session.',
+    line: 'Your AI forgets everything.',
     targetSeconds: 7,
-    wordTimes: [0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 4.0, 4.6, 5.2],
     sfx: [
       {atSeconds: 4.0, name: 'pop'},
       {atSeconds: 4.6, name: 'pop'},
@@ -24,7 +35,7 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'reveal',
-    caption: 'genOS gives your project a brain: plain files in your repo that every agent reads first.',
+    line: 'genOS gives your project a brain.',
     targetSeconds: 7,
     sfx: [
       {atSeconds: 0.2, name: 'whoosh'},
@@ -33,13 +44,13 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'kickoff',
-    caption: 'Type kickoff. It reads the brain, finds where you are, and plans the next step, test-first.',
+    line: 'Type kickoff. It reads the brain and plans.',
     targetSeconds: 12,
     sfx: [{atSeconds: 6.0, name: 'whoosh'}],
   },
   {
     id: 'build',
-    caption: 'You approve. It builds, tests, and checks off the plan.',
+    line: 'You approve. It builds and tests.',
     targetSeconds: 10,
     sfx: [
       {atSeconds: 1.0, name: 'tick'},
@@ -50,13 +61,13 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'shutdown',
-    caption: "Type shutdown. It saves exactly where it stopped, and checks nothing's lost.",
+    line: 'Type shutdown. It saves where it stopped.',
     targetSeconds: 10,
     sfx: [{atSeconds: 5.0, name: 'pop'}],
   },
   {
     id: 'handoff',
-    caption: 'Next day. New IDE. New model. Type kickoff, and it picks up right where you left off.',
+    line: 'Next day. New IDE. It picks up where you left off.',
     targetSeconds: 14,
     sfx: [
       {atSeconds: 0.0, name: 'whoosh'},
@@ -65,14 +76,13 @@ export const SCENES: Scene[] = [
   },
   {
     id: 'anywhere',
-    caption:
-      'Claude Code, Cursor, Antigravity, Codex — or any agent that can read your repo. No server. No database. Just files.',
+    line: 'Any agent that reads your repo. Just files.',
     targetSeconds: 8,
     sfx: [{atSeconds: 1.5, name: 'pop'}],
   },
   {
     id: 'cta',
-    caption: 'One command. Your AI never starts from zero again. genOS.',
+    line: 'One command. Never start from zero again.',
     targetSeconds: 7,
     sfx: [
       {atSeconds: 2.4, name: 'pop'},

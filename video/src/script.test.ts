@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {BLIP, CAPTION_WINDOW, SCENES} from './script.ts';
+import {CUE_VOLUME} from './mix.ts';
+import {BLIP, DIALOGUE, SCENES} from './script.ts';
 
 test('scene ids are unique', () => {
   assert.equal(new Set(SCENES.map((s) => s.id)).size, SCENES.length);
@@ -11,23 +12,39 @@ test('the video runs 60–90 s', () => {
   assert.ok(total >= 60 && total <= 90, `total ${total}`);
 });
 
-test('every wordTimes matches its caption word count and ascends inside the caption window', () => {
-  for (const scene of SCENES) {
-    if (!scene.wordTimes) continue;
-    const count = scene.caption.split(/\s+/).filter(Boolean).length;
-    assert.equal(scene.wordTimes.length, count, scene.id);
-    for (let i = 1; i < scene.wordTimes.length; i++) assert.ok(scene.wordTimes[i] > scene.wordTimes[i - 1], scene.id);
-    assert.ok(scene.wordTimes[0] >= 0, scene.id);
-    assert.ok(scene.wordTimes[scene.wordTimes.length - 1] < scene.targetSeconds - CAPTION_WINDOW.tailSeconds, scene.id);
-  }
+test('each scene has one short dialogue line', () => {
+  assert.deepEqual(
+    SCENES.map((s) => [s.id, s.line]),
+    [
+      ['hook', 'Your AI forgets everything.'],
+      ['reveal', 'genOS gives your project a brain.'],
+      ['kickoff', 'Type kickoff. It reads the brain and plans.'],
+      ['build', 'You approve. It builds and tests.'],
+      ['shutdown', 'Type shutdown. It saves where it stopped.'],
+      ['handoff', 'Next day. New IDE. It picks up where you left off.'],
+      ['anywhere', 'Any agent that reads your repo. Just files.'],
+      ['cta', 'One command. Never start from zero again.'],
+    ],
+  );
+  for (const s of SCENES) assert.ok(!/\n/.test(s.line), s.id);
 });
 
-test('the hook lands "Every. Single. Session." on its slam beats', () => {
-  const hook = SCENES.find((s) => s.id === 'hook')!;
-  assert.deepEqual(hook.wordTimes, [0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 4.0, 4.6, 5.2]);
+test('scene lengths are unchanged', () => {
   assert.deepEqual(
-    hook.sfx.map((c) => c.atSeconds),
-    [4.0, 4.6, 5.2],
+    SCENES.map((s) => s.targetSeconds),
+    [7, 7, 12, 10, 10, 14, 8, 7],
+  );
+});
+
+test('the hook keeps its "Every. Single. Session." slam pops', () => {
+  const hook = SCENES.find((s) => s.id === 'hook')!;
+  assert.deepEqual(
+    hook.sfx.map((c) => [c.atSeconds, c.name]),
+    [
+      [4.0, 'pop'],
+      [4.6, 'pop'],
+      [5.2, 'pop'],
+    ],
   );
 });
 
@@ -36,9 +53,26 @@ test('every cue sits inside its scene', () => {
     for (const cue of scene.sfx) assert.ok(cue.atSeconds >= 0 && cue.atSeconds < scene.targetSeconds, `${scene.id} ${cue.atSeconds}`);
 });
 
+test('every startSeconds, when given, sits inside its scene', () => {
+  for (const scene of SCENES) {
+    if (scene.startSeconds === undefined) continue;
+    assert.ok(scene.startSeconds >= 0 && scene.startSeconds < scene.targetSeconds, scene.id);
+  }
+});
+
+test('typing runs at 30 characters per second with a blip every 3rd letter', () => {
+  assert.equal(DIALOGUE.charsPerSecond, 30);
+  assert.equal(DIALOGUE.blipEvery, 3);
+  assert.equal(DIALOGUE.pauseAfterPunctuation, 0.12);
+  assert.equal(DIALOGUE.fadeInSeconds, 0.2);
+  assert.equal(DIALOGUE.fadeOutSeconds, 0.3);
+});
+
 test('blips stay quiet under the beat effects', () => {
   assert.equal(BLIP.style, 'game');
-  assert.ok(BLIP.volume <= 0.5);
+  assert.ok(Math.abs(BLIP.volume - 0.3) < 1e-9);
+  assert.equal(CUE_VOLUME, 0.5);
+  assert.ok(BLIP.volume < CUE_VOLUME);
   assert.equal(BLIP.variants, 4);
   assert.equal(BLIP.skipNearCueSeconds, 0.12);
 });

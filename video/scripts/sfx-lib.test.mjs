@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {BLIP_STYLES, GAME_BLIP_RATIOS, SAMPLE_RATE, blip, decodeWav, demoLine, demoLineFromBlips, encodeWav, gameBlips, pop, resample, sfxFiles, tick, whoosh} from './sfx-lib.mjs';
+import {BLIP_STYLES, GAME_BLIP_RATIOS, SAMPLE_RATE, blip, decodeWav, demoLine, demoLineFromBlips, encodeWav, gameBlips, outputFiles, pop, resample, sfxFiles, tick, whoosh} from './sfx-lib.mjs';
 
 const seconds = (samples) => samples.length / SAMPLE_RATE;
 const peak = (samples) => samples.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
@@ -215,4 +215,40 @@ test('the real type-blip.wav is 44.1 kHz and about 45 ms', () => {
   assert.ok(Math.abs(samples.length / sampleRate - 0.045) < 0.003, `${samples.length / sampleRate} s`);
   assert.ok(peak(samples) > 0.05);
   for (const b of gameBlips(samples)) assert.ok(Math.abs(b[b.length - 1]) < 0.01);
+});
+
+// ---- beat effects copied byte for byte from assets/sfx (ElevenLabs sources) ----
+
+const assetWav = (name) => readFileSync(new URL(`../assets/sfx/${name}.wav`, import.meta.url));
+
+test('outputFiles copies a present effect source byte for byte', () => {
+  const whooshSrc = encodeWav(Float32Array.from({length: 300}, (_, i) => 0.3 * Math.sin(i / 5)));
+  const files = outputFiles('game', {blipSource: fakeSource(), effectSources: {whoosh: whooshSrc}});
+  assert.deepEqual(Object.keys(files).sort(), ['blip-0', 'blip-1', 'blip-2', 'blip-3', 'pop', 'tick', 'whoosh']);
+  assert.ok(files.whoosh.equals(whooshSrc));
+  for (const b of Object.values(files)) assert.ok(Buffer.isBuffer(b));
+});
+
+test('outputFiles falls back to the synthesized effect when its source is missing', () => {
+  const files = outputFiles('game', {blipSource: fakeSource(), effectSources: {}});
+  assert.ok(files.pop.equals(encodeWav(pop())));
+  assert.ok(files.tick.equals(encodeWav(tick())));
+  assert.ok(files.whoosh.equals(encodeWav(whoosh())));
+  assert.ok(files['blip-1'].equals(encodeWav(gameBlips(fakeSource())[1])));
+});
+
+test('outputFiles rejects an effect source that is not 16-bit mono 44.1 kHz or is 64 KB or more', () => {
+  const at22k = encodeWav(new Float32Array(10), 22050);
+  assert.throws(() => outputFiles('soft', {effectSources: {pop: at22k}}), /pop.*44100/);
+  const stereo = encodeWav(new Float32Array(10));
+  stereo.writeUInt16LE(2, 22);
+  assert.throws(() => outputFiles('soft', {effectSources: {tick: stereo}}), /mono/i);
+  const huge = encodeWav(new Float32Array(33000));
+  assert.throws(() => outputFiles('soft', {effectSources: {whoosh: huge}}), /whoosh.*64 KB/);
+});
+
+test('the committed ElevenLabs effect sources pass through unchanged', () => {
+  const effectSources = Object.fromEntries(['whoosh', 'pop', 'tick'].map((n) => [n, assetWav(n)]));
+  const files = outputFiles('game', {blipSource: decodeWav(realWav()).samples, effectSources});
+  for (const n of ['whoosh', 'pop', 'tick']) assert.ok(files[n].equals(effectSources[n]), n);
 });

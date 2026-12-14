@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "remotion studio",
     "sfx": "node scripts/sfx.mjs",
-    "test": "node --test scripts/sfx-lib.test.mjs src/script.test.ts src/timing.test.ts src/captions.test.ts src/blips.test.ts src/mix.test.ts",
+    "test": "node --test scripts/sfx-lib.test.mjs src/script.test.ts src/timing.test.ts src/dialogue.test.ts src/blips.test.ts src/mix.test.ts",
     "typecheck": "tsc --noEmit",
     "render": "remotion render GenosShowcase out/genos.mp4 --codec=h264 --crf=18",
     "thumbnail": "remotion still Thumbnail thumbnail.png",
