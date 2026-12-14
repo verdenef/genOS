@@ -4,7 +4,7 @@
 
 **Goal:** Replace ElevenLabs narration with game-style dialogue blips (one quiet, pitch-varied blip per caption word) and code-generated beat effects, per DEC-022. Remove the voice pipeline. Everything else in the video stays.
 
-**Why:** Human decision 2026-12-14 (DEC-022, spec amendment at the top of `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`). The original plan's Tasks 1-8 are done (through 2c794fd); its Task 9 (voice) is replaced by Task B3 below; its Task 10 (README hero) still follows.
+**Why:** Human decision 2026-12-14 (DEC-022, spec amendment at the top of `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`). The original plan's Tasks 1-8 are done (through 2c794fd); its Task 9 (voice) is replaced by Task 3 below; its Task 10 (README hero) still follows.
 
 ## Global constraints (in addition to the original plan's, except those about ElevenLabs/voice)
 
@@ -18,32 +18,38 @@
 
 ---
 
-### Task B1: Sound-effect generator (test-first)
+### Task 1: Sound-effect generator (test-first)
 
 **Files:** create `video/scripts/sfx-lib.mjs`, `video/scripts/sfx-lib.test.mjs`, `video/scripts/sfx.mjs`; generated `video/public/sfx/{blip-0,blip-1,blip-2,blip-3,pop,tick,whoosh}.wav`; modify `video/package.json` (add `"sfx": "node scripts/sfx.mjs"`, add `scripts/sfx-lib.test.mjs` to `test`), `video/.gitignore` (remove the `public/sfx/` line).
 
 **Interfaces (sfx-lib.mjs, pure, no I/O):**
 - `SAMPLE_RATE = 44100`
 - `encodeWav(samples: Float32Array, sampleRate = SAMPLE_RATE): Buffer` — RIFF/WAVE, fmt chunk PCM (1), mono, 16-bit, little-endian; samples clamped to [-1, 1].
-- `blip(pitchHz: number, seconds = 0.05): Float32Array` — soft game-dialogue voice: square wave mixed with a sine (square at most ~40%), ~3 ms attack, exponential decay, peak ≈ 0.6.
+- `BLIP_STYLES` — five candidate dialogue-blip timbres for the human to choose from (generic synthesis, no imitation of any specific game's sounds): `soft` (sine, round), `chip` (pulse/square wave, retro 8-bit), `warm` (triangle with gentle low-pass), `pluck` (short Karplus-Strong plucked string, woody), `chirp` (sine with a quick upward pitch glide). Each: ~3 ms attack, exponential decay, ~0.05 s, peak ≈ 0.6.
+- `blip(style: string, pitchHz: number, seconds = 0.05): Float32Array` — throws on an unknown style.
+- `demoLine(style: string): Float32Array` — a ~2.5 s demo: 14 blips at a natural caption pace (≈0.15 s apart, a short pause after word 7), cycling the four pitches the way the video would, so the human can judge it in context.
 - `pop(): Float32Array` (~0.12 s, quick downward pitch sweep), `tick(): Float32Array` (~0.03 s, bright click), `whoosh(): Float32Array` (~0.45 s, seeded deterministic noise through a one-pole filter whose cutoff sweeps up then down, smooth envelope).
-- `SFX: Record<string, () => Float32Array>` naming every output file (`blip-0`..`blip-3` at four pitches a small musical step apart, e.g. 494, 554, 622, 659 Hz; `pop`, `tick`, `whoosh`).
+- `sfxFiles(style: string): Record<string, Float32Array>` naming every output file: `blip-0`..`blip-3` in the chosen style at four pitches a small musical step apart (e.g. 494, 554, 622, 659 Hz), plus `pop`, `tick`, `whoosh`.
+- The chosen style lives in `video/src/script.ts` as `BLIP.style` (Task 1 adds `BLIP = {style: '<pending>', ...}` only if needed; until the human picks, `sfx.mjs` defaults to `soft`).
 
 **Tests (write first, see them fail, then implement):** WAV header fields and data size (`2 × samples`); clamping of out-of-range samples; each sound's duration within ±5 ms of its target; peak ≤ 1 and > 0.1; deterministic (two calls produce identical bytes); no click at the end (last 5 ms all |x| < 0.01) and starts near 0.
 
-**sfx.mjs:** default writes every `SFX` entry to `public/sfx/<name>.wav`; `--check` regenerates in memory and exits 1 listing any file that is missing or differs (exit 0 and `SFX OK: 7 files` otherwise).
+**sfx.mjs:** `--samples` writes `out/blip-samples/<style>.wav` (the demo line) for every style and prints their paths (gitignored `out/`, nothing committed). Default writes `sfxFiles(style)` to `public/sfx/<name>.wav`, where style comes from `--style <name>` or else `BLIP.style` in `src/script.ts`; `--check` regenerates in memory and exits 1 listing any file that is missing or differs (exit 0 and `SFX OK: 7 files` otherwise).
 
-- [ ] Tests fail first (module missing), then pass; `npm run sfx` writes 7 files; `npm run sfx -- --check` exits 0; `npm run typecheck` exit 0.
-- [ ] Commit: `feat(video): code-generated dialogue blips and beat effects` (source, tests, package.json, .gitignore, the 7 WAV files).
+**Human gate:** the coordinator sends the five demo WAVs to the human, who picks a style (or asks for tweaks). Only then are the seven WAV files generated with that style and committed.
 
-### Task B2: Remove narration; caption timing, blip schedule, mix
+- [ ] Tests fail first (module missing), then pass (add: every style renders, unknown style throws, styles differ from each other, demoLine length ≈ 2.5 s); `npm run sfx -- --samples` writes 5 demos; `npm run typecheck` exit 0.
+- [ ] Commit the generator: `feat(video): blip style generator and demo samples` (source, tests, package.json, .gitignore; no WAVs yet).
+- [ ] Human picks a style; set `BLIP.style`; `npm run sfx`; `npm run sfx -- --check` exits 0; commit `feat(video): generated <style> dialogue blips and beat effects` (script.ts + the 7 WAVs).
+
+### Task 2: Remove narration; caption timing, blip schedule, mix
 
 **Files:**
 - Delete: `video/scripts/voice.mjs`, `video/scripts/voice-lib.mjs`, `video/scripts/voice-lib.test.mjs`, `video/public/voice/` (manifest).
 - Modify: `video/src/script.ts`, `video/src/timing.ts` (+ test), `video/src/captions.ts` (+ test), `video/src/mix.ts` (+ test), `video/src/Main.tsx`, `video/src/Root.tsx`, `video/scripts/stills.mjs`, `video/package.json` (drop `voice`, update `test`).
 - Create: `video/src/blips.ts`, `video/src/blips.test.ts`.
 
-**script.ts:** drop `VOICE_SETTINGS` and `PADDING`. `Scene = {id: SceneId; caption: string; targetSeconds: number; sfx: SfxCue[]; wordTimes?: number[]}` (rename `narration` → `caption`, same text). Add `CAPTION_WINDOW = {leadSeconds: 0.4, tailSeconds: 0.8}` and `BLIP = {volume: 0.35, variants: 4, skipNearCueSeconds: 0.12}`. Give `hook` explicit `wordTimes` so "Every. Single. Session." land on the slam beats: `[0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 4.0, 4.6, 5.2]` (its 9 words). Effect cues use the generated files (`whoosh` | `pop` | `tick`).
+**script.ts:** drop `VOICE_SETTINGS` and `PADDING`. `Scene = {id: SceneId; caption: string; targetSeconds: number; sfx: SfxCue[]; wordTimes?: number[]}` (rename `narration` → `caption`, same text). Add `CAPTION_WINDOW = {leadSeconds: 0.4, tailSeconds: 0.8}` and extend `BLIP` to `{style, volume: 0.35, variants: 4, skipNearCueSeconds: 0.12}`. Give `hook` explicit `wordTimes` so "Every. Single. Session." land on the slam beats: `[0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 4.0, 4.6, 5.2]` (its 9 words). Effect cues use the generated files (`whoosh` | `pop` | `tick`).
 
 **timing.ts:** `type Word`, `type SceneSlot`; `layoutScenes(scenes: {id; targetSeconds}[], fps): SceneSlot[]` — back to back, `durationInFrames = Math.round(targetSeconds * fps)`. No manifest, no padding.
 
@@ -62,7 +68,7 @@
 - [ ] Tests fail first, then pass; `npm run typecheck` exit 0; `git grep -n -i "eleven\|voice" video/` finds nothing except none.
 - [ ] Commit: `feat(video): blip dialogue audio replaces narration`.
 
-### Task B3 (coordinator): verify, preview, human review
+### Task 3 (coordinator): verify, preview, human review
 
 - [ ] `npx remotion compositions` → GenosShowcase 1920x1080 30 fps 2250 frames.
 - [ ] `npm run stills`; inspect every still (captions, no overlaps, Hook slam words on screen).
