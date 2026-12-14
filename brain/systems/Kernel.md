@@ -31,16 +31,16 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `guides/prompts/setup-init.md`: Day 0 setup (profile selection, brain initialization).
 - `guides/guide.md`, `README.md`: Human-facing bootstrapping guide and repository overview.
 - `guides/prompts/digest.md`: Only home of the codebase digest protocol; `setup-init.md` Phase 1 step 4, `kickoff digest` and BOOT step 11 point to it ([[30_DECISIONS|DEC-020]]).
-- `guides/scripts/doctor.py`: Deterministic structural Project Brain validator backing Doctor and the SHUTDOWN Sanity Gate (`--fix` mechanical repairs; `--budget`; `--coverage` incl. root-level and untracked non-ignored code files, [[30_DECISIONS|DEC-020]]; opt-in `--scope [REV]` checks git-changed files against `systems_in_scope` Runtime References; `--check-update` cached 24 h PyPI update discovery, [[30_DECISIONS|DEC-023]]).
+- `guides/scripts/doctor.py`: Deterministic structural brain validator backing Doctor and the SHUTDOWN Sanity Gate; opt-in budget, coverage, scope and update-check modes ([[30_DECISIONS|DEC-020]], [[30_DECISIONS|DEC-023]]).
 - `guides/scripts/hook.py`: Pre-commit enforcement; when brain files are staged, validates the staged Git index snapshot of the brain (not the working tree) and chains any existing hook.
 - `guides/scripts/test_doctor.py`, `guides/scripts/test_hook.py`, `guides/scripts/test_kernel_layout.py`: Validator, hook, and one-protocol-home layout tests.
 - `.github/workflows/genos-ci.yml` / `templates/ci/genos-brain.yml`: CI for this repository and the copyable downstream brain workflow.
 - `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]); `init` and `update` mutate files inside a backup-and-rollback `FileTransaction` (`src/genos_cli/kernel.py`).
-- `templates/`: Brain, `.gitignore`, and CI templates that `init` scaffolds and `doctor.py --template` validates.
+- `templates/`: Brain, gitignore, and CI templates that `init` scaffolds and `doctor.py --template` validates.
 - `LICENSE`, `THIRD_PARTY_NOTICES.md`: Shipped kernel license files.
 - `.github/workflows/release.yml`: tag-triggered PyPI release.
 - `CHANGELOG.md`: Framework version release history.
-- `tests/`: `genos-cli` and kernel test suite, including the M4.4 workflow proof (`tests/test_lifecycle.py` deterministic lifecycle test; `tests/agent_smoke/` on-demand cold-start agent smoke test).
+- `tests/test_cli.py`, `tests/test_scaffold.py`, `tests/test_kernel.py`, `tests/genos_fixtures.py`, `tests/e2e_uvx.sh`: `genos-cli` and kernel tests; `tests/test_lifecycle.py` is the deterministic M4.4 workflow proof; `tests/agent_smoke/`, `tests/test_agent_smoke_check.py`: on-demand cold-start agent smoke test.
 
 ## Invariants
 - Zero-history recovery: Every agent recovers state completely from the Project Brain alone without relying on chat history.

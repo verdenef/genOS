@@ -22,5 +22,4 @@ Navigation index for `brain/systems/`. AI-maintained. See `AGENTS.md` → Owners
 
 ## Excluded Paths
 
-- `.gitignore`: this repository's own ignore rules; not shipped (downstream templates are under `templates/`, owned by [[Kernel]]).
-- `docs/assets/`: static README imagery; no runtime behavior.
+- `.gitignore`: this repository's own ignore rules; not shipped (the downstream gitignore template lives under `templates/`, owned by [[Kernel]]).

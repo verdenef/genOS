@@ -141,7 +141,7 @@ genOS eliminates prompt boilerplate. In any AI chat (Antigravity, Cursor, Claude
 
 Each command's full protocol lives in one file under [`guides/prompts/`](guides/prompts/), named in the `AGENTS.md` Commands table.
 
-**CLI** (`uvx genos-cli <command>`, stdlib only, Python 3.9+): `init [--sidecar] [--hook]`, `update`, `doctor [--fix] [--coverage] [--budget]`, `install-agent`. `doctor --coverage` lists source areas no brain system maps; `--budget` checks BOOT stays under 32 KiB.
+**CLI** (`uvx genos-cli <command>`, stdlib only, Python 3.9+): `init [--sidecar] [--hook]`, `update [--yes] [--keep-profiles|--overwrite-profiles]`, `doctor [--fix] [--coverage] [--budget] [--scope [REV]] [--check-update]`, `install-agent`. `doctor --coverage` lists source areas no brain system maps; `--budget` checks BOOT stays under 32 KiB; `--scope` checks changed files against the systems in scope. `update` exits 1 on unresolved profile conflicts.
 
 ### Timeless Model Tiers
 genOS recommends models by capability tier rather than hardcoded version strings:
