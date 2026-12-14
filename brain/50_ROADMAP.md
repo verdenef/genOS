@@ -29,8 +29,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M4.3 | M4 | done | CLI Distribution |
 | M4.4 | M4 | done | Workflow Proof |
 | M5 | — | done | Workflow Consistency |
-| M6 | — | active | Brownfield Codebase Digest |
-| M7 | — | planned | Visual Workflow Animation |
+| M6 | — | done | Brownfield Codebase Digest |
+| M7 | — | active | Visual Workflow Animation |
 
 ---
 
@@ -221,7 +221,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M6 — Brownfield Codebase Digest
 
-- **Status:** active
+- **Status:** done
 - **Objective:** genOS digests a mature codebase into the brain at Day 0 or later, with checkable coverage and without storing what the code already states.
 - **Deliverables:**
   - `digest.md` (`guides/prompts/digest.md`), the only home of the digest protocol, with its three entry points (`setup-init.md` Phase 1 step 4, a `kickoff digest` route, BOOT step 11) only pointing to it.
@@ -238,12 +238,14 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel
 - **Approved:** human, 2026-12-14 (with the plan)
 - **Plan:** `docs/plans/2026-12-14-brownfield-digest.md`
+- **Report:** `docs/superpowers/reports/2026-12-14-brownfield-digest.md`
+- **Closed:** 2026-12-14: genOS 4.2 released (tag v4.2, release workflow green, on PyPI); runs I and J passed `--stage digest` 7/7.
 
 ---
 
 ## M7 — Visual Workflow Animation
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
