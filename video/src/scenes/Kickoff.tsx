@@ -22,8 +22,9 @@ export const Kickoff: FC = () => (
       lines={[
         {at: 0.5, text: 'kickoff', kind: 'cmd'},
         {at: 1.5, text: 'Reading brain/…', kind: 'out'},
-        {at: 4.2, text: 'Active milestone: M2 · Auth flow', kind: 'out'},
-        {at: 5.0, text: 'Plan saved: docs/plans/m2-auth.md', kind: 'ok'},
+        {at: 3.4, text: 'BOOT budget: 28.7 / 32 KiB ✓', kind: 'out'},
+        {at: 4.3, text: 'Active milestone: M2 · Auth flow', kind: 'out'},
+        {at: 5.1, text: 'Plan saved: docs/plans/m2-auth.md', kind: 'ok'},
       ]}
     />
     <BrainPanel x={BRAIN.x} y={BRAIN.y} w={570} glows={reads} />
