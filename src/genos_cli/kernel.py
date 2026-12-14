@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import re
 import shutil
 import sys
@@ -25,11 +26,15 @@ KERNEL_HEADING = "# genOS Kernel"
 
 
 class GenosError(Exception):
-    """A user-facing failure, raised before anything is written (or after rollback)."""
+    """A user-facing failure. Install/update operations raise it before writing, or from inside a FileTransaction (which then rolls back)."""
 
 
 class RollbackError(GenosError):
     """Raised when an operation fails and rollback also encounters filesystem errors."""
+
+    def __init__(self, message: str, backup_dir: Path | None = None) -> None:
+        super().__init__(message)
+        self.backup_dir = backup_dir
 
 
 class FileTransaction:
@@ -46,6 +51,7 @@ class FileTransaction:
         self.root = root.resolve()
         self.backup_dir = Path(tempfile.mkdtemp(prefix="genos-txn-")).resolve()
         self._backups: dict[Path, Path] = {}
+        self._links: dict[Path, str] = {}  # unlinked symlinks -> their targets, recreated on rollback
         self._created_files: list[Path] = []
         self._created_dirs: list[Path] = []
         self._removed_dirs: list[Path] = []
@@ -74,8 +80,13 @@ class FileTransaction:
             self._record_missing_parents(dst)
             self._created_files.append(dst)
 
+    @staticmethod
+    def _key(dst: Path) -> Path:
+        """Resolve only the parent so a symlinked destination is addressed as itself, not its target."""
+        return dst.parent.resolve() / dst.name
+
     def write_bytes(self, dst: Path, data: bytes) -> None:
-        dst = dst.resolve()
+        dst = self._key(dst)
         self._backup_existing(dst)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
@@ -84,8 +95,12 @@ class FileTransaction:
         self.write_bytes(dst, src.read_bytes())
 
     def unlink(self, dst: Path) -> None:
-        dst = dst.resolve()
-        if dst.is_file():
+        dst = self._key(dst)
+        if dst.is_symlink():
+            if dst not in self._links:
+                self._links[dst] = os.readlink(dst)
+            dst.unlink()
+        elif dst.is_file():
             self._backup_existing(dst)
             dst.unlink()
 
@@ -115,6 +130,12 @@ class FileTransaction:
                 directory.mkdir(parents=True, exist_ok=True)
             except OSError as exc:
                 failures.append(f"{directory}: {exc}")
+        for dst, target in self._links.items():
+            try:
+                if not dst.is_symlink() and not dst.exists():
+                    os.symlink(target, dst)
+            except OSError as exc:
+                failures.append(f"{dst}: {exc}")
         for dst, backup in reversed(list(self._backups.items())):
             try:
                 self._restore_file(dst, backup)
@@ -129,7 +150,8 @@ class FileTransaction:
         if failures:
             raise RollbackError(
                 f"operation failed ({cause}); rollback failed for {'; '.join(failures)} "
-                f"(backups preserved at {self.backup_dir})"
+                f"(backups preserved at {self.backup_dir})",
+                self.backup_dir,
             ) from cause
         shutil.rmtree(self.backup_dir, ignore_errors=True)
 

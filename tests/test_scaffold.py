@@ -131,6 +131,16 @@ class TestInit(ScaffoldCase):
         self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Existing rules\n")
         self.assertEqual([p.name for p in self.root.iterdir()], ["CLAUDE.md"])
 
+class TestInitValidation(ScaffoldCase):
+    def test_post_init_doctor_issues_roll_back_init(self):
+        fake = mock.Mock()
+        fake.run.return_value = ["brain is broken"]
+        with mock.patch.object(scaffold, "load_script", return_value=fake):
+            with self.assertRaisesRegex(GenosError, "post-init validation failed"):
+                scaffold.init(self.root, sidecar=True)
+        self.assertEqual(list(self.root.iterdir()), [])
+
+
 class TestHook(ScaffoldCase):
     def setUp(self):
         super().setUp()
@@ -155,6 +165,16 @@ class TestHook(ScaffoldCase):
         scaffold.init(self.root, sidecar=True)
         with self.assertRaisesRegex(GenosError, "core.hooksPath"):
             scaffold.install_hook(self.root, self.root / "genOS", sys.executable)
+
+    def test_hook_failure_message_says_genos_installed_and_gives_retry_command(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "config", "core.hooksPath", "shared-hooks"], cwd=self.root, check=True)
+        scaffold.init(self.root, sidecar=True)
+        with self.assertRaises(GenosError) as ctx:
+            scaffold.install_hook(self.root, self.root / "genOS", sys.executable)
+        msg = str(ctx.exception)
+        self.assertIn("genOS was installed", msg)
+        self.assertIn("python genOS/guides/scripts/hook.py install", msg)
 
     def test_hook_skipped_outside_git(self):
         scaffold.init(self.root, sidecar=False)

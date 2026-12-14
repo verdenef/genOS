@@ -98,7 +98,10 @@ def plan_update(root: Path) -> UpdatePlan:
 def apply_update(plan: UpdatePlan) -> None:
     """Apply plan all-or-nothing: any failure (including post-update validation) restores every touched file."""
     tracked = [str(plan.genos.resolve()), *(str(c.dst.resolve()) for c in plan.changes), *(str(p.resolve()) for p in plan.obsolete)]
-    common = Path(os.path.commonpath(tracked))
+    try:
+        common = Path(os.path.commonpath(tracked))
+    except ValueError:  # resolved paths on different drives (junction/symlink): fall back to the install dir
+        common = plan.genos.resolve()
     with FileTransaction(common) as txn:
         # AGENTS.md (the version line) goes last, so an interrupted update still plans as outdated.
         for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):

@@ -117,6 +117,10 @@ def system_python() -> str | None:
     return None
 
 
+def _hook_failure(detail: object, manual: str) -> str:
+    return f"hook installation failed: {detail}\ngenOS was installed; fix the problem above, then run: {manual}"
+
+
 def install_hook(root: Path, genos: Path, python: str | None) -> str:
     """Run the installed copy of hook.py so the shim points into this repository."""
     script = genos / "guides" / "scripts" / "hook.py"
@@ -128,8 +132,8 @@ def install_hook(root: Path, genos: Path, python: str | None) -> str:
     try:
         result = subprocess.run([python, str(script), "install"], cwd=root, capture_output=True, text=True)
     except OSError as exc:
-        raise GenosError(f"hook installation failed: {exc}") from exc
+        raise GenosError(_hook_failure(exc, manual)) from exc
     detail = (result.stdout + result.stderr).strip() or f"hook install exited {result.returncode}"
     if result.returncode != 0:
-        raise GenosError(f"hook installation failed: {detail}")
+        raise GenosError(_hook_failure(detail, manual))
     return detail

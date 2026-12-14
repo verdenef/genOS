@@ -206,18 +206,66 @@ class TestPlanUpdate(UpdateCase):
 
     def test_failed_rollback_raises_distinct_rollback_error_with_backup_path(self):
         doctor_md = self.genos / "guides" / "prompts" / "doctor.md"
+        primary = OSError("primary failure")
         with unittest.mock.patch.object(
             kernel.FileTransaction, "_restore_file", side_effect=OSError("restore denied")
         ):
             with self.assertRaises(kernel.RollbackError) as ctx:
                 with kernel.FileTransaction(self.root) as txn:
                     txn.write_bytes(doctor_md, b"partial\n")
-                    raise OSError("primary failure")
-            msg = str(ctx.exception)
-            self.assertIn("rollback failed", msg)
-            self.assertIn("backups preserved at", msg)
-            preserved = Path(msg.split("backups preserved at ", 1)[1].rstrip(")"))
-            shutil.rmtree(preserved, ignore_errors=True)
+                    raise primary
+        msg = str(ctx.exception)
+        self.assertIn("rollback failed", msg)
+        self.assertIn("backups preserved at", msg)
+        self.assertIs(ctx.exception.__cause__, primary)
+        backup_dir = ctx.exception.backup_dir
+        self.addCleanup(shutil.rmtree, backup_dir, True)
+        self.assertTrue(backup_dir.is_dir())
+        self.assertIn(str(backup_dir), msg)
+
+    def test_backup_dir_removed_after_success_and_after_clean_rollback(self):
+        target = self.genos / "guides" / "prompts" / "doctor.md"
+        with kernel.FileTransaction(self.root) as txn:
+            txn.write_bytes(target, b"new\n")
+        self.assertFalse(txn.backup_dir.exists())
+        with self.assertRaises(OSError):
+            with kernel.FileTransaction(self.root) as txn2:
+                txn2.write_bytes(target, b"newer\n")
+                raise OSError("boom")
+        self.assertFalse(txn2.backup_dir.exists())
+
+    def test_apply_update_survives_commonpath_valueerror(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        doctor_md = self.genos / "guides" / "prompts" / "doctor.md"
+        doctor_md.write_text("old\n", encoding="utf-8")
+        plan = update.plan_update(self.root)
+        with unittest.mock.patch.object(update.os.path, "commonpath", side_effect=ValueError("Paths don't have the same drive")):
+            try:
+                update.apply_update(plan)
+            except GenosError:
+                pass
+        self.assertEqual(doctor_md.read_bytes(), (KERNEL / "guides" / "prompts" / "doctor.md").read_bytes())
+
+    def test_unlink_of_symlink_removes_link_not_target_and_rollback_restores_link(self):
+        target = self.root / "outside-target.txt"
+        target.write_text("precious\n", encoding="utf-8")
+        link = self.root / "link.txt"
+        try:
+            os.symlink(target, link)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        with kernel.FileTransaction(self.root) as txn:
+            txn.unlink(link)
+        self.assertFalse(link.is_symlink())
+        self.assertEqual(target.read_text(encoding="utf-8"), "precious\n")
+        os.symlink(target, link)
+        with self.assertRaises(OSError):
+            with kernel.FileTransaction(self.root) as txn:
+                txn.unlink(link)
+                raise OSError("boom")
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(Path(os.readlink(link)), target)
+        self.assertEqual(target.read_text(encoding="utf-8"), "precious\n")
 
 class TestChangelogSince(unittest.TestCase):
     TEXT = "# Changelog\n\n## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b\n\n## 4.0 (2026-12-12)\n- c\n\n## 3.3 (2026-12-12)\n- d\n"
