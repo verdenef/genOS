@@ -13,7 +13,7 @@ export const VOICE_SETTINGS = {
 };
 
 /** Dialogue-blip settings. `style` picks the timbre rendered by `npm run sfx` (soft, chip, warm, pluck, chirp). */
-export const BLIP = {style: 'soft'} as const;
+export const BLIP = {style: 'game'} as const;
 
 /** Silence before and after each scene's narration clip. */
 export const PADDING = {leadSeconds: 0.4, tailSeconds: 0.8};
