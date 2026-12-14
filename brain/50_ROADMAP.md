@@ -249,10 +249,10 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Objective:** Show a new user how the genOS workflow runs, as a visual animation. The format and scope are set by a design spec the human approves.
 - **Deliverables:**
   - A brainstormed design spec under `docs/superpowers/specs/`.
-  - The animation that the approved spec defines: a ~75 s 16:9 motion-graphics showcase video rendered from code in `video/`, with a README thumbnail hero.
+  - The animation that the approved spec defines: a ~110 s 16:9 motion-graphics full-capabilities showcase video rendered from code in `video/`, with a README thumbnail hero.
 - **Completion criteria:**
   - The human approves the design spec for the animation. (Done 2026-12-14.)
-  - `video/` renders `out/genos.mp4`: 1920×1080, 30 fps, 60–90 s, the spec's eight scenes, a game-style typewriter dialogue box with blips, ElevenLabs beat effects, and music ([[30_DECISIONS|DEC-022]]).
+  - `video/` renders `out/genos.mp4`: 1920×1080, 30 fps, 90–130 s, the spec's eleven scenes, dark-red HUD theme, a game-style typewriter dialogue box with blips, ElevenLabs beat effects, and music ([[30_DECISIONS|DEC-022]]).
   - Generated sound effects are committed, and a clean checkout renders with no API key or human-supplied effects.
   - `video/thumbnail.png` is committed, and the README hero links it to the uploaded YouTube video (depends on the human's upload and URL).
   - The genOS sdist and wheel contain no `video/` files.
@@ -262,5 +262,5 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Showcase
 - **Approved:** human, 2026-12-13 ("Brainstorm first"); spec approved 2026-12-14 ([[30_DECISIONS|DEC-021]]).
 - **Spec:** `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`
-- **Plan:** `docs/plans/2026-12-14-m7-showcase-video.md`
+- **Plan:** `docs/plans/2026-12-14-m7-full-capabilities-video.md`
 

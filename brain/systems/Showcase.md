@@ -1,13 +1,13 @@
 # Showcase
 
 ## Purpose
-Shows a new user, in about 75 seconds, what genOS does and how its kickoff → shutdown → handoff loop works, as a code-rendered video that the README links to ([[30_DECISIONS|DEC-021]], audio per [[30_DECISIONS|DEC-022]]).
+Shows a new user, in about 110 seconds, what genOS does across its full stack (brownfield digest, kickoff, specialist personas, offline AST topology, Ponytail restraint, tiered SDD/batch + QA loop, shutdown Sanity Gate, cross-IDE handoff, shielded updates, and 7 stack profiles), as a code-rendered video that the README links to ([[30_DECISIONS|DEC-021]], audio per [[30_DECISIONS|DEC-022]]).
 
 ## Status
 `active`
 
 ## Responsibilities
-- Render the genOS showcase video (`out/genos.mp4`, 1920×1080, 30 fps, 60–90 s) and the README thumbnail from code.
+- Render the genOS showcase video (`out/genos.mp4`, 1920×1080, 30 fps, 90–130 s) and the README thumbnail from code.
 - Derive dialogue blips and beat effects from committed source sounds; type one short dialogue line per scene in a text box, blipping while it types.
 
 ## Dependencies

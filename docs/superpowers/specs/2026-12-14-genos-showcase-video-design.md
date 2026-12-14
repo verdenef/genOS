@@ -7,15 +7,17 @@
 
 > **Amendment 2026-12-14 (DEC-022, human-approved):** no ElevenLabs narration. Captions are timed from `script.ts`; each caption word plays a generated, pitch-varied dialogue blip (game-style), and whoosh/pop/tick effects are generated from code and committed. Everything about narration clips, the voice pipeline (4.4), voice cache, ElevenLabs key, and ducking under narration is superseded; scene lengths are the target times in section 3. Music stays human-supplied and optional.
 
+> **Amendment 2026-12-14 (Full-Stack Showcase & Dark-Red HUD, human-approved):** Expanded from an 8-scene (~75 s) intro to an 11-scene (~110 s, allowed window 90–130 s) full-capabilities showcase covering brownfield codebase digest + Obsidian [[wikilink]] graph, the 5-layer pre-planning stack (specialist workforce personas, offline Graphify AST topology, Ponytail restraint, timeless 3-tier model routing), autonomous SDD/batch execution with QA review, shielded framework upgrades + pre-commit hook/Doctor enforcement, 7 stack profiles, and root/sidecar one-command install. Visual palette updated to dark-red / obsidian crimson (#0b0608 / #150b0e / #dc2626 / #f87171 / #fda4af with semantic #22c55e PASS green), curved cubic-Bezier fiber-optic Beam traces, and zero-bounce expo-out kinetic HUD motion.
+
 ---
 
 ## 1. Goal
 
-A new visitor to the genOS README understands, in about 75 seconds, what genOS does and how to use it: AI agents forget between sessions; genOS keeps a `brain/` of plain files in the repo; `kickoff` reads it, `shutdown` writes it, and the next session, in any IDE, resumes from it.
+A new visitor to the genOS README understands, in about 110 seconds, what genOS does across its full workflow: AI agents forget between sessions; genOS keeps a `brain/` of plain files in the repo; `kickoff digest` maps existing codebases into Obsidian-linked systems; `kickoff` enforces specialist personas, offline Graphify AST topology, Ponytail restraint, and 3-tier model routing; tiered subagents (`batch` / SDD) build and QA-audit each task; `shutdown` persists state behind a Sanity Gate; the next IDE resumes with zero chat history; and `uvx genos-cli@latest update` upgrades the kernel while strictly shielding `brain/`.
 
-**Style:** clean motion-graphics product showcase in the style of current Claude + Remotion explainer shorts: bold kinetic type that springs in, real UI snippets (terminal, files, checkboxes) that animate, smooth camera moves, quick beats every 2–3 seconds, word-by-word captions. No characters or mascots: the product carries the story.
+**Style:** clean dark-red / obsidian-crimson HUD motion-graphics showcase (`#0b0608` / `#150b0e` / `#dc2626` / `#f87171` / `#fda4af`, semantic `#22c55e` PASS green): crisp expo-out kinetic type (`snap()`), real UI snippets (terminal, files, checkboxes, SVG graphs), curved cubic-Bezier fiber-optic `Beam` traces, quick beats every 2–3 seconds, and a game-style typewriter dialogue box. No characters or mascots: the product carries the story.
 
-**Out of scope:** a vertical 9:16 cut, a longer walkthrough of every genOS feature (personas, doctor, update, digest), and AI-generated video footage.
+**Out of scope:** a vertical 9:16 cut and AI-generated video footage.
 
 ## 2. Format
 
@@ -23,7 +25,7 @@ A new visitor to the genOS README understands, in about 75 seconds, what genOS d
 |---|---|
 | Aspect / size | 16:9, 1920×1080 |
 | Frame rate | 30 fps |
-| Length | about 75 s (must stay within 60–90 s) |
+| Length | about 110 s (must stay within 90–130 s) |
 | Narration | ElevenLabs text-to-speech, one clip per scene |
 | Captions | Burned in, word-by-word highlight driven by ElevenLabs timestamps; the video works muted |
 | Music | Human-supplied track made in Google Flow, ducked under narration |
@@ -36,16 +38,19 @@ GitHub READMEs cannot embed a YouTube player, and PyPI renders no video, so the 
 
 Times are targets; real scene lengths come from the narration clip lengths (section 4.4).
 
-| # | Scene | Time | On screen | Narration |
+| # | Scene | Time | On screen | Dialogue Box (`<= 50` chars) |
 |---|---|---|---|---|
-| 1 | Hook | 0–7 s | A chat bubble types "Where were we?"; the reply "I don't have context from previous sessions" glitches out; "Every. Single. Session." slams in one word per beat. | "Your AI coding agent forgets everything. Every. Single. Session." |
-| 2 | Reveal | 7–14 s | The genOS wordmark springs in; a `brain/` folder pops open and fans out four files: `00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `50_ROADMAP.md`. | "genOS gives your project a brain: plain files in your repo that every agent reads first." |
-| 3 | Kickoff | 14–26 s | Zoom into a terminal titled "Claude Code"; `kickoff` types; lines shoot from each brain file into the terminal as it lights up; reply "Active milestone: M2"; a plan card slides in with `- [ ]` checkboxes. | "Type kickoff. It reads the brain, finds where you are, and plans the next step, test-first." |
-| 4 | Build | 26–36 s | Checkboxes tick in rhythm; a "tests pass" badge pops; a short code diff scrolls past. | "You approve. It builds, tests, and checks off the plan." |
-| 5 | Shutdown | 36–46 s | `shutdown` types; a line flies back into `20_PROGRESS.yaml` as `session_summary` is written; a "Sanity Gate ✓" stamp lands. | "Type shutdown. It saves exactly where it stopped, and checks nothing's lost." |
-| 6 | Handoff | 46–60 s | Whip-pan to a "Next day" card; the terminal title changes to "Cursor"; `kickoff` types; the brain lights up; reply "You were mid-work on M2, task 4. Resuming."; tag "zero chat history needed". | "Next day. New IDE. New model. Type kickoff, and it picks up right where you left off." |
-| 7 | Anywhere | 60–68 s | Tool names tile in a grid (Claude Code, Cursor, Antigravity, Codex), then the grid keeps filling with "+ any agent that can read your repo"; chips pop: Markdown, YAML, Git, Obsidian. | "Claude Code, Cursor, Antigravity, Codex — or any agent that can read your repo. No server. No database. Just files." |
-| 8 | Call to action | 68–75 s | `uvx genos-cli init` types with a copy flash; the wordmark and `github.com/verdenef/genOS` close the video. | "One command. Your AI never starts from zero again. genOS." |
+| 1 | `hook` | 0–7 s | Chat bubble types "Where were we?"; reply "I don't have context from previous sessions" glitches out; kinetic baseline reveal "Every. Single. Session." with crimson accent line. | `"Your AI forgets everything."` |
+| 2 | `reveal` | 7–15 s | `genOS` crimson wordmark; `brain/` core files (`00_PROJECT.md`, `20_PROGRESS.yaml`, `30_DECISIONS.md`, `50_ROADMAP.md`) + `+ 40_BACKLOG.md · 60_AGENTS.md · systems/` pill row. | `"genOS gives your project a brain."` |
+| 3 | `digest` | 15–26 s | `kickoff digest` maps `src/{auth,api,db}` via curved `Beam` traces into `brain/systems/*.md`; Obsidian `[[wikilink]]` graph lights up; `doctor --coverage · 100% mapped` PASS card. | `"Existing repo? kickoff digest maps every system."` |
+| 4 | `kickoff` | 26–37 s | `Claude Code` types `kickoff`; curved `Beam` reads `brain/`; `BOOT budget: 28.7 / 32 KiB`; `PlanCard` slides in with `- [ ]` tasks. | `"Type kickoff. It reads the brain and plans."` |
+| 5 | `stack` | 37–49 s | 3 sequential HUD gates: Workforce Persona Gate (`60_AGENTS.md` / `install_agent.py`), Graphify `--code-only` offline AST call chain, and Ponytail Restraint (`YAGNI`) → curved `Beam` into Timeless 3-Tier Routing (`Flagship`, `Balanced`, `Fast`). | `"Personas, AST call graphs, and senior restraint."` |
+| 6 | `build` | 49–61 s | `Builder · Balanced Tier (TDD)` and `QA Auditor · Review ✓` badges drive `PlanCard` ticks alongside scrolling `auth.ts` diff → `✓ 12 tests passed · QA Approved` HUD card. | `"Tiered subagents build, test, and audit each task."` |
+| 7 | `shutdown` | 61–71 s | `shutdown` types; `doctor.py brain: 0 issues (28.7 / 32 KiB)`; curved crimson `Beam` writes `20_PROGRESS.yaml`; `Sanity Gate` `PASS` HUD card lands flush under `brain/`. | `"Type shutdown. Sanity Gate saves clean state."` |
+| 8 | `handoff` | 71–83 s | "Next day" wipe; `Cursor` runs `kickoff`; curved `Beam` reads `brain/`; resumes `M2, task 4` + `zero chat history needed` pill. | `"Next day. New IDE. It picks up where you left off."` |
+| 9 | `shield` | 83–94 s | `uvx genos-cli@latest update` (`v4.1 → v4.2.1`) + `pre-commit hook + doctor --fix ✓` + `Kernel Updated · Brain Intact` PASS card; glowing crimson Strict Brain Shield protects `brain/` (`0 FILES TOUCHED`). | `"Upgrade anytime. Your brain stays 100% shielded."` |
+| 10 | `anywhere` | 94–103 s | `Claude Code`, `Cursor`, `Antigravity`, `Codex` + `+ any agent that can read your repo` + highlighted `7 Stack Profiles` pill alongside `Markdown`, `YAML`, `Git`, `Obsidian`. | `"Any agent that reads your repo. 7 stack profiles."` |
+| 11 | `cta` | 103–110 s | `uvx genos-cli init --sidecar` (with `# or at repo root: uvx genos-cli init`) + `Copied` flash; `genOS` wordmark and `github.com/verdenef/genOS`. | `"One command. Root or sidecar. Never start at zero."` |
 
 **Accuracy rules for the content:**
 
@@ -106,10 +111,10 @@ Narration clips play at their scene starts. `public/music.mp3` plays under the w
 
 ### 4.6 Visual system
 
-- Dark canvas; genOS blue (`#2563eb`, the README badge color) for the wordmark and accents; teal for everything that is the brain (files, read and write beams).
-- Type: Inter for display and captions, JetBrains Mono for terminal and file text, both SIL OFL, loaded through `@remotion/google-fonts`.
-- Motion: spring-based entrances; one camera move per beat at most; no flashing faster than three times per second.
-- Captions: the current word highlighted; large enough to read on a phone at 1080p; never overlapping the terminal text being typed.
+- Obsidian dark-red canvas (`#0b0608`), crimson panels (`#150b0e` / `#3a1a22`), crimson accents (`#dc2626` / `#f87171` / `#fda4af`), and semantic green (`#22c55e`) for passing checks and diffs.
+- Type: Inter for display and dialogue box, JetBrains Mono for terminal and file text, both SIL OFL, loaded through `@remotion/google-fonts`.
+- Motion: zero-bounce expo-out `snap()` entrances and critically damped `pop()`, curved cubic-Bezier fiber-optic `Beam` traces, one camera move per beat at most, and no flashing faster than three times per second.
+- Dialogue box: single-line typewriter panel in the bottom band (`y >= 860`, lines `<= 51` characters), fading out cleanly without overlapping scene content.
 
 ### 4.7 Outputs and commands
 
@@ -146,7 +151,7 @@ After the human uploads `out/genos.mp4` to YouTube and provides the URL, the REA
 
 ## 7. Completion criteria added to M7
 
-1. `video/` renders `out/genos.mp4`: 1920×1080, 30 fps, 60–90 s, the eight scenes in section 3, ElevenLabs narration, word-by-word captions, and music.
+1. `video/` renders `out/genos.mp4`: 1920×1080, 30 fps, 90–130 s, the eleven scenes in section 3, dark-red HUD theme, game-style typewriter dialogue box with blips, committed ElevenLabs beat effects, and optional music.
 2. The voice cache is committed, and a clean checkout renders without an ElevenLabs key.
 3. `video/thumbnail.png` is committed, and the README hero links it to the uploaded YouTube video (depends on the human's upload and URL).
 4. The genOS sdist and wheel contain no `video/` files.
