@@ -17,7 +17,7 @@ last_ide: antigravity
 current_milestone: M8.2
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: null
+active_plan: "docs/plans/2026-12-15-m8.2-reliability-enforcement.md"
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,7 +27,8 @@ current_scene: null
 systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "M8.2 Task 1: staged-index hook validation (owner: claude-code@claude-desktop, since: 2026-12-15)"
 
 # Known bugs or risks
 known_issues:
