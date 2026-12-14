@@ -1,6 +1,6 @@
 # genOS
 
-[![Framework Version](https://img.shields.io/badge/genOS-v4.1-2563eb?style=flat-square)](AGENTS.md)
+[![Framework Version](https://img.shields.io/badge/genOS-v4.2-2563eb?style=flat-square)](AGENTS.md)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
 [![Supported IDEs](https://img.shields.io/badge/Works%20with-Claude%20Code%20%7C%20Cursor%20%7C%20Antigravity%20%7C%20Codex-4f46e5?style=flat-square)](guides/guide.md#tool-setup-bootstrapping)
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)
@@ -117,13 +117,19 @@ genOS eliminates prompt boilerplate. In any AI chat (Antigravity, Cursor, Claude
 
 | Command | Action |
 |:---|:---|
-| `kickoff` | BOOTs from brain, verifies specialist rules, runs optional Graphify topology check, applies Ponytail filter, and proposes a plan + Model Tier recommendation + designated (Recommended) execution command block (Sequential, SDD, or SDD with timeless Tier Routing). |
-| `kickoff <intent>` | Scoped session — e.g. `kickoff fix the login flow` or `kickoff execute the approved plan: <path>`. |
+| `kickoff` | BOOTs from the brain, verifies specialist rules, runs the optional Graphify topology check, applies the Ponytail filter, saves a plan to `docs/plans/`, and recommends a model tier plus one execution command (Sequential, SDD, or SDD with tier routing). |
+| `kickoff <intent>` | Scoped session, e.g. `kickoff fix the login flow` or `kickoff execute the approved plan: <path>`. |
+| `kickoff digest` | Maps an existing codebase (or its unmapped parts) into brain systems, with your approval of the system map. |
+| `kickoff tooling` / `kickoff workforce` | Refresh MCP tooling (Graphify) / re-audit the specialist agent roster. |
 | `shutdown` | Verifies milestone criteria, runs the mandatory Sanity Gate, and persists cold-start execution RAM. |
-| `doctor` | Diagnoses and auto-repairs brain integrity issues. |
-| `status` | Quick read-only summary of current milestone and execution RAM. |
-| `batch` | Autonomous multi-task execution with dual-persona (Builder + QA Auditor) loops. |
-| `update` | Verifies drift against GitHub `main` (stops if current), proposes an Upgrade & Migration Plan for approval, refreshes core framework files while strictly shielding `brain/`, `.obsidian/`, custom profiles, and project-installed agent skills/rules, then runs Doctor. |
+| `doctor` | Validates the brain and repairs what it safely can. |
+| `status` | Quick read-only summary of the current milestone and execution RAM. |
+| `batch` | Autonomous multi-task execution with Builder + QA Auditor loops. |
+| `update` | Upgrades the framework files with your approval, never touching `brain/` or your code, then runs Doctor. |
+
+Each command's full protocol lives in one file under [`guides/prompts/`](guides/prompts/), named in the `AGENTS.md` Commands table.
+
+**CLI** (`uvx genos-cli <command>`, stdlib only, Python 3.9+): `init [--sidecar] [--hook]`, `update`, `doctor [--fix] [--coverage] [--budget]`, `install-agent`. `doctor --coverage` lists source areas no brain system maps; `--budget` checks BOOT stays under 32 KiB.
 
 ### Timeless Model Tiers
 genOS recommends models by capability tier rather than hardcoded version strings:
@@ -137,37 +143,39 @@ genOS recommends models by capability tier rather than hardcoded version strings
 
 ```
 genOS/
-├── AGENTS.md                        # Universal kernel — authoritative operational rules
-├── CHANGELOG.md                     # Framework release history
+├── AGENTS.md                        # Universal kernel: authoritative operational rules (loaded every session)
+├── CHANGELOG.md                     # Release history and upgrade notes
 ├── CLAUDE.md                        # Claude Code entry point (points to AGENTS.md)
-├── LICENSE                          # MIT License for genOS
-├── README.md                        # Repository overview (this file)
-├── THIRD_PARTY_NOTICES.md           # Upstream open-source attributions & licenses
+├── LICENSE / THIRD_PARTY_NOTICES.md # MIT license and upstream attributions
+├── pyproject.toml                   # genos-cli package (version read from AGENTS.md)
 ├── .agents/skills/                  # On-demand skills (Superpowers, Ponytail, Graphify, genOS commands)
 ├── .cursor/rules/                   # Cursor IDE rules (genos, ponytail, graphify, Agency Agents)
+├── .github/workflows/               # CI (tests, BOOT budget) and tag-triggered PyPI release
 ├── brain/                           # Self-hosted Project Brain tracking genOS itself
-│   ├── 00_PROJECT.md                # Intent, scope, architecture constraints
+│   ├── 00_PROJECT.md                # Intent, scope, constraints
 │   ├── 20_PROGRESS.yaml             # Cold-start execution RAM
-│   ├── 30_DECISIONS.md              # Architectural Decision Records (ADRs)
-│   ├── 40_BACKLOG.md                # Kanban queue for non-milestone work
+│   ├── 30_DECISIONS.md              # Decision records (DEC-XXX)
+│   ├── 40_BACKLOG.md                # Queue for non-milestone work
 │   ├── 50_ROADMAP.md                # Milestone definitions and criteria
 │   ├── 60_AGENTS.md                 # Approved AI workforce roster
-│   └── systems/                     # Modular system documents
-├── templates/brain/                 # Pristine (_TBD_) starter Brain templates for new projects
-├── templates/sidecar.gitignore      # Git isolation template for downstream sidecars
-├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
+│   └── systems/                     # One document per system
+├── guides/
+│   ├── guide.md                     # User guide and tool setup
+│   ├── prompts/                     # One protocol file per command (kickoff, shutdown, doctor, batch, update, digest, setup-init)
+│   └── scripts/                     # doctor.py (brain validator), hook.py (pre-commit), install_agent.py
+├── integrations/                    # Optional integrations (agency_agents.md)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
-├── guides/                          # User guide (guide.md) and workflow prompts
-│   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
-├── docs/superpowers/                # Design specifications and implementation plans
-└── integrations/                    # Optional integrations (agency_agents.md)
+├── src/genos_cli/                   # CLI: init, update, doctor, install-agent
+├── templates/                       # Starter brain (_TBD_), sidecar/root .gitignore snippets, ci/genos-brain.yml
+├── tests/                           # Unit, lifecycle, CLI end-to-end, and agent smoke tests
+└── docs/                            # plans/, superpowers/ specs, plans and live-run reports
 ```
 
 ---
 
 ## Quickstart
 
-### Day 0: Install Into a New Project
+### Day 0: Install Into a Project (new or existing)
 
 #### One command *(Recommended — needs [uv](https://docs.astral.sh/uv/))*
 From your repository root:
@@ -176,6 +184,8 @@ uvx genos-cli init --sidecar   # genOS in genOS/, discovery pointers at the root
 uvx genos-cli init             # or: genOS at the repository root (new repositories)
 ```
 Add `--hook` to also install the pre-commit hook. Then open your AI chat and paste `genOS/guides/prompts/setup-init.md` (root installs: `guides/prompts/setup-init.md`). `pipx run genos-cli init` works too.
+
+**Existing codebase?** Day 0 setup maps it into brain systems with [`guides/prompts/digest.md`](guides/prompts/digest.md): you approve the system map, and inferred rules are marked for you to confirm. Already on genOS? Type `kickoff digest`; `genos doctor --coverage` lists code no system maps yet.
 
 #### Option A: 1-Prompt Auto-Install *(no uv — Claude Code, Cursor, Antigravity, Codex)*
 Open your project in an AI IDE/CLI with terminal access and paste:
@@ -202,12 +212,11 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 2. Review the plan, then copy-paste the designated **Recommended Execution Command** into the session it recommends (new or continued), or approve in chat to execute in place.
 3. When done, type **`shutdown`**.
 
-Existing codebase? Day 0 setup maps it into brain systems with [`guides/prompts/digest.md`](guides/prompts/digest.md); later, `kickoff digest` maps new or unmapped code, which `genos doctor --coverage` lists.
+### Upgrading genOS
+- **4.x installs:** run `uvx genos-cli@latest update` from the repository root (or type `update` in chat). It lists changed files and release notes, applies only after you confirm, and never touches `brain/` or your files.
+- **3.x and older (v1/v2):** type `update` in chat, or paste [`guides/prompts/update.md`](guides/prompts/update.md). It shows an Upgrade & Migration Plan for approval. If an old 3.x updater stops early, genOS asks for a second `update` that finishes the job.
 
-### Upgrading an Existing Project (`v1`, `v2`, or `v3`)
-CLI installs: run `uvx genos-cli@latest update` from the repository root. Run **`update`** in chat (or paste [`guides/prompts/update.md`](guides/prompts/update.md) and point to an older `v1`/`v2` `genOS` folder). genOS fetches `main` read-only, verifies whether your files are outdated (stopping cleanly if already up to date, with a tip if an existing codebase lacks Graphify), shows an Upgrade & Migration Plan for approval (including optional codebase-aware Graphify setup), refreshes core files while strictly shielding `brain/`, `.obsidian/`, custom profiles, project-installed Agency Agents, and source code, and runs `doctor`.
-
-See [`CHANGELOG.md`](CHANGELOG.md) for what changed in each release. **Upgrading from any 3.x version?** Type `update`; if your old updater stops early, genOS asks for a second `update` that finishes the job (see the 4.1 notes in [`CHANGELOG.md`](CHANGELOG.md)).
+See [`CHANGELOG.md`](CHANGELOG.md) for each release's changes and "Upgrading from" notes.
 
 ### Optional: Local Code Topology with Graphify
 If you work on large codebases, install Graphify locally (powered by PyPI [`graphifyy`](https://pypi.org/project/graphifyy/)). Both Day 0 setup (`setup-init.md`) and framework upgrade (`update` / `kickoff tooling`) detect existing coding codebases and offer approval-gated configuration:
@@ -226,11 +235,12 @@ For the full walkthrough, see the [genOS User Guide](guides/guide.md).
 
 1. **Zero-Chat-History Recovery:** Agents recover state from the Project Brain alone. No token degradation or context rot.
 2. **Deterministic Ownership:** Every piece of project truth has exactly one authoritative file.
-3. **Automated Sanity Gates:** Mandatory integrity audits guarantee the Brain is never corrupted.
+3. **Enforced Integrity:** `doctor.py` validates the brain at every SHUTDOWN Sanity Gate, in an optional pre-commit hook, and in CI.
 4. **Local-Only Code Topology:** Graphify AST parsing uses `--code-only` offline without sending code to external LLMs, paired with Grep checks for runtime strings and scene/prefab refs.
 5. **On-Disk Skills:** Skills in `.agents/skills/` are read dynamically from disk during `kickoff`—no manual UI settings uploads required.
 6. **Zero-App Workforce Automation:** Specialist Agency Agents from `msitarzewski/agency-agents` install directly via `guides/scripts/install_agent.py` upon human approval—requiring only Python 3 stdlib, with zero external tools or desktop apps.
-7. **Critical Evaluation of Proposals:** Agents must never agree by default. When the human proposes an architectural, workflow, or design change, the agent must evaluate and state at least one concrete risk, trade-off, or alternative before implementing.
+7. **Lean, Bounded BOOT:** Each protocol has exactly one home, loaded only when its command runs; BOOT stays under a 32 KiB budget checked in CI.
+8. **Critical Evaluation of Proposals:** Agents must never agree by default. When the human proposes an architectural, workflow, or design change, the agent must evaluate and state at least one concrete risk, trade-off, or alternative before implementing.
 
 ---
 
