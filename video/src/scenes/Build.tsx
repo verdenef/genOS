@@ -23,10 +23,21 @@ const DIFF = [
   '+ }',
 ];
 
+const FONT_SIZE = 22;
+const LINE_HEIGHT = 1.7;
+const WINDOW_H = 600;
+const TITLE_BAR = 52;
+const TITLE_BORDER = 1;
+const BODY_PADDING = 28;
+const OUTER_BORDER = 2;
+const VISIBLE_H = WINDOW_H - TITLE_BAR - TITLE_BORDER - BODY_PADDING * 2 - OUTER_BORDER * 2;
+const CONTENT_H = DIFF.length * FONT_SIZE * LINE_HEIGHT;
+const MAX_SCROLL = Math.max(0, CONTENT_H - VISIBLE_H);
+
 export const Build: FC = () => {
   const {t, fps} = useT();
   const badge = pop(t, 4.2, fps);
-  const scroll = ease(t, 5.0, 4.0) * 360;
+  const scroll = ease(t, 5.0, 4.0) * MAX_SCROLL;
   return (
     <AbsoluteFill>
       <PlanCard x={180} y={150} w={820} tasks={PLAN_TASKS} at={-1} ticks={[1.0, 2.0, 3.0, Infinity]} />
@@ -49,13 +60,15 @@ export const Build: FC = () => {
       >
         ✓ 12 tests passed
       </div>
-      <Window title="auth.ts" x={1120} y={150} w={640} h={600}>
-        <div style={{transform: `translateY(${-scroll}px)`, fontFamily: theme.mono, fontSize: 22, lineHeight: 1.7, opacity: ease(t, 4.8, 0.3)}}>
+      <Window title="auth.ts" x={1100} y={150} w={740} h={WINDOW_H}>
+        <div style={{height: VISIBLE_H, overflow: 'hidden'}}>
+        <div style={{transform: `translateY(${-scroll}px)`, fontFamily: theme.mono, fontSize: FONT_SIZE, lineHeight: LINE_HEIGHT, opacity: ease(t, 4.8, 0.3)}}>
           {DIFF.map((line, i) => (
             <div key={i} style={{color: line.startsWith('-') ? theme.red : theme.green, whiteSpace: 'pre'}}>
               {line}
             </div>
           ))}
+        </div>
         </div>
       </Window>
     </AbsoluteFill>

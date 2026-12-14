@@ -24,6 +24,6 @@ export const Shutdown: FC = () => (
     />
     <BrainPanel x={BRAIN.x} y={BRAIN.y} w={570} glows={[{file: 1, from: 2.2, to: 4.5, mode: 'write'}]} />
     <Beam from={{x: 1110, y: 320}} to={brainRow(1, BRAIN.x, BRAIN.y)} at={1.8} color={theme.teal} />
-    <Stamp text="Sanity Gate ✓" at={5.0} x={1250} y={590} />
+    <Stamp text="Sanity Gate ✓" at={5.0} x={1250} y={620} />
   </AbsoluteFill>
 );

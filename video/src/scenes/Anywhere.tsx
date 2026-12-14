@@ -18,7 +18,7 @@ export const Anywhere: FC = () => {
             key={name}
             style={{
               position: 'absolute',
-              left: 210 + i * 380,
+              left: 220 + i * 380,
               top: 200,
               width: 340,
               height: 150,
@@ -42,7 +42,7 @@ export const Anywhere: FC = () => {
       <div
         style={{
           position: 'absolute',
-          left: 210,
+          left: 220,
           top: 390,
           width: 1480,
           height: 130,
