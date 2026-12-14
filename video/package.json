@@ -1,0 +1,26 @@
+{
+  "name": "genos-showcase-video",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "remotion studio",
+    "voice": "node scripts/voice.mjs",
+    "test": "node --test scripts/voice-lib.test.mjs src/timing.test.ts src/captions.test.ts src/mix.test.ts",
+    "typecheck": "tsc --noEmit",
+    "render": "remotion render GenosShowcase out/genos.mp4 --codec=h264 --crf=18",
+    "thumbnail": "remotion still Thumbnail thumbnail.png",
+    "stills": "node scripts/stills.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}
