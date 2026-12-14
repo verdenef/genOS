@@ -191,7 +191,10 @@ class TestInstallAgent(unittest.TestCase):
 
     def test_main_list_catches_value_error_and_prints_stderr(self):
         stderr_capture = io.StringIO()
-        with patch("install_agent.list_catalog", side_effect=ValueError("Invalid catalog response from GitHub API: rate limit")), patch("sys.stderr", stderr_capture):
+        with patch("install_agent.resolve_ref", return_value=SHA), patch(
+            "install_agent.list_catalog",
+            side_effect=ValueError("Invalid catalog response from GitHub API: rate limit"),
+        ), patch("sys.stderr", stderr_capture):
             exit_code = install_agent.main(["--list"])
         self.assertEqual(exit_code, 1)
         self.assertIn("ERROR: Could not fetch catalog", stderr_capture.getvalue())
@@ -382,6 +385,65 @@ class TestInstallAgent(unittest.TestCase):
             mock_urlopen.return_value.__enter__.return_value = mock_resp
             text = install_agent.fetch_text("https://example.com/file.md")
             self.assertEqual(text, "# Hello BOM")
+
+    def test_cross_category_slug_collision_is_rejected_with_or_without_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            res1 = install_agent.install_agent(
+                "engineering/backend-architect.md",
+                repo_root=repo_root,
+                force=False,
+                fetcher=self._fake_fetcher(),
+            )
+            self.assertEqual(res1["status"], "installed")
+            skill_path = repo_root / ".agents" / "skills" / "backend-architect" / "SKILL.md"
+            original = skill_path.read_text(encoding="utf-8")
+
+            for force in (False, True):
+                with self.subTest(force=force):
+                    with self.assertRaisesRegex(ValueError, "engineering/backend-architect.md"):
+                        install_agent.install_agent(
+                            "design/backend-architect.md",
+                            repo_root=repo_root,
+                            force=force,
+                            fetcher=self._fake_fetcher(),
+                        )
+                    self.assertEqual(skill_path.read_text(encoding="utf-8"), original)
+
+    def test_core_skill_collision_is_rejected_even_when_force_is_false_and_both_files_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            core_skill = repo_root / ".agents" / "skills" / "ponytail" / "SKILL.md"
+            core_rule = repo_root / ".cursor" / "rules" / "ponytail.mdc"
+            core_skill.parent.mkdir(parents=True)
+            core_rule.parent.mkdir(parents=True)
+            core_skill.write_text("---\nname: ponytail\n---\n\nCore skill.\n", encoding="utf-8")
+            core_rule.write_text("---\ndescription: core\n---\n\nCore rule.\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not an installed Agency agent"):
+                install_agent.install_agent(
+                    "engineering/ponytail.md",
+                    repo_root=repo_root,
+                    force=False,
+                    fetcher=self._fake_fetcher(),
+                )
+            self.assertIn("Core skill.", core_skill.read_text(encoding="utf-8"))
+
+    def test_standalone_core_cursor_rule_collision_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_root = Path(tmp)
+            core_rule = repo_root / ".cursor" / "rules" / "genos.mdc"
+            core_rule.parent.mkdir(parents=True)
+            core_rule.write_text("---\ndescription: genOS kernel\n---\n", encoding="utf-8")
+            for force in (False, True):
+                with self.subTest(force=force):
+                    with self.assertRaisesRegex(ValueError, "not an installed Agency agent"):
+                        install_agent.install_agent(
+                            "engineering/genos.md",
+                            repo_root=repo_root,
+                            force=force,
+                            fetcher=self._fake_fetcher(),
+                        )
+            self.assertFalse((repo_root / ".agents" / "skills" / "genos" / "SKILL.md").exists())
 
 
 if __name__ == "__main__":

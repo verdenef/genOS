@@ -21,6 +21,7 @@ DEFAULT_REF = "main"
 DEFAULT_DESCRIPTION = "Specialist agent persona imported from msitarzewski/agency-agents"
 EXCLUDED_ROOTS = {"docs", ".github", "examples", "scripts", "templates"}
 PROVENANCE_PREFIX = "<!-- genos:agency-agent"
+PROVENANCE_SOURCE_RE = re.compile(r"<!--\s*genos:agency-agent\b[^>]*?\bsource=([^\s@>]+)(?:@[0-9a-f]{40})?[^>]*-->")
 
 
 def fetch_text(url: str, timeout: int = 15) -> str:
@@ -123,6 +124,48 @@ def _render_cursor_mdc(description: str, body: str, rel: str, sha: str) -> str:
     return f'---\ndescription: {json.dumps(description)}\nglobs: ""\nalwaysApply: false\n---\n\n{_provenance(rel, sha)}{body}'
 
 
+def _provenance_source(text: str) -> str | None:
+    """Return '<repo>/<rel>' from an Agency provenance marker, '' if marker lacks source=, or None if absent."""
+    if PROVENANCE_PREFIX not in text:
+        return None
+    match = PROVENANCE_SOURCE_RE.search(text)
+    return match.group(1) if match else ""
+
+
+def _check_destination_provenance(
+    expected_source: str,
+    rel: str,
+    slug: str,
+    skill_path: Path,
+    rule_path: Path,
+) -> None:
+    skill_exists = skill_path.exists()
+    if skill_exists:
+        skill_src = _provenance_source(skill_path.read_text(encoding="utf-8", errors="replace"))
+        if skill_src is None:
+            raise ValueError(
+                f"Refusing to overwrite '{slug}': {skill_path} exists and is not an installed Agency agent "
+                "(core skill or pre-3.3 install). Delete it manually if you really want to reinstall."
+            )
+        if skill_src != expected_source:
+            raise ValueError(
+                f"Refusing to install '{rel}' into slug '{slug}': {skill_path} already belongs to "
+                f"'{skill_src or 'unknown source'}'. Delete the existing agent first if replacing it."
+            )
+    if rule_path.exists():
+        rule_src = _provenance_source(rule_path.read_text(encoding="utf-8", errors="replace"))
+        if rule_src is not None and rule_src != expected_source:
+            raise ValueError(
+                f"Refusing to install '{rel}' into slug '{slug}': {rule_path} already belongs to "
+                f"'{rule_src or 'unknown source'}'. Delete the existing agent first if replacing it."
+            )
+        if rule_src is None and not skill_exists:
+            raise ValueError(
+                f"Refusing to overwrite '{slug}': {rule_path} exists and is not an installed Agency agent "
+                "(core rule or custom file). Delete it manually if you really want to reinstall."
+            )
+
+
 def install_agent(
     agent: str,
     repo_root: Path,
@@ -135,14 +178,12 @@ def install_agent(
     skill_path = repo_root / ".agents" / "skills" / slug / "SKILL.md"
     rule_path = repo_root / ".cursor" / "rules" / f"{slug}.mdc"
 
+    expected_source = f"{UPSTREAM_REPO}/{rel}"
+
+    _check_destination_provenance(expected_source, rel, slug, skill_path, rule_path)
+
     if not force and skill_path.exists() and rule_path.exists():
         return {"slug": slug, "rel": rel, "status": "skipped", "skill": str(skill_path), "rule": str(rule_path)}
-
-    if skill_path.exists() and PROVENANCE_PREFIX not in skill_path.read_text(encoding="utf-8"):
-        raise ValueError(
-            f"Refusing to overwrite '{slug}': {skill_path} exists and is not an installed Agency agent "
-            "(core skill or pre-3.3 install). Delete it manually if you really want to reinstall."
-        )
 
     sha = resolve_ref(ref, fetcher=fetcher)
     raw_text = fetcher(f"{RAW_ROOT}{sha}/{rel}")
