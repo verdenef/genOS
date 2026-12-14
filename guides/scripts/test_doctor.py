@@ -1,11 +1,16 @@
 import io
+import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.error
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -907,6 +912,146 @@ class TestUpgradeNotices(unittest.TestCase):
         with redirect_stdout(out):
             doctor.main([str(self.brain), "--template"])
         self.assertNotIn("upgrade incomplete", out.getvalue())
+
+
+class TestUpdateDiscovery(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        self.genos = self.root / "genOS"
+        shutil.copytree(REPO / "templates" / "brain", self.genos / "brain")
+        (self.genos / "AGENTS.md").write_text("# genOS Kernel\n\n> **Framework Version:** 4.2.1\n", encoding="utf-8")
+        self.brain = self.genos / "brain"
+        self.cache_dir = self.root / "cache"
+        self.env = {
+            "GENOS_CACHE_DIR": str(self.cache_dir),
+            "CI": "",
+            "GENOS_NO_UPDATE_CHECK": "",
+        }
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_newer_pypi_version_prints_notice_and_caches(self):
+        calls = []
+
+        def fake_fetch(url, timeout):
+            calls.append((url, timeout))
+            return json.dumps({"info": {"version": "4.3"}})
+
+        with mock.patch.dict(os.environ, self.env):
+            notice = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0)
+            self.assertEqual(
+                notice,
+                "genOS 4.3 is available (installed: 4.2.1). Run 'uvx genos-cli@latest update' or type 'update' in chat.",
+            )
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(calls[0], (doctor.PYPI_JSON_URL, doctor.UPDATE_TIMEOUT_SECONDS))
+
+            # Fresh cache (< 24h) avoids a second network request.
+            notice_cached = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0 + 3600)
+            self.assertEqual(notice_cached, notice)
+            self.assertEqual(len(calls), 1)
+
+            # Upgrading local AGENTS.md silences notice immediately without deleting cache.
+            (self.genos / "AGENTS.md").write_text("# genOS Kernel\n\n> **Framework Version:** 4.3\n", encoding="utf-8")
+            self.assertIsNone(doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0 + 3600))
+            self.assertEqual(len(calls), 1)
+
+    def test_expired_and_skewed_cache_refetch(self):
+        versions = iter(["4.3", "4.4", "4.5"])
+
+        def fake_fetch(url, timeout):
+            return json.dumps({"info": {"version": next(versions)}})
+
+        with mock.patch.dict(os.environ, self.env):
+            first = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0)
+            self.assertIn("4.3", first)
+            expired = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0 + doctor.UPDATE_CACHE_TTL)
+            self.assertIn("4.4", expired)
+            # Clock moved backwards relative to cached timestamp -> treat as stale.
+            skewed = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=100.0)
+            self.assertIn("4.5", skewed)
+
+    def test_legacy_3_1_kernel_gets_notice(self):
+        (self.genos / "AGENTS.md").write_text("# genOS Kernel\n\nlegacy 3.1\n", encoding="utf-8")
+        with mock.patch.dict(os.environ, self.env):
+            notice = doctor.check_for_update(
+                self.brain,
+                fetcher=lambda url, timeout: json.dumps({"info": {"version": "4.3"}}),
+                now=1000.0,
+            )
+        self.assertIn("genOS 4.3 is available (installed: 3.1 or older)", notice)
+
+    def test_network_and_malformed_payload_fail_silently(self):
+        for bad_fetcher in (
+            lambda u, t: (_ for _ in ()).throw(urllib.error.URLError("offline")),
+            lambda u, t: (_ for _ in ()).throw(TimeoutError("timed out")),
+            lambda u, t: "{not-json",
+            lambda u, t: json.dumps({"info": {"version": "4.3-rc1"}}),
+        ):
+            with self.subTest(bad_fetcher=bad_fetcher), mock.patch.dict(os.environ, self.env):
+                cache_file = self.cache_dir / "update_check.json"
+                if cache_file.exists():
+                    cache_file.unlink()
+                self.assertIsNone(doctor.check_for_update(self.brain, fetcher=bad_fetcher, now=1000.0))
+
+    def test_corrupt_cache_file_recovers_via_fetch(self):
+        self.cache_dir.mkdir(parents=True)
+        (self.cache_dir / "update_check.json").write_text("{broken", encoding="utf-8")
+        with mock.patch.dict(os.environ, self.env):
+            notice = doctor.check_for_update(
+                self.brain,
+                fetcher=lambda u, t: json.dumps({"info": {"version": "4.3"}}),
+                now=1000.0,
+            )
+        self.assertIn("genOS 4.3 is available", notice)
+
+    def test_ci_and_opt_out_env_skip_fetch_while_false_values_allow_it(self):
+        called = 0
+
+        def fake_fetch(url, timeout):
+            nonlocal called
+            called += 1
+            return json.dumps({"info": {"version": "99.0"}})
+
+        for key in ("CI", "GENOS_NO_UPDATE_CHECK"):
+            with self.subTest(key=key), mock.patch.dict(os.environ, {**self.env, key: "1"}):
+                self.assertIsNone(doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0))
+                self.assertEqual(called, 0)
+
+        with mock.patch.dict(os.environ, {**self.env, "CI": "0", "GENOS_NO_UPDATE_CHECK": "false"}):
+            notice = doctor.check_for_update(self.brain, fetcher=fake_fetch, now=1000.0)
+            self.assertIn("genOS 99.0 is available", notice)
+            self.assertEqual(called, 1)
+
+    def test_main_check_update_flag_and_offline_default(self):
+        self.cache_dir.mkdir(parents=True)
+        (self.cache_dir / "update_check.json").write_text(
+            json.dumps({"checked_at": time.time(), "latest": "99.0"}),
+            encoding="utf-8",
+        )
+        with mock.patch.dict(os.environ, self.env):
+            # Default run without --check-update stays completely silent.
+            out_default = io.StringIO()
+            with redirect_stdout(out_default):
+                code = doctor.main([str(self.brain)])
+            self.assertEqual(code, 0)
+            self.assertNotIn("genOS 99.0 is available", out_default.getvalue())
+
+            # --check-update prints the NOTICE and still exits 0.
+            out_checked = io.StringIO()
+            with redirect_stdout(out_checked):
+                code = doctor.main([str(self.brain), "--check-update"])
+            self.assertEqual(code, 0)
+            self.assertIn("NOTICE: genOS 99.0 is available", out_checked.getvalue())
+
+            # --template skips update checks even when --check-update is passed.
+            out_template = io.StringIO()
+            with redirect_stdout(out_template):
+                code = doctor.main([str(self.brain), "--template", "--check-update"])
+            self.assertEqual(code, 0)
+            self.assertNotIn("genOS 99.0 is available", out_template.getvalue())
 
 
 if __name__ == "__main__":

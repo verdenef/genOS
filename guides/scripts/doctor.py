@@ -10,9 +10,14 @@ Checks mirror the SHUTDOWN Sanity Gate (guides/prompts/workflow-shutdown.md) and
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 REQUIRED_KEYS = (
@@ -58,6 +63,13 @@ VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.
 ROADMAP_PARENT_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|\s*([^|]*?)\s*\|")
 PROPOSED_RE = re.compile(r"^- \*\*Status:\*\*\s*`?proposed\b", re.MULTILINE)
 KERNEL_HEADING = "# genOS Kernel"
+VERSION_RE = re.compile(r"^> \*\*Framework Version:\*\*\s*([0-9]+(?:\.[0-9]+)*)", re.MULTILINE)
+DOTTED_VERSION_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)*$")
+LEGACY_VERSION = "3.1 or older"
+PYPI_JSON_URL = "https://pypi.org/pypi/genos-cli/json"
+UPDATE_CACHE_TTL = 86400
+UPDATE_TIMEOUT_SECONDS = 1.5
+_FALSY_ENV = {"", "0", "false", "no"}
 # Kernel files a sidecar commits (DEC-014 allowlist); an older (3.x) updater that stopped early leaves some out (DEC-017).
 # templates/ is git-ignored in sidecars, so a fresh clone lacks it and it is deliberately not a marker.
 UPGRADE_MARKERS = (
@@ -761,6 +773,126 @@ def _git_toplevel(brain: Path) -> Path:
         return brain.resolve().parent  # git_files then reports the failure
 
 
+def _env_truthy(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() not in _FALSY_ENV
+
+
+def _version_tuple(version: str) -> tuple[int, ...]:
+    return (0,) if version == LEGACY_VERSION else tuple(int(part) for part in version.split("."))
+
+
+def _installed_framework_version(genos: Path) -> str | None:
+    agents = genos / "AGENTS.md"
+    if not agents.is_file():
+        return None
+    text = agents.read_text(encoding="utf-8", errors="replace").lstrip("\ufeff")
+    match = VERSION_RE.search(text)
+    if match:
+        return match.group(1)
+    return LEGACY_VERSION if text.startswith(KERNEL_HEADING) else None
+
+
+def update_cache_path() -> Path:
+    override = os.environ.get("GENOS_CACHE_DIR", "").strip()
+    if override:
+        return Path(override) / "update_check.json"
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Caches"
+    else:
+        base = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
+    return base / "genos" / "update_check.json"
+
+
+def _default_pypi_fetch(url: str, timeout: float) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "genOS-update-check/1.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def latest_pypi_version(
+    *,
+    fetcher=None,
+    cache_file: Path | None = None,
+    now: float | None = None,
+) -> str | None:
+    """Return latest PyPI version using a 24 h OS cache, or None on skip/offline/error."""
+    if _env_truthy("CI") or _env_truthy("GENOS_NO_UPDATE_CHECK"):
+        return None
+    current_time = time.time() if now is None else now
+    cache = cache_file or update_cache_path()
+    try:
+        if cache.is_file():
+            cached = json.loads(cache.read_text(encoding="utf-8"))
+            checked_at = cached.get("checked_at")
+            latest = cached.get("latest")
+            if (
+                isinstance(checked_at, (int, float))
+                and isinstance(latest, str)
+                and DOTTED_VERSION_RE.fullmatch(latest)
+                and 0 <= current_time - float(checked_at) < UPDATE_CACHE_TTL
+            ):
+                return latest
+    except (OSError, ValueError, TypeError):
+        pass
+
+    fetch = fetcher or _default_pypi_fetch
+    try:
+        payload = json.loads(fetch(PYPI_JSON_URL, UPDATE_TIMEOUT_SECONDS))
+        latest = payload.get("info", {}).get("version") if isinstance(payload, dict) else None
+    except (OSError, urllib.error.URLError, ValueError, TypeError):
+        return None
+    if not isinstance(latest, str) or not DOTTED_VERSION_RE.fullmatch(latest):
+        return None
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(json.dumps({"checked_at": current_time, "latest": latest}), encoding="utf-8")
+    except OSError:
+        pass
+    return latest
+
+
+def update_notice_for_version(
+    current: str,
+    *,
+    label: str = "installed",
+    fetcher=None,
+    cache_file: Path | None = None,
+    now: float | None = None,
+) -> str | None:
+    if not current or (current != LEGACY_VERSION and not DOTTED_VERSION_RE.fullmatch(current)):
+        return None
+    latest = latest_pypi_version(fetcher=fetcher, cache_file=cache_file, now=now)
+    if not latest or _version_tuple(latest) <= _version_tuple(current):
+        return None
+    if label == "bundled":
+        return (
+            f"genOS {latest} is on PyPI (this CLI package bundles {current}). "
+            "Run 'uvx genos-cli@latest update' to install the latest release."
+        )
+    return (
+        f"genOS {latest} is available ({label}: {current}). "
+        "Run 'uvx genos-cli@latest update' or type 'update' in chat."
+    )
+
+
+def check_for_update(
+    brain: Path,
+    *,
+    fetcher=None,
+    cache_file: Path | None = None,
+    now: float | None = None,
+) -> str | None:
+    genos = genos_dir(brain)
+    if genos is None:
+        return None
+    current = _installed_framework_version(genos)
+    if not current:
+        return None
+    return update_notice_for_version(current, label="installed", fetcher=fetcher, cache_file=cache_file, now=now)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate a genOS Project Brain.")
     default_brain = Path(__file__).resolve().parents[2] / "brain"
@@ -778,6 +910,12 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Also fail if BOOT overhead exceeds BYTES (default {BOOT_BUDGET}); systems_in_scope files are reported, not capped. Put it after BRAIN_DIR",
     )
     parser.add_argument("--coverage", action="store_true", help="Also fail if a tracked source directory is mapped by no system's Runtime References and not listed under Excluded Paths in systems/README.md")
+    parser.add_argument(
+        "--check-update",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="Check PyPI for a newer genOS release (24 h OS cache; silent offline; skipped on --template, CI, or GENOS_NO_UPDATE_CHECK)",
+    )
     args = parser.parse_args(argv)
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
@@ -805,6 +943,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"NOTICE: roster check skipped: no .agents/ or .cursor/ under {root} (gitignored or not installed).")
     if not args.template:
         for notice in upgrade_notices(args.brain):
+            print(f"NOTICE: {notice}")
+    if not args.template and args.check_update:
+        notice = check_for_update(args.brain)
+        if notice:
             print(f"NOTICE: {notice}")
     if issues:
         print(f"{len(issues)} issue(s) found.")
