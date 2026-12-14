@@ -1,0 +1,35 @@
+# Showcase
+
+## Purpose
+Shows a new user, in about 75 seconds, what genOS does and how its kickoff → shutdown → handoff loop works, as a code-rendered video that the README links to ([[30_DECISIONS|DEC-021]]).
+
+## Status
+`unstarted`
+
+## Responsibilities
+- Render the genOS showcase video (`out/genos.mp4`, 1920×1080, 30 fps, 60–90 s) and the README thumbnail from code.
+- Generate and cache ElevenLabs narration per scene; drive word-by-word captions and scene timing from it.
+
+## Dependencies
+- [[Kernel]]: The video depicts the kickoff and shutdown protocols, the brain files, and the install command; it must match them.
+
+## Runtime References
+- `video/`: Remotion project (scenes, components, voice pipeline, render scripts).
+- `video/src/script.ts`: Only home of narration, captions, beat cues, and voice settings.
+- `video/public/voice/`: Committed narration cache and manifest.
+- `video/thumbnail.png`: README hero image.
+- Spec: `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`.
+
+## Invariants
+- `video/src/script.ts` is the only home of narration text; nothing else restates it.
+- `video/` never ships in the genOS sdist or wheel; no kernel file references it.
+- The ElevenLabs key comes only from the environment and is never written to a file.
+- The MP4 and music are never committed; a clean checkout renders without an ElevenLabs key.
+- When the kickoff or shutdown flow, the brain file names, or the install command change, re-check `script.ts` and the scenes, then re-render.
+
+## Notes
+- The "any agent" claim must stay worded as "any agent that can read your repo": genOS needs file access, so a web chat without it does not qualify.
+- Tool windows are generic frames with a text title; they never reproduce a product's interface or logo.
+
+## Future Changes
+- A 9:16 Shorts cut is out of scope for M7.

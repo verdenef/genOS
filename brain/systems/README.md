@@ -16,3 +16,4 @@ Navigation index for `brain/systems/`. AI-maintained. See `AGENTS.md` → Owners
 | [[Updater]] | Maintenance | Manages framework upgrade lifecycle while strictly preserving user project brain, custom configurations, and source code. | `brain/systems/Updater.md` |
 | [[Skills]] | Execution | Manages specialized agent capabilities, Superpowers execution patterns, and senior developer restraint protocols. | `brain/systems/Skills.md` |
 | [[Workforce]] | Governance | Coordinates active, deferred, and milestone-specific AI agents, enforcing the Hard Persona Gate before planning. | `brain/systems/Workforce.md` |
+| [[Showcase]] | Onboarding | Renders the genOS showcase video and README thumbnail from code, outside the shipped package. | `brain/systems/Showcase.md` |

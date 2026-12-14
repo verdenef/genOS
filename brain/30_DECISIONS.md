@@ -37,6 +37,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-018 | accepted | 2026-12-13 | SHUTDOWN Moves to Its Own Protocol Home |
 | DEC-019 | accepted | 2026-12-13 | Agency Installs Record the Catalog Commit |
 | DEC-020 | accepted | 2026-12-14 | Brownfield Digest Has One Home and a Coverage Check |
+| DEC-021 | accepted | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
 
 ---
 
@@ -56,6 +57,13 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-021: Showcase Video Rendered from Code, Outside the Package
+- **Status:** accepted
+- **Date:** 2026-12-14
+- **Reason:** M7 needs a visual that shows a new user the genOS workflow. A YouTube video shown as a README thumbnail reaches visitors where they land (GitHub cannot embed a player; PyPI renders no video). Rendering from code keeps it re-renderable when the workflow changes. Human-approved with the M7 spec on 2026-12-14.
+- **Impact:** A Remotion project in root `video/` renders a ~75 s 16:9 motion-graphics video; `video/src/script.ts` is the only home of its narration. ElevenLabs narration is generated with the human's key from the environment and cached in `video/public/voice/` (committed), so renders need no key. Music is human-supplied and gitignored. The MP4 is uploaded to YouTube by the human and never committed; `video/thumbnail.png` is the README hero. `video/` never ships in the genOS sdist or wheel. Owned by [[Showcase]].
+- **Supersedes:** none
 
 ### DEC-020: Brownfield Digest Has One Home and a Coverage Check
 - **Status:** accepted

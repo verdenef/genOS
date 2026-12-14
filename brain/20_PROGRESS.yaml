@@ -24,10 +24,11 @@ current_scene: null
 
 # System file basenames under brain/systems/ (without .md) to load on BOOT
 # Example: [Input, Movement]
-systems_in_scope: []
+systems_in_scope: [Showcase]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "M7 brainstorm: design spec for the visual workflow animation (owner: claude-code@claude-desktop, since: 2026-12-14)"
 
 # Known bugs or risks
 known_issues:
