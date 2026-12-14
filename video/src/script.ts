@@ -1,4 +1,15 @@
-export type SceneId = 'hook' | 'reveal' | 'kickoff' | 'build' | 'shutdown' | 'handoff' | 'anywhere' | 'cta';
+export type SceneId =
+  | 'hook'
+  | 'reveal'
+  | 'digest'
+  | 'kickoff'
+  | 'stack'
+  | 'build'
+  | 'shutdown'
+  | 'handoff'
+  | 'shield'
+  | 'anywhere'
+  | 'cta';
 export type SfxName = 'whoosh' | 'pop' | 'tick';
 export type SfxCue = {atSeconds: number; name: SfxName};
 /** `line` is the scene's dialogue, typed into the dialogue box from `startSeconds` (default DIALOGUE.startSeconds). */
@@ -36,53 +47,92 @@ export const SCENES: Scene[] = [
   {
     id: 'reveal',
     line: 'genOS gives your project a brain.',
-    targetSeconds: 7,
+    targetSeconds: 8,
     sfx: [
       {atSeconds: 0.2, name: 'whoosh'},
       {atSeconds: 2.0, name: 'pop'},
+      {atSeconds: 4.5, name: 'tick'},
+    ],
+  },
+  {
+    id: 'digest',
+    line: 'Existing repo? kickoff digest maps every system.',
+    targetSeconds: 11,
+    sfx: [
+      {atSeconds: 0.4, name: 'whoosh'},
+      {atSeconds: 2.6, name: 'tick'},
+      {atSeconds: 3.2, name: 'tick'},
+      {atSeconds: 3.8, name: 'tick'},
+      {atSeconds: 6.4, name: 'pop'},
     ],
   },
   {
     id: 'kickoff',
     line: 'Type kickoff. It reads the brain and plans.',
-    targetSeconds: 12,
+    targetSeconds: 11,
     sfx: [{atSeconds: 6.0, name: 'whoosh'}],
   },
   {
-    id: 'build',
-    line: 'You approve. It builds and tests.',
-    targetSeconds: 10,
+    id: 'stack',
+    line: 'Personas, AST call graphs, and senior restraint.',
+    targetSeconds: 12,
     sfx: [
       {atSeconds: 1.0, name: 'tick'},
-      {atSeconds: 2.0, name: 'tick'},
-      {atSeconds: 3.0, name: 'tick'},
-      {atSeconds: 4.2, name: 'pop'},
+      {atSeconds: 3.4, name: 'tick'},
+      {atSeconds: 5.8, name: 'tick'},
+      {atSeconds: 7.4, name: 'whoosh'},
+      {atSeconds: 8.2, name: 'pop'},
+    ],
+  },
+  {
+    id: 'build',
+    line: 'Tiered subagents build, test, and audit each task.',
+    targetSeconds: 12,
+    sfx: [
+      {atSeconds: 1.2, name: 'tick'},
+      {atSeconds: 2.4, name: 'tick'},
+      {atSeconds: 3.6, name: 'tick'},
+      {atSeconds: 4.6, name: 'tick'},
+      {atSeconds: 5.0, name: 'pop'},
     ],
   },
   {
     id: 'shutdown',
-    line: 'Type shutdown. It saves where it stopped.',
+    line: 'Type shutdown. Sanity Gate saves clean state.',
     targetSeconds: 10,
     sfx: [{atSeconds: 5.0, name: 'pop'}],
   },
   {
     id: 'handoff',
     line: 'Next day. New IDE. It picks up where you left off.',
-    targetSeconds: 14,
+    targetSeconds: 12,
     sfx: [
       {atSeconds: 0.0, name: 'whoosh'},
       {atSeconds: 1.5, name: 'whoosh'},
     ],
   },
   {
+    id: 'shield',
+    line: 'Upgrade anytime. Your brain stays 100% shielded.',
+    targetSeconds: 11,
+    sfx: [
+      {atSeconds: 1.2, name: 'whoosh'},
+      {atSeconds: 3.6, name: 'tick'},
+      {atSeconds: 6.5, name: 'pop'},
+    ],
+  },
+  {
     id: 'anywhere',
-    line: 'Any agent that reads your repo. Just files.',
-    targetSeconds: 8,
-    sfx: [{atSeconds: 1.5, name: 'pop'}],
+    line: 'Any agent that reads your repo. 7 stack profiles.',
+    targetSeconds: 9,
+    sfx: [
+      {atSeconds: 1.5, name: 'pop'},
+      {atSeconds: 4.0, name: 'tick'},
+    ],
   },
   {
     id: 'cta',
-    line: 'One command. Never start from zero again.',
+    line: 'One command. Root or sidecar. Never start at zero.',
     targetSeconds: 7,
     sfx: [
       {atSeconds: 2.4, name: 'pop'},

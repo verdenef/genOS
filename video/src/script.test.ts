@@ -7,9 +7,9 @@ test('scene ids are unique', () => {
   assert.equal(new Set(SCENES.map((s) => s.id)).size, SCENES.length);
 });
 
-test('the video runs 60–90 s', () => {
+test('the video runs 90–130 s', () => {
   const total = SCENES.reduce((sum, s) => sum + s.targetSeconds, 0);
-  assert.ok(total >= 60 && total <= 90, `total ${total}`);
+  assert.ok(total >= 90 && total <= 130, `total ${total}`);
 });
 
 test('each scene has one short dialogue line', () => {
@@ -18,12 +18,15 @@ test('each scene has one short dialogue line', () => {
     [
       ['hook', 'Your AI forgets everything.'],
       ['reveal', 'genOS gives your project a brain.'],
+      ['digest', 'Existing repo? kickoff digest maps every system.'],
       ['kickoff', 'Type kickoff. It reads the brain and plans.'],
-      ['build', 'You approve. It builds and tests.'],
-      ['shutdown', 'Type shutdown. It saves where it stopped.'],
+      ['stack', 'Personas, AST call graphs, and senior restraint.'],
+      ['build', 'Tiered subagents build, test, and audit each task.'],
+      ['shutdown', 'Type shutdown. Sanity Gate saves clean state.'],
       ['handoff', 'Next day. New IDE. It picks up where you left off.'],
-      ['anywhere', 'Any agent that reads your repo. Just files.'],
-      ['cta', 'One command. Never start from zero again.'],
+      ['shield', 'Upgrade anytime. Your brain stays 100% shielded.'],
+      ['anywhere', 'Any agent that reads your repo. 7 stack profiles.'],
+      ['cta', 'One command. Root or sidecar. Never start at zero.'],
     ],
   );
   for (const s of SCENES) assert.ok(!/\n/.test(s.line), s.id);
@@ -32,7 +35,7 @@ test('each scene has one short dialogue line', () => {
 test('scene lengths are unchanged', () => {
   assert.deepEqual(
     SCENES.map((s) => s.targetSeconds),
-    [7, 7, 12, 10, 10, 14, 8, 7],
+    [7, 8, 11, 11, 12, 12, 10, 12, 11, 9, 7],
   );
 });
 

@@ -33,8 +33,8 @@ test('layoutScenes rounds each scene to the nearest frame', () => {
   ]);
 });
 
-test('SCENES lay out to 2250 frames (75 s) at 30 fps', () => {
+test('SCENES lay out to 3300 frames (110 s) at 30 fps', () => {
   const slots = layoutScenes(SCENES, 30);
   const last = slots[slots.length - 1];
-  assert.equal(last.from + last.durationInFrames, 2250);
+  assert.equal(last.from + last.durationInFrames, 3300);
 });
