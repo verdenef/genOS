@@ -37,7 +37,8 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-018 | accepted | 2026-12-13 | SHUTDOWN Moves to Its Own Protocol Home |
 | DEC-019 | accepted | 2026-12-13 | Agency Installs Record the Catalog Commit |
 | DEC-020 | accepted | 2026-12-14 | Brownfield Digest Has One Home and a Coverage Check |
-| DEC-021 | accepted | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
+| DEC-022 | accepted | 2026-12-14 | Showcase Audio Is Generated Blips, Not Narration |
+| DEC-021 | superseded | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
 
 ---
 
@@ -58,8 +59,15 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 
 <!-- Entries go below. Newest first preferred. -->
 
-### DEC-021: Showcase Video Rendered from Code, Outside the Package
+### DEC-022: Showcase Audio Is Generated Blips, Not Narration
 - **Status:** accepted
+- **Date:** 2026-12-14
+- **Reason:** The burned-in word-by-word captions already carry the whole message, and many viewers watch muted. Game-style dialogue blips (one per caption word) fit the video's chat/terminal look, and drop the ElevenLabs key, voice cache, voice-id setup and voice licensing. Human-approved on 2026-12-14 after Tasks 1-8 of the M7 plan.
+- **Impact:** Keeps DEC-021 except its audio: no ElevenLabs narration and no voice cache. A script in `video/` generates blip and beat sound effects (whoosh, pop, tick) as small committed audio files, so renders need no key and no human-supplied effects. Captions are timed from `video/src/script.ts` (still the only home of the on-screen dialogue text); each caption word plays a quiet, pitch-varied blip. Music stays human-supplied, gitignored and optional. The rest of DEC-021 stands: Remotion in root `video/`, never in the sdist or wheel; YouTube upload by the human; `video/thumbnail.png` as README hero. Owned by [[Showcase]].
+- **Supersedes:** DEC-021
+
+### DEC-021: Showcase Video Rendered from Code, Outside the Package
+- **Status:** superseded
 - **Date:** 2026-12-14
 - **Reason:** M7 needs a visual that shows a new user the genOS workflow. A YouTube video shown as a README thumbnail reaches visitors where they land (GitHub cannot embed a player; PyPI renders no video). Rendering from code keeps it re-renderable when the workflow changes. Human-approved with the M7 spec on 2026-12-14.
 - **Impact:** A Remotion project in root `video/` renders a ~75 s 16:9 motion-graphics video; `video/src/script.ts` is the only home of its narration. ElevenLabs narration is generated with the human's key from the environment and cached in `video/public/voice/` (committed), so renders need no key. Music is human-supplied and gitignored. The MP4 is uploaded to YouTube by the human and never committed; `video/thumbnail.png` is the README hero. `video/` never ships in the genOS sdist or wheel. Owned by [[Showcase]].

@@ -5,6 +5,8 @@
 **Status:** awaiting human review
 **Approach:** Code-rendered motion-graphics video (Remotion), ElevenLabs narration, YouTube-hosted, README thumbnail hero
 
+> **Amendment 2026-12-14 (DEC-022, human-approved):** no ElevenLabs narration. Captions are timed from `script.ts`; each caption word plays a generated, pitch-varied dialogue blip (game-style), and whoosh/pop/tick effects are generated from code and committed. Everything about narration clips, the voice pipeline (4.4), voice cache, ElevenLabs key, and ducking under narration is superseded; scene lengths are the target times in section 3. Music stays human-supplied and optional.
+
 ---
 
 ## 1. Goal
