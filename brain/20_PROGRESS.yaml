@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater, Workforce]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M8.2 Task 1: staged-index hook validation (owner: claude-code@claude-desktop, since: 2026-12-15)"
+  - "M8.2 plan executed (Tasks 1-8 + review fixes committed, Framework 4.3); awaiting human-run shutdown to close M8.2 (owner: claude-code@claude-desktop, since: 2026-12-15)"
 
 # Known bugs or risks
 known_issues:
