@@ -33,7 +33,7 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M7 | — | done | Visual Workflow Animation |
 | M8 | — | active | genOS 4.3 Reliability & Update Discovery |
 | M8.1 | M8 | done | Update Discovery |
-| M8.2 | M8 | active | Reliability & Enforcement |
+| M8.2 | M8 | done | Reliability & Enforcement |
 
 ---
 
@@ -305,7 +305,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M8.2 — Reliability & Enforcement
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Resolve the 7 verified reliability findings from the 4.2.1 static audit with senior restraint, keeping existing Brain schemas, agent rosters, and the 32 KiB BOOT budget intact.
 - **Deliverables:**
   - Pre-commit `hook.py` validates the exact staged Git index snapshot of `brain/` in a temporary directory.
@@ -321,4 +321,6 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - `AGENTS.md` shows Framework Version `4.3` and `CHANGELOG.md` documents 4.3 changes.
 - **Dependencies:** M8.1
 - **Systems:** Kernel, Updater, Workforce
+- **Plan:** `docs/plans/2026-12-15-m8.2-reliability-enforcement.md`
+- **Closed:** 2026-12-15: all 7 items shipped with regression tests (commits 491c1ce..047a5d3, each Flagship-reviewed); 320 pytest passed (3 skipped); `--budget` (31617 / 32768), `--coverage`, `--scope 9c6c983..HEAD` and `templates/brain --template` exit 0; Framework Version 4.3 + CHANGELOG. Extra: shipped-profile hash allowlist (`src/genos_cli/shipped_profiles.json`).
 
