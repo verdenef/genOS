@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import os
 import re
-import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import NamedTuple
 
-from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, GenosError, find_install, framework_version, install_version, kernel_files, version_key
+from .kernel import (
+    DISCOVERY_PATHS,
+    KERNEL,
+    KERNEL_PATHS,
+    FileTransaction,
+    GenosError,
+    find_install,
+    framework_version,
+    install_version,
+    kernel_files,
+    version_key,
+)
 
 AGENCY_MARKER = "<!-- genos:agency-agent"
 # In a root install the project owns its LICENSE (a sidecar's genOS/LICENSE is genOS's own).
@@ -85,14 +96,18 @@ def plan_update(root: Path) -> UpdatePlan:
 
 
 def apply_update(plan: UpdatePlan) -> None:
-    for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
-        change.dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(change.src, change.dst)
-    for path in plan.obsolete:
-        path.unlink()
-    plans = plan.genos / "guides" / "plans"
-    if plans.is_dir() and not any(plans.iterdir()):
-        plans.rmdir()
+    """Apply plan all-or-nothing: any failure (including post-update validation) restores every touched file."""
+    tracked = [str(plan.genos.resolve()), *(str(c.dst.resolve()) for c in plan.changes), *(str(p.resolve()) for p in plan.obsolete)]
+    common = Path(os.path.commonpath(tracked))
+    with FileTransaction(common) as txn:
+        # AGENTS.md (the version line) goes last, so an interrupted update still plans as outdated.
+        for change in sorted(plan.changes, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
+            txn.copy(change.src, change.dst)
+        for path in plan.obsolete:
+            txn.unlink(path)
+        txn.rmdir_if_empty(plan.genos / "guides" / "plans")
+        if framework_version(plan.genos / "AGENTS.md") != plan.bundled:
+            raise GenosError("post-update validation failed: installed AGENTS.md version did not match bundled kernel")
 
 
 def changelog_since(text: str, installed: str) -> str:

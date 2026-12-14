@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -126,6 +127,24 @@ class TestCli(CliCase):
         self.assertEqual(code, 1)
         self.assertIn("No changes made.", out.getvalue())
         self.assertEqual(doctor_md.read_text(encoding="utf-8"), "old\n")
+
+    def test_init_hook_failure_returns_nonzero_exit_code_while_skip_returns_zero(self):
+        # Intentional skip outside git returns 0
+        code_skip, out_skip = self.run_cli("init", "--sidecar", "--hook")
+        self.assertEqual(code_skip, 0, out_skip)
+        self.assertIn("hook skipped:", out_skip)
+
+        # Requested hook failure inside git returns 1
+        other = self.root / "gitrepo"
+        other.mkdir()
+        os.chdir(other)
+        subprocess.run(["git", "init", "-q"], cwd=other, check=True, capture_output=True)
+        subprocess.run(["git", "config", "core.hooksPath", "shared-hooks"], cwd=other, check=True, capture_output=True)
+        with mock.patch.object(cli.scaffold, "system_python", return_value=sys.executable):
+            code_fail, out_fail = self.run_cli("init", "--sidecar", "--hook")
+        self.assertEqual(code_fail, 1, out_fail)
+        self.assertIn("genos: error:", out_fail)
+        self.assertIn("core.hooksPath", out_fail)
 
     def test_install_agent_targets_current_directory(self):
         calls = []

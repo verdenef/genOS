@@ -111,6 +111,26 @@ class TestInit(ScaffoldCase):
             scaffold.init(self.root, sidecar=True)
 
 
+    def test_injected_mid_init_failure_rolls_back_created_and_appended_files(self):
+        (self.root / "CLAUDE.md").write_text("# Existing rules\n", encoding="utf-8")
+        real_write = scaffold.FileTransaction.write_bytes
+        calls = 0
+
+        def fail_late(txn, dst, data):
+            nonlocal calls
+            calls += 1
+            if dst == self.root / "AGENTS.md":
+                raise OSError("disk full while writing sidecar pointer")
+            return real_write(txn, dst, data)
+
+        with mock.patch.object(scaffold.FileTransaction, "write_bytes", fail_late):
+            with self.assertRaises(OSError):
+                scaffold.init(self.root, sidecar=True)
+
+        self.assertGreater(calls, 5)
+        self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Existing rules\n")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["CLAUDE.md"])
+
 class TestHook(ScaffoldCase):
     def setUp(self):
         super().setUp()
@@ -128,6 +148,13 @@ class TestHook(ScaffoldCase):
         message = scaffold.install_hook(self.root, self.root / "genOS", sys.executable)
         self.assertIn("installed", message)
         self.assertIn("# genos-pre-commit", (self.root / ".git" / "hooks" / "pre-commit").read_text(encoding="utf-8"))
+
+    def test_hook_failure_raises_genos_error(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        subprocess.run(["git", "config", "core.hooksPath", "shared-hooks"], cwd=self.root, check=True)
+        scaffold.init(self.root, sidecar=True)
+        with self.assertRaisesRegex(GenosError, "core.hooksPath"):
+            scaffold.install_hook(self.root, self.root / "genOS", sys.executable)
 
     def test_hook_skipped_outside_git(self):
         scaffold.init(self.root, sidecar=False)

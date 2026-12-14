@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from types import ModuleType
 
@@ -23,7 +25,120 @@ KERNEL_HEADING = "# genOS Kernel"
 
 
 class GenosError(Exception):
-    """A user-facing failure, raised before anything is written."""
+    """A user-facing failure, raised before anything is written (or after rollback)."""
+
+
+class RollbackError(GenosError):
+    """Raised when an operation fails and rollback also encounters filesystem errors."""
+
+
+class FileTransaction:
+    """File writes and deletes that are undone together if the with-block raises.
+
+    Before a file is first overwritten or deleted, its bytes are copied to a private backup
+    directory. On failure, files the transaction created are removed, overwritten or deleted
+    files are restored byte-for-byte, and directories it created are removed again; the
+    triggering exception then propagates unchanged. If rollback itself hits an OSError, a
+    RollbackError (chained to the trigger) names what failed and keeps the backups.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self.backup_dir = Path(tempfile.mkdtemp(prefix="genos-txn-")).resolve()
+        self._backups: dict[Path, Path] = {}
+        self._created_files: list[Path] = []
+        self._created_dirs: list[Path] = []
+        self._removed_dirs: list[Path] = []
+
+    def __enter__(self) -> FileTransaction:
+        return self
+
+    def _record_missing_parents(self, dst: Path) -> None:
+        missing = []
+        cur = dst.parent
+        while cur != self.root and self.root in cur.parents and not cur.exists():
+            missing.append(cur)
+            cur = cur.parent
+        for directory in reversed(missing):
+            if directory not in self._created_dirs:
+                self._created_dirs.append(directory)
+
+    def _backup_existing(self, dst: Path) -> None:
+        if dst in self._backups or dst in self._created_files:
+            return
+        if dst.is_file():
+            backup = self.backup_dir / f"{len(self._backups) + 1}.bak"
+            shutil.copyfile(dst, backup)
+            self._backups[dst] = backup
+        else:
+            self._record_missing_parents(dst)
+            self._created_files.append(dst)
+
+    def write_bytes(self, dst: Path, data: bytes) -> None:
+        dst = dst.resolve()
+        self._backup_existing(dst)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(data)
+
+    def copy(self, src: Path, dst: Path) -> None:
+        self.write_bytes(dst, src.read_bytes())
+
+    def unlink(self, dst: Path) -> None:
+        dst = dst.resolve()
+        if dst.is_file():
+            self._backup_existing(dst)
+            dst.unlink()
+
+    def rmdir_if_empty(self, directory: Path) -> None:
+        directory = directory.resolve()
+        if directory.is_dir() and not any(directory.iterdir()):
+            directory.rmdir()
+            self._removed_dirs.append(directory)
+
+    def _restore_file(self, dst: Path, backup: Path) -> None:
+        original = backup.read_bytes()
+        if dst.is_file() and dst.read_bytes() == original:
+            return  # never modified (e.g. the write that failed was this file); also spares read-only files
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(original)
+
+    def rollback(self, cause: BaseException) -> None:
+        failures: list[str] = []
+        for dst in reversed(self._created_files):
+            try:
+                if dst.is_file() or dst.is_symlink():
+                    dst.unlink()
+            except OSError as exc:
+                failures.append(f"{dst}: {exc}")
+        for directory in self._removed_dirs:
+            try:
+                directory.mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                failures.append(f"{directory}: {exc}")
+        for dst, backup in reversed(list(self._backups.items())):
+            try:
+                self._restore_file(dst, backup)
+            except OSError as exc:
+                failures.append(f"{dst}: {exc}")
+        for directory in reversed(self._created_dirs):
+            try:
+                if directory.is_dir() and not any(directory.iterdir()):
+                    directory.rmdir()
+            except OSError as exc:
+                failures.append(f"{directory}: {exc}")
+        if failures:
+            raise RollbackError(
+                f"operation failed ({cause}); rollback failed for {'; '.join(failures)} "
+                f"(backups preserved at {self.backup_dir})"
+            ) from cause
+        shutil.rmtree(self.backup_dir, ignore_errors=True)
+
+    def __exit__(self, exc_type, exc, _tb) -> bool:
+        if exc is None:
+            shutil.rmtree(self.backup_dir, ignore_errors=True)
+            return False
+        self.rollback(exc)
+        return False  # re-raise the triggering exception
 
 
 def framework_version(agents_md: Path) -> str | None:

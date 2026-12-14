@@ -4,6 +4,7 @@ import shutil
 import stat
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from genos_cli import kernel, scaffold, update
@@ -174,6 +175,49 @@ class TestPlanUpdate(UpdateCase):
             os.chmod(path, stat.S_IWRITE | stat.S_IREAD)
         self.assertEqual(framework_version(self.genos / "AGENTS.md"), "3.3")
 
+
+    def test_mid_update_failure_restores_modified_deleted_and_removes_new_files(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        doctor_md = self.genos / "guides" / "prompts" / "doctor.md"
+        update_md = self.genos / "guides" / "prompts" / "update.md"
+        obsolete = self.genos / "guides" / "plans" / "2026-11-10-self-hosting-genos-plan.md"
+        doctor_md.write_text("old-doctor\n", encoding="utf-8")
+        update_md.unlink()
+        obsolete.parent.mkdir(parents=True, exist_ok=True)
+        obsolete.write_text("old-plan\n", encoding="utf-8")
+
+        plan = update.plan_update(self.root)
+        real_unlink = update.FileTransaction.unlink
+
+        def fail_on_unlink(txn, dst):
+            real_unlink(txn, dst)
+            raise OSError("injected failure after deleting obsolete file")
+
+        with unittest.mock.patch.object(update.FileTransaction, "unlink", fail_on_unlink):
+            with self.assertRaises(OSError):
+                update.apply_update(plan)
+
+        # Every modified, deleted, and created file is restored to pre-update state
+        self.assertEqual(framework_version(self.genos / "AGENTS.md"), "3.3")
+        self.assertEqual(doctor_md.read_text(encoding="utf-8"), "old-doctor\n")
+        self.assertFalse(update_md.exists())
+        self.assertTrue(obsolete.is_file())
+        self.assertEqual(obsolete.read_text(encoding="utf-8"), "old-plan\n")
+
+    def test_failed_rollback_raises_distinct_rollback_error_with_backup_path(self):
+        doctor_md = self.genos / "guides" / "prompts" / "doctor.md"
+        with unittest.mock.patch.object(
+            kernel.FileTransaction, "_restore_file", side_effect=OSError("restore denied")
+        ):
+            with self.assertRaises(kernel.RollbackError) as ctx:
+                with kernel.FileTransaction(self.root) as txn:
+                    txn.write_bytes(doctor_md, b"partial\n")
+                    raise OSError("primary failure")
+            msg = str(ctx.exception)
+            self.assertIn("rollback failed", msg)
+            self.assertIn("backups preserved at", msg)
+            preserved = Path(msg.split("backups preserved at ", 1)[1].rstrip(")"))
+            shutil.rmtree(preserved, ignore_errors=True)
 
 class TestChangelogSince(unittest.TestCase):
     TEXT = "# Changelog\n\n## 4.1 (2026-12-13)\n- a\n\n### Upgrading from 4.0\n- b\n\n## 4.0 (2026-12-12)\n- c\n\n## 3.3 (2026-12-12)\n- d\n"

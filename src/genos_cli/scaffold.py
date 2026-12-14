@@ -8,7 +8,19 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .kernel import DISCOVERY_PATHS, KERNEL, KERNEL_PATHS, SIDECAR_DIR, GenosError, find_install, framework_version, install_version, kernel_files
+from .kernel import (
+    DISCOVERY_PATHS,
+    KERNEL,
+    KERNEL_PATHS,
+    SIDECAR_DIR,
+    FileTransaction,
+    GenosError,
+    find_install,
+    framework_version,
+    install_version,
+    kernel_files,
+    load_script,
+)
 
 SIDECAR_POINTER = (
     "# genOS\n\n"
@@ -17,15 +29,10 @@ SIDECAR_POINTER = (
 )
 
 
-def _copy(src: Path, dst: Path) -> None:
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src, dst)
-
-
-def _link(path: Path, text: str, target: str) -> str:
+def _link(txn: FileTransaction, path: Path, text: str, target: str) -> str:
     """Create path with text, or append text when the existing file never mentions target."""
     if not path.exists():
-        path.write_bytes(text.encode("utf-8"))
+        txn.write_bytes(path, text.encode("utf-8"))
         return f"created {path.name}"
     raw = path.read_bytes()
     try:
@@ -35,8 +42,8 @@ def _link(path: Path, text: str, target: str) -> str:
     if target in existing:
         return f"kept {path.name} (it already points to {target})"
     nl = "\r\n" if b"\r\n" in raw else "\n"
-    with path.open("ab") as handle:
-        handle.write(((nl if existing.endswith("\n") else nl * 2) + text.replace("\n", nl)).encode("utf-8"))
+    addition = ((nl if existing.endswith("\n") else nl * 2) + text.replace("\n", nl)).encode("utf-8")
+    txn.write_bytes(path, raw + addition)
     return f"appended a {target} pointer to {path.name}"
 
 
@@ -59,18 +66,26 @@ def init(root: Path, sidecar: bool) -> list[str]:
         if not sidecar:
             hint += " To keep genOS out of your project root, use `genos init --sidecar`."
         raise GenosError(f"these paths already exist, so nothing was written:\n{listing}\n{hint}")
-    for src, dst in owned:
-        _copy(src, dst)
-    report = [f"installed genOS {framework_version(genos / 'AGENTS.md')} into {genos}"]
-    for rel in kernel_files(DISCOVERY_PATHS):
-        src, dst = KERNEL / rel, root / rel
-        if not dst.exists():
-            _copy(src, dst)
-        elif dst.read_bytes() != src.read_bytes():
-            report.append(f"kept your {rel} (it differs from the genOS copy)")
-    report.append(_link(root / "CLAUDE.md", (KERNEL / "CLAUDE.md").read_text(encoding="utf-8"), "AGENTS.md"))
-    if sidecar:
-        report.append(_link(root / "AGENTS.md", SIDECAR_POINTER, "genOS/AGENTS.md"))
+    missing = [src for src, _ in owned if not src.is_file()]
+    if missing:
+        raise GenosError("the bundled kernel is incomplete, so nothing was written:\n" + "\n".join(f"  {src}" for src in missing))
+    # All-or-nothing: any failure below (including post-init validation) undoes every write.
+    with FileTransaction(root) as txn:
+        for src, dst in owned:
+            txn.copy(src, dst)
+        report = [f"installed genOS {framework_version(genos / 'AGENTS.md')} into {genos}"]
+        for rel in kernel_files(DISCOVERY_PATHS):
+            src, dst = KERNEL / rel, root / rel
+            if not dst.exists():
+                txn.copy(src, dst)
+            elif dst.read_bytes() != src.read_bytes():
+                report.append(f"kept your {rel} (it differs from the genOS copy)")
+        report.append(_link(txn, root / "CLAUDE.md", (KERNEL / "CLAUDE.md").read_text(encoding="utf-8"), "AGENTS.md"))
+        if sidecar:
+            report.append(_link(txn, root / "AGENTS.md", SIDECAR_POINTER, "genOS/AGENTS.md"))
+        issues = load_script("doctor").run(brain, template=True)
+        if issues:
+            raise GenosError(f"post-init validation failed: {'; '.join(issues)}")
     return report
 
 
@@ -110,5 +125,11 @@ def install_hook(root: Path, genos: Path, python: str | None) -> str:
         return f"hook skipped: {root} is not a git repository root. After `git init`, run: {manual}"
     if python is None:
         return f"hook skipped: no Python found outside the uvx environment. Run: {manual}"
-    result = subprocess.run([python, str(script), "install"], cwd=root, capture_output=True, text=True)
-    return (result.stdout + result.stderr).strip() or f"hook install exited {result.returncode}"
+    try:
+        result = subprocess.run([python, str(script), "install"], cwd=root, capture_output=True, text=True)
+    except OSError as exc:
+        raise GenosError(f"hook installation failed: {exc}") from exc
+    detail = (result.stdout + result.stderr).strip() or f"hook install exited {result.returncode}"
+    if result.returncode != 0:
+        raise GenosError(f"hook installation failed: {detail}")
+    return detail
