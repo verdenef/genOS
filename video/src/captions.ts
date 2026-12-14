@@ -1,8 +1,12 @@
 import type {Word} from './timing';
 
-/** Evenly spaced word timings, used to preview captions before narration is voiced. */
-export function fallbackWords(narration: string, startSeconds: number, durationSeconds: number): Word[] {
-  const tokens = narration.split(/\s+/).filter(Boolean);
+export type CaptionWindow = {leadSeconds: number; tailSeconds: number};
+
+const splitWords = (caption: string): string[] => caption.split(/\s+/).filter(Boolean);
+
+/** Evenly spaced word timings over `durationSeconds` from `startSeconds`. */
+export function fallbackWords(caption: string, startSeconds: number, durationSeconds: number): Word[] {
+  const tokens = splitWords(caption);
   const step = durationSeconds / tokens.length;
   return tokens.map((text, i) => ({text, start: startSeconds + i * step, end: startSeconds + (i + 1) * step}));
 }
@@ -36,4 +40,19 @@ export function activeChunk(chunks: Word[][], t: number, holdSeconds = 0.6): {ch
     return {chunk, index};
   }
   return null;
+}
+
+/** A scene's caption words in scene seconds: pinned to `wordTimes` when given, else spread over the caption window. */
+export function sceneWords(
+  scene: {caption: string; targetSeconds: number; wordTimes?: number[]},
+  window: CaptionWindow,
+): Word[] {
+  const {caption, targetSeconds, wordTimes} = scene;
+  if (!wordTimes) return fallbackWords(caption, window.leadSeconds, targetSeconds - window.leadSeconds - window.tailSeconds);
+  const tokens = splitWords(caption);
+  if (wordTimes.length !== tokens.length) {
+    throw new Error(`wordTimes has ${wordTimes.length} entries but the caption has ${tokens.length} words: ${caption}`);
+  }
+  const lastEnd = Math.min(wordTimes[wordTimes.length - 1] + 0.6, targetSeconds - window.tailSeconds);
+  return tokens.map((text, i) => ({text, start: wordTimes[i], end: i + 1 < wordTimes.length ? wordTimes[i + 1] : lastEnd}));
 }

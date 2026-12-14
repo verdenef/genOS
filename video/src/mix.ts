@@ -1,17 +1,9 @@
-export type FrameWindow = {start: number; end: number};
+export const MUSIC = {base: 0.28, fadeInFrames: 15, fadeOutFrames: 60};
 
-export const MUSIC = {base: 0.28, ducked: 0.1, rampFrames: 8, fadeOutFrames: 60};
-
-/** Music volume at `frame`: ducked under narration windows, faded out at the end. */
-export function musicVolume(frame: number, voice: FrameWindow[], totalFrames: number): number {
-  let distance = Infinity;
-  for (const w of voice) {
-    if (frame >= w.start && frame <= w.end) distance = 0;
-    else distance = Math.min(distance, frame < w.start ? w.start - frame : frame - w.end);
-  }
-  const duck = distance >= MUSIC.rampFrames ? 0 : 1 - distance / MUSIC.rampFrames;
-  let volume = MUSIC.base - (MUSIC.base - MUSIC.ducked) * duck;
-  const remaining = totalFrames - frame;
-  if (remaining < MUSIC.fadeOutFrames) volume *= Math.max(0, remaining) / MUSIC.fadeOutFrames;
-  return volume;
+/** Music volume at `frame`: base level, faded in at the start and out to exactly 0 on the last frame (`totalFrames - 1`). */
+export function musicVolume(frame: number, totalFrames: number): number {
+  const fadeIn = Math.min(1, Math.max(0, frame) / MUSIC.fadeInFrames);
+  const remaining = totalFrames - 1 - frame;
+  const fadeOut = Math.min(1, Math.max(0, remaining) / MUSIC.fadeOutFrames);
+  return MUSIC.base * fadeIn * fadeOut;
 }
