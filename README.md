@@ -1,4 +1,4 @@
-# genOS
+<h1><img src="docs/assets/genos-icon.svg" alt="genOS" width="44" align="absmiddle" /> genOS</h1>
 
 [![genOS version](https://img.shields.io/pypi/v/genos-cli?label=genOS&color=2563eb&style=flat-square)](https://pypi.org/project/genos-cli/)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
@@ -6,6 +6,8 @@
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)
 [![Obsidian](https://img.shields.io/badge/Obsidian-Graph%20Ready-7c3aed?style=flat-square&logo=obsidian&logoColor=white)](guides/guide.md#obsidian-integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
+
+[![genOS Showcase](video/thumbnail.png)](https://youtu.be/OP-GMA2pxPo)
 
 **genOS** is a universal, stack-agnostic AI operating system for modern software development: a lightweight, deterministic **Project Brain** that maintains persistent memory across AI agents, chat sessions, and IDEs.
 
@@ -190,7 +192,7 @@ genOS/
 #### One command *(Recommended — needs [uv](https://docs.astral.sh/uv/))*
 From your repository root:
 ```bash
-uvx genos-cli init --sidecar   # genOS in genOS/, discovery pointers at the root
+uvx genos-cli init --sidecar   <h1><img src="docs/assets/genos-icon.svg" alt="genOS" width="44" align="absmiddle" /> genOS</h1> in genOS/, discovery pointers at the root
 uvx genos-cli init             # or: genOS at the repository root (new repositories)
 ```
 Add `--hook` to also install the pre-commit hook. Then open your AI chat and paste `genOS/guides/prompts/setup-init.md` (root installs: `guides/prompts/setup-init.md`). `pipx run genos-cli init` works too.

@@ -263,4 +263,5 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Approved:** human, 2026-12-13 ("Brainstorm first"); spec approved 2026-12-14 ([[30_DECISIONS|DEC-021]]).
 - **Spec:** `docs/superpowers/specs/2026-12-14-genos-showcase-video-design.md`
 - **Plan:** `docs/plans/2026-12-14-m7-full-capabilities-video.md`
+- **Closed:** 2026-12-15: 126 s showcase video rendered, approved, uploaded (`https://youtu.be/OP-GMA2pxPo`), README hero + genOS icon added, clean-clone and packaging checks verified.
 

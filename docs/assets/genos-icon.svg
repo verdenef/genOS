@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 184" fill="none">
+  <defs>
+    <linearGradient id="genos-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ef233c" />
+      <stop offset="60%" stop-color="#ff3b5c" />
+      <stop offset="100%" stop-color="#f43f5e" />
+    </linearGradient>
+    <filter id="genos-glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <path
+    d="M 116 92 L 44 17.44 L 164 166.56 L 236 17.44 L 20 92"
+    stroke="#ef233c"
+    stroke-width="10"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    opacity="0.22"
+  />
+  <path
+    d="M 116 92 L 44 17.44 L 164 166.56 L 236 17.44 L 20 92"
+    stroke="url(#genos-grad)"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    filter="url(#genos-glow)"
+  />
+</svg>
