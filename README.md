@@ -1,6 +1,6 @@
 # genOS
 
-[![Framework Version](https://img.shields.io/badge/genOS-v4.2-2563eb?style=flat-square)](AGENTS.md)
+[![genOS version](https://img.shields.io/pypi/v/genos-cli?label=genOS&color=2563eb&style=flat-square)](https://pypi.org/project/genos-cli/)
 [![Last Commit](https://img.shields.io/github/last-commit/verdenef/genOS/main?style=flat-square)](https://github.com/verdenef/genOS/commits/main)
 [![Supported IDEs](https://img.shields.io/badge/Works%20with-Claude%20Code%20%7C%20Cursor%20%7C%20Antigravity%20%7C%20Codex-4f46e5?style=flat-square)](guides/guide.md#tool-setup-bootstrapping)
 [![Stack Profiles](https://img.shields.io/badge/Stack%20Profiles-7-10b981?style=flat-square)](profiles/README.md)
@@ -37,6 +37,7 @@ subgraph group_workflow["Developer Workflow"]
   node_batch["Batch<br/>[workflow-batch.md]"]
   node_shutdown["Shutdown<br/>[SKILL.md]"]
   node_status["Status<br/>[AGENTS.md]"]
+  node_digest["Codebase Digest<br/>[digest.md]"]
 end
 
 subgraph group_brain["Project Brain"]
@@ -56,6 +57,7 @@ end
 subgraph group_maintenance["Maintenance"]
   node_doctor["Doctor<br/>[SKILL.md]"]
   node_update["Update<br/>[SKILL.md]"]
+  node_cli["genos-cli<br/>[init / update / doctor]"]
 end
 
 node_developer(("Developer"))
@@ -81,6 +83,12 @@ node_doctor -->|"repairs integrity"| node_projectbrain
 node_developer -->|"requests upgrade"| node_update
 node_update -->|"verifies drift & runs"| node_doctor
 node_kickoff -.->|"uses guidance"| node_profiles
+node_developer -->|"maps existing code"| node_digest
+node_digest -->|"writes systems"| node_projectbrain
+node_digest -->|"checks coverage"| node_doctor
+node_developer -->|"installs & upgrades"| node_cli
+node_cli -->|"scaffolds"| node_templates
+node_cli -->|"runs"| node_doctor
 
 click node_kickoff "https://github.com/verdenef/genOS/blob/main/.agents/skills/genos-kickoff/SKILL.md"
 click node_batch "https://github.com/verdenef/genOS/blob/main/guides/prompts/workflow-batch.md"
@@ -95,6 +103,8 @@ click node_graphify "https://github.com/verdenef/genOS/blob/main/profiles/templa
 click node_ponytail "https://github.com/verdenef/genOS/blob/main/.agents/skills/ponytail/SKILL.md"
 click node_profiles "https://github.com/verdenef/genOS/tree/main/profiles"
 click node_doctor "https://github.com/verdenef/genOS/blob/main/.agents/skills/genos-doctor/SKILL.md"
+click node_digest "https://github.com/verdenef/genOS/blob/main/guides/prompts/digest.md"
+click node_cli "https://github.com/verdenef/genOS/tree/main/src/genos_cli"
 click node_update "https://github.com/verdenef/genOS/blob/main/.agents/skills/genos-update/SKILL.md"
 
 classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
@@ -102,10 +112,10 @@ classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
 classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
 classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
 classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
-class node_kickoff,node_batch,node_shutdown,node_status toneBlue
+class node_kickoff,node_batch,node_shutdown,node_status,node_digest toneBlue
 class node_projectbrain,node_templates toneAmber
 class node_specialists,node_installer,node_idefiles,node_graphify,node_ponytail,node_profiles toneMint
-class node_doctor,node_update toneRose
+class node_doctor,node_update,node_cli toneRose
 class node_developer toneIndigo
 ```
 
