@@ -11,9 +11,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'assets', 'sfx');
 
 export const ELEVEN_SFX = {
-  whoosh: {text: 'soft airy whoosh transition, short swish of air, clean, no reverb tail', seconds: 0.6},
-  pop: {text: 'soft rounded bubble pop, cute UI notification, short and clean, no reverb', seconds: 0.5},
-  tick: {text: 'tiny crisp UI tick, a single soft checkbox click, very short, clean', seconds: 0.5},
+  whoosh: {text: 'warm muted futuristic UI transition whoosh, smooth low-pass filtered analog synth air sweep, soft rounded low-mid tone, gentle and mellow, no high frequencies, no harshness, clean, no reverb tail', seconds: 0.6},
+  pop: {text: 'warm soft futuristic UI confirm sound, mellow rounded low-mid synth tone, muted sci-fi interface pulse, gentle and smooth, no glassy chime, no sharp attack, clean', seconds: 0.5},
+  tick: {text: 'tiny precise digital interface tick, sci-fi HUD data click, crisp and very short, clean', seconds: 0.5},
 };
 
 /** Trim leading/trailing near-silence, peak-normalize to -1 dBFS, 5 ms fade-in and 20 ms fade-out (no clicks). */
@@ -36,19 +36,19 @@ export function clean(samples, threshold = 0.003) {
   return out;
 }
 
-async function generate(name, {text, seconds}) {
+async function generate(fileBase, {text, seconds}, targetDir = outDir) {
   const res = await fetch('https://api.elevenlabs.io/v1/sound-generation?output_format=mp3_44100_128', {
     method: 'POST',
     headers: {'xi-api-key': process.env.ELEVENLABS_API_KEY, 'Content-Type': 'application/json'},
     body: JSON.stringify({text, duration_seconds: seconds, prompt_influence: 0.6}),
   });
-  if (!res.ok) throw new Error(`${name}: ElevenLabs returned ${res.status}`);
-  const mp3 = join(outDir, `${name}.tmp.mp3`);
+  if (!res.ok) throw new Error(`${fileBase}: ElevenLabs returned ${res.status}`);
+  const mp3 = join(targetDir, `${fileBase}.tmp.mp3`);
   writeFileSync(mp3, Buffer.from(await res.arrayBuffer()));
-  const raw = join(outDir, `${name}.tmp.wav`);
+  const raw = join(targetDir, `${fileBase}.tmp.wav`);
   execFileSync('npx', ['remotion', 'ffmpeg', '-v', 'error', '-y', '-i', `"${mp3}"`, '-ac', '1', '-ar', String(SAMPLE_RATE),
     '-c:a', 'pcm_s16le', `"${raw}"`], {cwd: root, stdio: 'inherit', shell: true});
-  writeFileSync(join(outDir, `${name}.wav`), encodeWav(clean(decodeWav(readFileSync(raw)).samples)));
+  writeFileSync(join(targetDir, `${fileBase}.wav`), encodeWav(clean(decodeWav(readFileSync(raw)).samples)));
   rmSync(raw);
   rmSync(mp3);
 }
@@ -60,12 +60,26 @@ if (!process.env.ELEVENLABS_API_KEY) {
   console.error('ELEVENLABS_API_KEY is not set');
   process.exit(1);
 }
-mkdirSync(outDir, {recursive: true});
-const force = process.argv.includes('--force');
+const args = process.argv.slice(2);
+const force = args.includes('--force');
+const takesFlag = args.indexOf('--takes');
+let takes = 0;
+if (takesFlag >= 0) {
+  takes = Number(args[takesFlag + 1]);
+  if (!Number.isInteger(takes) || takes < 1) {
+    console.error('--takes requires a positive integer');
+    process.exit(1);
+  }
+}
+const targetDir = takes ? join(root, 'out', 'sfx-takes') : outDir;
+mkdirSync(targetDir, {recursive: true});
 for (const [name, spec] of Object.entries(ELEVEN_SFX)) {
-  const target = join(outDir, `${name}.wav`);
-  if (existsSync(target) && !force) { console.log(`${name}: kept`); continue; }
-  await generate(name, spec);
-  console.log(`${name}: generated`);
+  const bases = takes ? Array.from({length: takes}, (_, i) => `${name}-${i + 1}`) : [name];
+  for (const fileBase of bases) {
+    const target = join(targetDir, `${fileBase}.wav`);
+    if (existsSync(target) && !force) { console.log(`${fileBase}: kept`); continue; }
+    await generate(fileBase, spec, targetDir);
+    console.log(`${fileBase}: generated`);
+  }
 }
 }

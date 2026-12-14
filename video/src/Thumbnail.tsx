@@ -21,7 +21,7 @@ export const Thumbnail: FC = () => (
         color: theme.text,
       }}
     >
-      Your AI never starts from <span style={{color: theme.tealSoft}}>zero</span> again.
+      Your AI never starts from <span style={{color: theme.crimsonSoft}}>zero</span> again.
     </div>
     <BrainPanel x={720} y={170} w={480} glows={[{file: 1, from: -10, to: 100, mode: 'write'}]} />
   </AbsoluteFill>

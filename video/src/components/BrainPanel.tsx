@@ -19,7 +19,7 @@ export const BrainPanel: FC<{x: number; y: number; w: number; glows?: Glow[]; ap
   const headEnter = appearAt === undefined ? 1 : Math.min(1, pop(t, appearAt, fps));
   return (
     <div style={{position: 'absolute', left: x, top: y, width: w}}>
-      <div style={{height: ROW_TOP, fontFamily: theme.sans, fontSize: 40, fontWeight: 800, color: theme.tealSoft, opacity: headEnter, transform: `translateY(${(1 - headEnter) * 40}px)`}}>brain/</div>
+      <div style={{height: ROW_TOP, fontFamily: theme.sans, fontSize: 40, fontWeight: 800, color: theme.crimsonSoft, opacity: headEnter, transform: `translateY(${(1 - headEnter) * 40}px)`}}>brain/</div>
       {BRAIN_FILES.map((name, i) => {
         const glow = glows.find((g) => g.file === i && t >= g.from && t <= g.to + 0.4);
         const level = glow ? Math.min(ease(t, glow.from, 0.15), 1 - ease(t, glow.to, 0.4)) : 0;
@@ -40,9 +40,9 @@ export const BrainPanel: FC<{x: number; y: number; w: number; glows?: Glow[]; ap
               fontFamily: theme.mono,
               fontSize: 28,
               color: level > 0.5 ? theme.text : theme.muted,
-              border: `2px solid ${level > 0 ? (write ? theme.teal : theme.tealSoft) : theme.panelBorder}`,
-              background: write ? `rgba(20,184,166,${0.35 * level})` : `rgba(94,234,212,${0.12 * level})`,
-              boxShadow: `0 0 ${30 * level}px rgba(20,184,166,${0.45 * level})`,
+              border: `2px solid ${level > 0 ? (write ? theme.crimson : theme.crimsonSoft) : theme.panelBorder}`,
+              background: write ? `rgba(220,38,38,${0.3 * level})` : `rgba(248,113,113,${0.12 * level})`,
+              boxShadow: `0 0 ${30 * level}px rgba(220,38,38,${0.48 * level})`,
               opacity: enter,
               transform: `translateY(${(1 - enter) * 40}px)`,
             }}

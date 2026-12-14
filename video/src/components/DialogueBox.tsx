@@ -31,7 +31,7 @@ export const DialogueBox: FC<{schedule: TypedChar[]; startSeconds: number; scene
         padding: `${BOX.paddingY}px ${BOX.paddingX}px`,
         borderRadius: BOX.radius,
         border: `${BOX.border}px solid ${theme.panelBorder}`,
-        background: 'linear-gradient(180deg, rgba(22,31,54,0.95) 0%, rgba(13,19,37,0.95) 100%)',
+        background: 'linear-gradient(180deg, rgba(28,13,18,0.96) 0%, rgba(16,8,11,0.96) 100%)',
         boxShadow: '0 18px 48px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.05)',
         opacity,
         transform: `translateY(${rise}px)`,
@@ -45,7 +45,7 @@ export const DialogueBox: FC<{schedule: TypedChar[]; startSeconds: number; scene
           bottom: 26,
           width: 4,
           borderRadius: '0 3px 3px 0',
-          background: theme.teal,
+          background: theme.crimson,
           opacity: 0.85,
         }}
       />
@@ -74,7 +74,7 @@ export const DialogueBox: FC<{schedule: TypedChar[]; startSeconds: number; scene
               marginLeft: '0.08em',
               verticalAlign: '-0.06em',
               borderRadius: 3,
-              background: theme.tealSoft,
+              background: theme.crimsonSoft,
               opacity: cursorGlow,
             }}
           />

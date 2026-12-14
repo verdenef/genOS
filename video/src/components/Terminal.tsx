@@ -23,9 +23,9 @@ export const Terminal: FC<{title: string; lines: TermLine[]; x: number; y: numbe
               const typing = shown.length < line.text.length;
               return (
                 <div key={i}>
-                  <span style={{color: theme.blueSoft}}>{'> '}</span>
+                  <span style={{color: theme.crimsonSoft}}>{'> '}</span>
                   {shown}
-                  {typing ? <span style={{color: theme.blueSoft}}>▍</span> : null}
+                  {typing ? <span style={{color: theme.crimsonSoft}}>▍</span> : null}
                 </div>
               );
             }

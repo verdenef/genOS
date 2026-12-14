@@ -9,17 +9,18 @@ export const WIDTH = 1920;
 export const HEIGHT = 1080;
 
 export const theme = {
-  bg: '#0b1020',
-  panel: '#121a2e',
-  panelBorder: '#24304d',
-  text: '#e6ebf5',
-  muted: '#8a96b3',
-  blue: '#2563eb',
-  blueSoft: '#60a5fa',
-  teal: '#14b8a6',
-  tealSoft: '#5eead4',
+  bg: '#0b0608',
+  panel: '#150b0e',
+  panelBorder: '#3a1a22',
+  dot: '#4f2530',
+  text: '#f6edef',
+  muted: '#a3858e',
+  crimson: '#dc2626',
+  crimsonDark: '#991b1b',
+  crimsonSoft: '#f87171',
+  rose: '#fda4af',
   green: '#22c55e',
-  red: '#f87171',
+  red: '#fb7185',
   sans: inter.fontFamily,
   mono: mono.fontFamily,
 };

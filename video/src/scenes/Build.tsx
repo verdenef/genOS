@@ -1,6 +1,6 @@
 import type {FC} from 'react';
-import {AbsoluteFill, interpolate} from 'remotion';
-import {ease, pop, useT} from '../anim';
+import {AbsoluteFill} from 'remotion';
+import {ease, snap, useT} from '../anim';
 import {PlanCard} from '../components/PlanCard';
 import {Window} from '../components/Window';
 import {theme} from '../theme';
@@ -35,8 +35,9 @@ const CONTENT_H = DIFF.length * FONT_SIZE * LINE_HEIGHT;
 const MAX_SCROLL = Math.max(0, CONTENT_H - VISIBLE_H);
 
 export const Build: FC = () => {
-  const {t, fps} = useT();
-  const badge = pop(t, 4.2, fps);
+  const {t} = useT();
+  const badgeP = snap(t, 4.2, 0.38);
+  const badgeFade = ease(t, 4.2, 0.16);
   const scroll = ease(t, 5.0, 4.0) * MAX_SCROLL;
   return (
     <AbsoluteFill>
@@ -46,16 +47,18 @@ export const Build: FC = () => {
           position: 'absolute',
           left: 180,
           top: 560,
-          padding: '16px 30px',
-          borderRadius: 40,
-          background: 'rgba(34,197,94,0.15)',
-          border: `3px solid ${theme.green}`,
+          padding: '16px 28px',
+          borderRadius: 14,
+          background: 'linear-gradient(135deg, rgba(22, 11, 14, 0.96), rgba(14, 34, 24, 0.96))',
+          border: `2px solid ${theme.green}`,
+          boxShadow: '0 14px 36px rgba(0,0,0,0.4), 0 0 24px rgba(34,197,94,0.18)',
           color: theme.green,
           fontFamily: theme.sans,
-          fontSize: 44,
-          fontWeight: 800,
-          opacity: Math.min(1, badge * 1.5),
-          transform: `scale(${interpolate(badge, [0, 1], [0.5, 1])})`,
+          fontSize: 34,
+          fontWeight: 700,
+          letterSpacing: '-0.01em',
+          opacity: badgeFade,
+          transform: `translateY(${(1 - badgeP) * 16}px)`,
         }}
       >
         ✓ 12 tests passed

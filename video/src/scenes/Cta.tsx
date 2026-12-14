@@ -19,7 +19,7 @@ export const Cta: FC = () => {
           top: 120,
           padding: '8px 20px',
           borderRadius: 30,
-          background: theme.blue,
+          background: theme.crimson,
           color: '#ffffff',
           fontFamily: theme.sans,
           fontSize: 28,
