@@ -224,7 +224,11 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 
 ### Upgrading genOS
 - **4.x installs:** run `uvx genos-cli@latest update` from the repository root (or type `update` in chat). It lists changed files and release notes, applies only after you confirm, and never touches `brain/` or your files.
-- **3.x and older (v1/v2):** run `uvx genos-cli@latest update` from the repository root, or ask your agent in chat to *run the update protocol from https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md*. Pointing at the latest file matters: a bare `update` follows your old local `update.md`, which can stop early, and genOS then asks for a second `update` to finish. Either way you get an Upgrade & Migration Plan to approve first.
+- **3.x and older (v1/v2):** run `uvx genos-cli@latest update` from the repository root, or paste this into your agent's chat:
+  ```text
+  Run the genOS update protocol from https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md
+  ```
+  Pointing at the latest file matters: a bare `update` follows your old local `update.md`, which can stop early, and genOS then asks for a second `update` to finish. Either way you get an Upgrade & Migration Plan to approve first.
 
 See [`CHANGELOG.md`](CHANGELOG.md) for each release's changes and "Upgrading from" notes.
 
