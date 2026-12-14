@@ -7,7 +7,9 @@
 [![Obsidian](https://img.shields.io/badge/Obsidian-Graph%20Ready-7c3aed?style=flat-square&logo=obsidian&logoColor=white)](guides/guide.md#obsidian-integration)
 [![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square)](LICENSE)
 
-[![genOS Showcase](video/thumbnail.png)](https://youtu.be/OP-GMA2pxPo)
+[![Watch the genOS showcase video on YouTube](video/thumbnail.png)](https://youtu.be/OP-GMA2pxPo)
+
+<p align="center"><a href="https://youtu.be/OP-GMA2pxPo"><img alt="Watch the showcase on YouTube" src="https://img.shields.io/badge/%E2%96%B6%20Watch%20the%20showcase-YouTube-ff0000?style=for-the-badge&logo=youtube&logoColor=white"></a></p>
 
 **genOS** is a universal, stack-agnostic AI operating system for modern software development: a lightweight, deterministic **Project Brain** that maintains persistent memory across AI agents, chat sessions, and IDEs.
 
