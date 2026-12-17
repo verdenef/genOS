@@ -9,6 +9,7 @@ from pathlib import Path
 
 from genos_cli import kernel, profile_hashes, scaffold, update
 from genos_cli.kernel import KERNEL, GenosError, framework_version
+from genos_fixtures import link_dir
 
 
 def set_version(agents: Path, version: str) -> None:
@@ -234,17 +235,17 @@ class TestPlanUpdate(UpdateCase):
                 raise OSError("boom")
         self.assertFalse(txn2.backup_dir.exists())
 
-    def test_apply_update_survives_commonpath_valueerror(self):
-        set_version(self.genos / "AGENTS.md", "3.3")
-        doctor_md = self.genos / "guides" / "prompts" / "doctor.md"
-        doctor_md.write_text("old\n", encoding="utf-8")
-        plan = update.plan_update(self.root)
-        with unittest.mock.patch.object(update.os.path, "commonpath", side_effect=ValueError("Paths don't have the same drive")):
-            try:
-                update.apply_update(plan)
-            except GenosError:
-                pass
-        self.assertEqual(doctor_md.read_bytes(), (KERNEL / "guides" / "prompts" / "doctor.md").read_bytes())
+    def test_update_through_a_linked_discovery_directory_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp).resolve() / "agents"
+            shutil.move(str(self.root / ".agents"), str(shared))
+            link_dir(shared, self.root / ".agents")
+            skill = next(shared.rglob("SKILL.md"))
+            skill.write_bytes(b"shared by another project")
+            with self.assertRaisesRegex(GenosError, "outside"):
+                update.apply_update(update.plan_update(self.root))
+            self.assertEqual(skill.read_bytes(), b"shared by another project")
+            os.unlink(self.root / ".agents") if (self.root / ".agents").is_symlink() else os.rmdir(self.root / ".agents")
 
     def test_unlink_of_symlink_removes_link_not_target_and_rollback_restores_link(self):
         target = self.root / "outside-target.txt"

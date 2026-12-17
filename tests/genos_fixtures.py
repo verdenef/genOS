@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 from genos_cli.kernel import load_script
@@ -23,6 +25,16 @@ M2_SECTION = (
     "- **Deliverables:**\n  - `bye.py` printing `Bye, genOS`.\n"
     "- **Completion criteria:**\n  - `python bye.py` prints `Bye, genOS`.\n- **Dependencies:** M1\n- **Systems:** none"
 )
+
+
+def link_dir(target: Path, link: Path) -> None:
+    """A directory symlink, or a junction on Windows without the symlink privilege."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        if os.name != "nt":
+            raise
+        subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(target)], check=True, capture_output=True)
 
 
 def _text(path: Path) -> str:

@@ -143,7 +143,7 @@ Expected: `OK: brain structural validation passed.` and an overhead total under 
 - Produces: `FileTransaction._contained(requested: Path, resolved: Path) -> Path` (raises `GenosError`); `UpdatePlan.root: Path` as the first field; test helper `genos_fixtures.link_dir(target: Path, link: Path) -> None`.
 - Removes: the `commonpath` root in `apply_update` and the test that pinned it. That root was computed from the already-resolved destinations, so it moved outside the project along with the link.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/tests/genos_fixtures.py b/tests/genos_fixtures.py
@@ -292,14 +292,14 @@ index 6b0b0a9..fcab38c 100644
          target = self.root / "outside-target.txt"
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest tests/test_kernel.py tests/test_update.py -q
 ```
 Expected: `test_linked_parent_directory_is_refused`, `test_traversal_is_refused` and `test_update_through_a_linked_discovery_directory_is_refused` fail with `GenosError not raised`. On Windows without the symlink privilege the two `final_symlink` tests skip; on Linux the one that leaves the root also fails.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ````diff
 diff --git a/src/genos_cli/kernel.py b/src/genos_cli/kernel.py
@@ -403,11 +403,11 @@ index 8eab728..f262fc8 100644
              txn.copy(change.src, change.dst)
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/genos_cli/kernel.py src/genos_cli/update.py tests/genos_fixtures.py tests/test_kernel.py tests/test_update.py

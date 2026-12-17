@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,6 +46,7 @@ class Change(NamedTuple):
 
 @dataclass
 class UpdatePlan:
+    root: Path
     genos: Path
     installed: str
     bundled: str
@@ -106,7 +106,7 @@ def plan_update(root: Path) -> UpdatePlan:
         else:
             changes.append(Change("changed", src, dst))
     obsolete = [genos / rel for rel in OBSOLETE if (genos / rel).is_file()]
-    return UpdatePlan(genos, installed, bundled, changes, shielded, obsolete, profile_conflicts)
+    return UpdatePlan(root, genos, installed, bundled, changes, shielded, obsolete, profile_conflicts)
 
 
 def apply_update(plan: UpdatePlan, *, keep_profiles: bool = False, overwrite_profiles: bool = False) -> None:
@@ -124,12 +124,7 @@ def apply_update(plan: UpdatePlan, *, keep_profiles: bool = False, overwrite_pro
             "Move custom overrides to profiles/local/, or pass --keep-profiles / --overwrite-profiles."
         )
     to_write = [*plan.changes, *(plan.profile_conflicts if overwrite_profiles else [])]
-    tracked = [str(plan.genos.resolve()), *(str(c.dst.resolve()) for c in to_write), *(str(p.resolve()) for p in plan.obsolete)]
-    try:
-        common = Path(os.path.commonpath(tracked))
-    except ValueError:  # resolved paths on different drives (junction/symlink): fall back to the install dir
-        common = plan.genos.resolve()
-    with FileTransaction(common) as txn:
+    with FileTransaction(plan.root) as txn:
         # AGENTS.md (the version line) goes last, so an interrupted update still plans as outdated.
         for change in sorted(to_write, key=lambda c: c.dst == plan.genos / "AGENTS.md"):
             txn.copy(change.src, change.dst)

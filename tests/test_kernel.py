@@ -1,11 +1,65 @@
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from genos_cli import kernel
+from genos_fixtures import link_dir
 
 REPO = Path(__file__).resolve().parents[1]
+
+
+class TestTransactionContainment(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        base = Path(self._tmp.name).resolve()
+        self.root, self.outside = base / "root", base / "outside"
+        self.root.mkdir()
+        self.outside.mkdir()
+        self.sentinel = self.outside / "s.txt"
+        self.sentinel.write_bytes(b"ORIG")
+
+    def refused(self, action):
+        with self.assertRaisesRegex(kernel.GenosError, "outside"):
+            with kernel.FileTransaction(self.root) as txn:
+                txn.write_bytes(self.root / "first.txt", b"x")
+                action(txn)
+        self.assertEqual(self.sentinel.read_bytes(), b"ORIG")
+        self.assertEqual([p.name for p in self.outside.iterdir()], ["s.txt"])
+        self.assertFalse((self.root / "first.txt").exists())
+
+    def test_linked_parent_directory_is_refused(self):
+        link_dir(self.outside, self.root / "d")
+        self.refused(lambda t: t.write_bytes(self.root / "d" / "s.txt", b"NEW"))
+        self.refused(lambda t: t.write_bytes(self.root / "d" / "sub" / "new.txt", b"NEW"))
+        self.refused(lambda t: t.unlink(self.root / "d" / "s.txt"))
+        self.refused(lambda t: t.rmdir_if_empty(self.root / "d"))
+
+    def test_traversal_is_refused(self):
+        self.refused(lambda t: t.write_bytes(self.root / ".." / "outside" / "s.txt", b"NEW"))
+        self.refused(lambda t: t.unlink(self.root / ".." / "outside" / "s.txt"))
+
+    def test_final_symlink_leaving_the_root_is_refused(self):
+        for name, target in (("f.txt", self.sentinel), ("dangling.txt", self.outside / "new.txt")):
+            try:
+                os.symlink(target, self.root / name)
+            except OSError:
+                self.skipTest("symlinks unavailable")
+            self.refused(lambda t, name=name: t.write_bytes(self.root / name, b"NEW"))
+
+    def test_final_symlink_inside_the_root_updates_the_real_file_and_keeps_the_link(self):
+        real, link = self.root / "AGENTS.md", self.root / "CLAUDE.md"
+        real.write_bytes(b"old")
+        try:
+            os.symlink("AGENTS.md", link)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        with kernel.FileTransaction(self.root) as txn:
+            txn.write_bytes(link, b"new")
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(real.read_bytes(), b"new")
 
 
 class TestKernel(unittest.TestCase):

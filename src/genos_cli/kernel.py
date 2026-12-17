@@ -45,6 +45,10 @@ class FileTransaction:
     files are restored byte-for-byte, and directories it created are removed again; the
     triggering exception then propagates unchanged. If rollback itself hits an OSError, a
     RollbackError (chained to the trigger) names what failed and keeps the backups.
+
+    Every path is resolved and must stay under root: a symlink, junction, or '..' that leaves root
+    raises GenosError. A link that stays under root is followed, so its target is what changes.
+    Limits: rollback runs on exceptions, not after a killed process, and paths are checked just before use, which does not stop another process racing this one.
     """
 
     def __init__(self, root: Path) -> None:
@@ -80,13 +84,16 @@ class FileTransaction:
             self._record_missing_parents(dst)
             self._created_files.append(dst)
 
-    @staticmethod
-    def _key(dst: Path) -> Path:
-        """Resolve only the parent so a symlinked destination is addressed as itself, not its target."""
-        return dst.parent.resolve() / dst.name
+    def _contained(self, requested: Path, resolved: Path) -> Path:
+        if self.root not in resolved.parents:
+            raise GenosError(
+                f"refusing to change {requested}: it resolves to {resolved}, outside {self.root} "
+                "(a symlink, junction, or '..'). Replace the link with a real directory or file, then re-run."
+            )
+        return resolved
 
     def write_bytes(self, dst: Path, data: bytes) -> None:
-        dst = self._key(dst)
+        dst = self._contained(dst, dst.resolve())
         self._backup_existing(dst)
         dst.parent.mkdir(parents=True, exist_ok=True)
         dst.write_bytes(data)
@@ -95,7 +102,8 @@ class FileTransaction:
         self.write_bytes(dst, src.read_bytes())
 
     def unlink(self, dst: Path) -> None:
-        dst = self._key(dst)
+        # Resolve only the parent: a symlink is removed as itself, never its target.
+        dst = self._contained(dst, dst.parent.resolve() / dst.name)
         if dst.is_symlink():
             if dst not in self._links:
                 self._links[dst] = os.readlink(dst)
@@ -105,7 +113,7 @@ class FileTransaction:
             dst.unlink()
 
     def rmdir_if_empty(self, directory: Path) -> None:
-        directory = directory.resolve()
+        directory = self._contained(directory, directory.resolve())
         if directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
             self._removed_dirs.append(directory)
