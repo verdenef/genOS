@@ -843,7 +843,7 @@ def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
     """Repo-root-relative changed paths: staged + unstaged + untracked (WORKING), the index only (STAGED), or the diff against a rev/range."""
     try:
         if rev == "STAGED":
-            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached"))
+            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached", "--ignore-submodules=none"))
         elif rev == "WORKING":
             staged = _git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached")
             unstaged = _git_out(repo_root, "diff", "--name-status", "-M", "-z")
@@ -858,9 +858,29 @@ def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
 
 
 def _unstaged_brain_files(repo_root: Path, brain_rel: str) -> list[str]:
-    """Brain files whose working-tree content is not what the index holds (modified, deleted, or untracked)."""
+    """Brain files whose working-tree content is not, or may not be, what the index holds."""
     raw = _git_out(repo_root, "ls-files", "--modified", "--deleted", "--others", "--exclude-standard", "-z", "--", brain_rel)
-    return sorted({name for name in raw.decode("utf-8", "replace").split("\0") if name})
+    names = {name for name in raw.decode("utf-8", "replace").split("\0") if name}
+    # Git stays silent about ignored files and assume-unchanged/skip-worktree entries; only tag 'H' is a plain index entry.
+    listed = _git_out(repo_root, "ls-files", "-v", "-z", "--", brain_rel).decode("utf-8", "replace").split("\0")
+    tags = {entry[2:]: entry[0] for entry in listed if entry}
+    names |= {name for name, tag in tags.items() if tag != "H"}
+    brain = repo_root / brain_rel
+    on_disk = (brain / "20_PROGRESS.yaml", *brain.glob("*.md"), *(brain / "systems").rglob("*.md"))
+    names |= {path.relative_to(repo_root).as_posix() for path in on_disk if path.is_file()} - tags.keys()
+    return sorted(names)
+
+
+def _is_nested_sidecar(genos: Path) -> bool:
+    """True when genos is a plain repository inside the project repository that points at it as its sidecar."""
+    pointer = genos.parent / "AGENTS.md"
+    if not (genos / ".git").is_dir():  # a submodule or worktree has a .git file
+        return False
+    try:
+        _git_out(genos.parent, "rev-parse", "--show-toplevel")
+    except (OSError, subprocess.CalledProcessError):
+        return False  # no outer repository, so no commit is missed
+    return pointer.is_file() and f"{genos.name}/AGENTS.md" in pointer.read_text(encoding="utf-8", errors="replace")
 
 
 def _owners(path: str, sys_refs: dict[str, set[str]]) -> list[str]:
@@ -906,9 +926,13 @@ def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[lis
         if not changed:
             return ["scope: nothing is staged"], []
         # Scope and Runtime References are read from disk, so disk must match the commit being checked.
-        unstaged = _unstaged_brain_files(repo_root, brain_rel) if brain_prefix else []
+        if not brain_prefix:
+            return [f"scope: the brain {brain_res} is not part of the repository {root_res}, so the commit cannot hold it"], []
+        if brain_res.parent == root_res and _is_nested_sidecar(root_res):
+            return [f"scope: {root_res} is its own Git repository, so this does not check the project's commit; track {root_res.name}/ in the project's repository instead (keep a copy of its history first)"], []
+        unstaged = _unstaged_brain_files(repo_root, brain_rel)
         if unstaged:
-            issues.append(f"scope: unstaged brain changes; stage or revert them first: {', '.join(unstaged)}")
+            issues.append(f"scope: unstaged brain changes, or brain files git ignores or is told to skip; stage or revert them first: {', '.join(unstaged)}")
 
     for f in changed:
         if brain_prefix and f.startswith(brain_prefix + "systems/"):
@@ -1113,7 +1137,7 @@ def main(argv: list[str] | None = None) -> int:
         for line in cov_report:
             print(line)
         with contextlib.suppress(ValueError):  # coverage() already reported a git failure
-            other = uninspected_types(args.repo_root or _git_toplevel(args.brain), args.brain.resolve().parent)
+            other = uninspected_types(_git_toplevel(args.repo_root or args.brain), args.brain.resolve().parent)
             if other:
                 print(f"NOTE: coverage inspects code files only; not inspected: {', '.join(other)}")
         issues += cov_issues

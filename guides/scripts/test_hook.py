@@ -135,6 +135,68 @@ class TestHook(unittest.TestCase):
                 self.assertEqual(names, ["pre-commit"])
                 self.assertEqual(original.read_bytes(), b"#!/bin/sh\nexit 0\n")
 
+    def test_interrupt_after_the_swap_keeps_the_chained_original(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        (self.hooks / "pre-commit").write_bytes(b"#!/bin/sh\nexit 0\n")
+        script = self.repo / "genOS" / "guides" / "scripts" / "hook.py"
+        real_replace = os.replace
+
+        def swap_then_interrupt(src, dst):
+            real_replace(src, dst)
+            raise KeyboardInterrupt
+
+        with mock.patch.object(hook, "__file__", str(script)), mock.patch.object(hook.os, "replace", swap_then_interrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                hook.install(self.repo)
+        self.assertEqual((self.hooks / hook.CHAINED).read_bytes(), b"#!/bin/sh\nexit 0\n")
+
+    def test_install_killed_after_the_chain_copy_can_be_rerun(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        for name in ("pre-commit", hook.CHAINED):
+            (self.hooks / name).write_bytes(b"#!/bin/sh\nexit 0\n")
+        done = self.install()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn(hook.MARKER, (self.hooks / "pre-commit").read_text(encoding="utf-8"))
+        self.assertEqual((self.hooks / hook.CHAINED).read_bytes(), b"#!/bin/sh\nexit 0\n")
+
+    def test_hooks_folder_linked_outside_the_repository_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            shared = Path(tmp).resolve()
+            (shared / "pre-commit").write_bytes(b"#!/bin/sh\nexit 0\n")
+            shutil.rmtree(self.hooks, ignore_errors=True)
+            try:
+                os.symlink(shared, self.hooks, target_is_directory=True)
+            except OSError:
+                if os.name != "nt":
+                    raise
+                subprocess.run(["cmd", "/c", "mklink", "/J", str(self.hooks), str(shared)], check=True, capture_output=True)
+            done = self.install()
+            self.assertNotEqual(done.returncode, 0)
+            self.assertIn("outside this repository", done.stdout + done.stderr)
+            self.assertEqual([p.name for p in shared.iterdir()], ["pre-commit"])
+            self.assertEqual((shared / "pre-commit").read_bytes(), b"#!/bin/sh\nexit 0\n")
+            os.unlink(self.hooks) if self.hooks.is_symlink() else os.rmdir(self.hooks)
+
+    def test_install_works_from_a_linked_worktree(self):
+        # Also when the main checkout links .git/hooks to a folder it tracks.
+        tracked = self.repo.resolve() / "githooks"
+        tracked.mkdir()
+        shutil.rmtree(self.hooks, ignore_errors=True)
+        try:
+            os.symlink(tracked, self.hooks, target_is_directory=True)
+        except OSError:
+            if os.name != "nt":
+                raise
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(self.hooks), str(tracked)], check=True, capture_output=True)
+        git(self.repo, "add", "-A")
+        git(self.repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base")
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp).resolve() / "tree"
+            git(self.repo, "worktree", "add", "-q", str(tree))
+            done = subprocess.run([sys.executable, "genOS/guides/scripts/hook.py", "install"], cwd=tree, env=GIT_ENV, capture_output=True, text=True)
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertTrue((self.hooks / "pre-commit").is_file())
+
     def test_core_hooks_path_is_refused(self):
         shared = self.repo / "shared-hooks"
         shared.mkdir()

@@ -93,7 +93,7 @@ Iterate through the batch one task at a time. For each item:
    - If any deterministic check or QA audit finding fails:
      - Attempt 1: Diagnose and patch the defect, then re-run deterministic checks and QA review.
      - Attempt 2: Re-test and apply a targeted fix if a secondary error occurs.
-     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, stash the attempt or leave it uncommitted and say so (never commit it as finished work), halt the batch run immediately, and report the issue to the human with QA Mode and verification commands and exit codes.
+     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, leave the attempt uncommitted and say so (never commit it as finished work, and never stash it: a stash also removes the `blocked` record), halt the batch run immediately, and report the issue to the human with QA Mode and verification commands and exit codes.
    - Scope-check failures (including `not mapped by any system's Runtime References`) and Batch Scope Contract re-approval conditions are not self-healable: halt and ask the human. Never widen `systems_in_scope`, system `Runtime References`, or `## Excluded Paths` to make `--scope` pass. If the human approves an exception, make the narrowest change that covers it (one path, or one system for this task only) and record the path, the reason, and that the human approved it in `session_summary`.
 
 ---
@@ -119,8 +119,9 @@ A task is **done only when one commit contains its code, its tests, and its brai
 
 Judge progress by committed state, not by what the files on disk or an earlier chat say:
 
-- **Task ID in a commit on this branch, and that commit's `working_on` no longer lists it:** done. Continue with the task `working_on` names.
-- **Anything uncommitted:** that task is **not done**, even if the brain on disk already says it is. Re-run Step B (checks and QA) on the uncommitted work, then Phase 3 from step 1.
+- **A commit on this branch names the task ID and records its completion** (backlog item under `## Done`, roadmap milestone `done`, or the deliverable named as completed in `session_summary`): done. Continue with the task `working_on` names. A commit that only mentions the ID (a plan, a `blocked` note) is not completion.
+- **Task listed under `blocked`:** not done. Ask the human before retrying it.
+- **Anything uncommitted:** that task is **not done**, even if the brain on disk already says it is. If the implementation is incomplete, finish Step A first. Re-run Step B (checks and QA) on the uncommitted work, then Phase 3 from step 1.
 - **You cannot tell which task the uncommitted work belongs to:** halt and ask the human. Do not discard, stash, or commit it.
 
 ---

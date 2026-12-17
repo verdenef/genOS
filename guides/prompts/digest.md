@@ -43,7 +43,7 @@ Turn an existing codebase into brain system files that hold design-level facts a
 - Write one file per approved system, copied from `brain/systems/SYSTEM.md`. In a hybrid code + paper repository, use a category folder (e.g. `brain/systems/code/`).
 - **Purpose, Responsibilities:** facts you can point to.
 - **Dependencies:** `[[SystemName]]` wikilinks.
-- **Runtime References:** paths that exist: every source area the system owns (`--coverage` reads this section) plus its entry points. Backtick only paths; `--coverage` and the checker read backticked spans as paths.
+- **Runtime References:** paths that exist: every source area the system owns (`--coverage` reads this section) plus its entry points. Every path in this section claims ownership for `--scope`, even inside a description, so do not mention another system's paths here. Backtick only paths; `--coverage` and the checker read backticked spans as paths.
 - **Status:** `active` if the git log or the human shows ongoing work in it; otherwise `stable`.
 - **Invariants:** at least one rule the code enforces (validations, guards, asserts), each ending with `(inferred from code; confirm)`. If a system has none, propose a merge to the human and get the map re-approved; never invent one, and never exclude production code to avoid this.
 - **Notes:** only non-obvious quirks. **Future Changes:** only what the human names; otherwise `None known.`

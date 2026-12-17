@@ -1,6 +1,6 @@
 # genOS Kernel
 
-> **Framework Version:** 4.3
+> **Framework Version:** 4.4
 
 Every AI agent in this repository must follow this file. Read it before any other project file.
 

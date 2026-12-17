@@ -1,5 +1,18 @@
 # genOS Changelog
 
+## 4.4 (2026-12-17)
+- **`genos init` and `genos update` stay inside your project:** a path that leaves the repository through a symlink, a Windows junction or `..` is refused, and nothing is changed. Before, a linked `.agents/` let them write into, or delete from, the folder it pointed to. Links that stay inside the repository still work. `init --hook` and `hook.py install` likewise refuse a `.git/hooks` folder that is linked outside the repository.
+- **Interrupted installs can be re-run:** files are swapped in whole, never half-written, and `init` marks the install complete last. If the process is killed, run the same command again. This covers a killed process, not power loss or disk failure. On Linux and macOS a read-only genOS file is now replaced (keeping its mode) instead of failing.
+- **Hook install keeps your hook:** if installing the pre-commit hook fails, your original hook stays active.
+- **`--scope` is stricter (DEC-024):** the most specific Runtime Reference owns a file, and a file that several systems list equally specifically needs all of them in `systems_in_scope`. In 4.3, one was enough.
+- **`--scope STAGED`:** checks exactly what `git commit` would record. It fails if nothing is staged, or if the brain on disk is not what the commit would hold (unstaged, untracked, ignored or skipped files, or a `genOS/` that is its own Git repository inside your project's).
+- **`batch` makes one commit per task:** code, tests and brain updates go together, so an interrupted batch can no longer leave finished code with a stale brain. The scope check is mandatory: `batch` stops and asks before coding when its systems have no Runtime References for the work.
+- **`--coverage` says what it skipped:** a `NOTE:` line counts the file types it does not inspect.
+
+### Upgrading from 4.3
+
+Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat. No brain changes (`schema_version: 3`). If `genos update` refuses a linked folder, replace the link with a real folder and run it again. If `--scope` now reports a shared file, add its other owner to `systems_in_scope` or give the file a more specific Runtime Reference.
+
 ## 4.3 (2026-12-15)
 - **Custom profiles belong in `profiles/local/<name>/`:** `genos update` and chat `update` never read, overwrite, or delete `profiles/local/`. Move any profile you edited there; editing a shipped `profiles/<name>/` file now leads to the conflict prompt below on every update.
 - **Update notices (DEC-023):** `doctor.py --check-update` checks PyPI for a newer `genos-cli`, cached for 24 hours in your OS user cache (1.5 s timeout, silent when offline, skipped with `--template`, in `CI`, or with `GENOS_NO_UPDATE_CHECK`). `kickoff` and `doctor` run it; interactive `genos doctor` checks by default (`--no-check-update` turns it off), and `genos update` on a terminal warns when PyPI has a newer release than the CLI you ran. `AGENTS.md` did not grow.

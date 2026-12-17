@@ -113,10 +113,11 @@ def _install_shim(hook: Path, shim: str, chained: Path | None) -> None:
             shutil.copy2(hook, chained, follow_symlinks=False)
         os.replace(tmp, hook)
     except BaseException:
-        for leftover in (tmp, chained):
-            if leftover:
-                with contextlib.suppress(OSError):
-                    leftover.unlink()
+        if tmp.exists():  # not swapped yet; after the swap, chained is the only copy of the original
+            for leftover in (chained, tmp):
+                if leftover:
+                    with contextlib.suppress(OSError):
+                        leftover.unlink()
         raise
 
 
@@ -133,6 +134,10 @@ def install(repo: Path) -> str:
             f"Add `python {script} run` to that hook manager's pre-commit step instead."
         )
     hooks = (repo / _git(repo, "rev-parse", "--git-path", "hooks").strip()).resolve()
+    git_dir = (repo / _git(repo, "rev-parse", "--git-common-dir").strip()).resolve()
+    allowed = [repo.resolve(), git_dir, *([git_dir.parent] if git_dir.name == ".git" else [])]  # the last is a worktree's main checkout
+    if not any(folder in hooks.parents for folder in allowed):
+        raise SystemExit(f"FAIL: the hooks folder is a link to {hooks}, outside this repository; other projects may share it. Replace the link with a real folder, then re-run install.")
     hooks.mkdir(parents=True, exist_ok=True)
     hook = hooks / "pre-commit"
     shim = SHIM.format(marker=MARKER, chained=CHAINED, python=Path(sys.executable).as_posix(), script=script)
@@ -141,7 +146,7 @@ def install(repo: Path) -> str:
             _install_shim(hook, shim, None)  # refresh the recorded Python path
             return f"already installed (shim refreshed): {hook}"
         chained = hooks / CHAINED
-        if chained.exists():
+        if chained.exists() and chained.read_bytes() != hook.read_bytes():  # identical: an install killed before the swap
             raise SystemExit(f"FAIL: {chained} already exists; merge it by hand, then re-run install.")
         _install_shim(hook, shim, chained)
         message = f"installed {hook} (existing hook chained as {CHAINED})"

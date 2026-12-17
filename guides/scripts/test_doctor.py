@@ -1287,6 +1287,76 @@ class TestScope(unittest.TestCase):
         issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
         self.assertTrue(any("unstaged brain changes" in i and "Core.md" in i for i in issues), issues)
 
+    def test_staged_scope_refuses_brain_files_the_commit_does_not_hold(self):
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        self.git("add", "-A")
+        # An ignored system doc would otherwise grant ownership from outside the commit.
+        local = self.brain / "systems" / "Local.md"
+        local.write_text("# Local\n\n## Runtime References\n- `billing/pay.py`\n", encoding="utf-8")
+        (self.root / ".git" / "info" / "exclude").write_text("Local.md\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("Local.md" in i for i in issues), issues)
+        local.unlink()
+        for flag in ("assume-unchanged", "skip-worktree"):
+            with self.subTest(flag=flag):
+                progress = (self.brain / "20_PROGRESS.yaml").relative_to(self.root).as_posix()
+                self.git("update-index", f"--{flag}", progress)
+                issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+                self.assertTrue(any("20_PROGRESS.yaml" in i for i in issues), issues)
+                self.git("update-index", f"--no-{flag}", progress)
+        self.assertEqual(doctor.check_scope(self.brain, self.root, rev="STAGED")[0], [])
+
+    def test_staged_scope_sees_a_submodule_bump_marked_ignore_all(self):
+        self.git("config", "submodule.sub.ignore", "all")
+        (self.root / ".gitmodules").write_text('[submodule "sub"]\n\tpath = billing/sub\n\turl = ./x\n\tignore = all\n', encoding="utf-8")
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        self.git("add", "api")
+        self.git("update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + ",billing/sub")
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("billing/sub" in i for i in issues), issues)
+
+    def test_staged_scope_refuses_a_sidecar_that_is_its_own_git_repository(self):
+        genos = self.brain.parent
+        self.assertNotEqual(genos, self.root)
+        (self.root / "AGENTS.md").write_text("Read genOS/AGENTS.md\n", encoding="utf-8")
+        for args in (("init", "-q"), ("add", "-A")):
+            subprocess.run(["git", "-C", str(genos), *args], check=True, capture_output=True)
+        issues, _ = doctor.check_scope(self.brain, genos, rev="STAGED")
+        self.assertTrue(any("its own Git repository" in i for i in issues), issues)
+        self.assertFalse(any("remove" in i or "delete" in i for i in issues), issues)  # that .git may hold the only brain history
+        # A submodule has a .git file: a root install used as one is checked normally.
+        (genos / ".git").rename(self.root / "moved.git")
+        (genos / ".git").write_text(f"gitdir: {(self.root / 'moved.git').as_posix()}\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, genos, rev="STAGED")
+        self.assertFalse(any("its own Git repository" in i for i in issues), issues)
+
+    def test_staged_scope_allows_a_genos_repository_in_a_project_without_git(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp).resolve()
+            brain = make_brain(project)
+            (project / "AGENTS.md").write_text("Read genOS/AGENTS.md\n", encoding="utf-8")
+            for args in (("init", "-q"), ("add", "-A")):
+                subprocess.run(["git", "-C", str(brain.parent), *args], check=True, capture_output=True)
+            issues, _ = doctor.check_scope(brain, brain.parent, rev="STAGED")
+            self.assertFalse(any("its own Git repository" in i for i in issues), issues)
+
+    def test_staged_scope_refuses_ignored_or_sparse_brain_files(self):
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        self.git("add", "-A")
+        billing = self.brain / "systems" / "Billing.md"
+        rel = billing.relative_to(self.root).as_posix()
+        self.git("update-index", "--skip-worktree", rel)  # what sparse checkout does: in the commit, not on disk
+        text = billing.read_bytes()
+        billing.unlink()
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("Billing.md" in i for i in issues), issues)
+        self.git("update-index", "--no-skip-worktree", rel)
+        billing.write_bytes(text)
+        (self.root / ".git" / "info" / "exclude").write_text("40_BACKLOG.md\n", encoding="utf-8")
+        self.git("rm", "-q", "--cached", "--ignore-unmatch", (self.brain / "40_BACKLOG.md").relative_to(self.root).as_posix())
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("40_BACKLOG.md" in i for i in issues), issues)
+
     def test_repo_root_subfolder_reports_untracked_sibling_outside_scope(self):
         (self.root / "other").mkdir()
         (self.root / "other" / "new.py").write_text("x = 1\n", encoding="utf-8")

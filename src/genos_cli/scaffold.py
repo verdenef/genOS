@@ -66,7 +66,7 @@ def init(root: Path, sidecar: bool) -> list[str]:
         owned.append((KERNEL / "templates" / "sidecar.gitignore", genos / ".gitignore"))
     ours = {dst for _, dst in owned}
     conflicts = {dst for src, dst in owned if dst.exists() and not (dst.is_file() and src.is_file() and dst.read_bytes() == src.read_bytes())}
-    if brain.exists() and not any(path in ours for path in brain.rglob("*")):
+    if brain.exists() and not brain.is_dir():
         conflicts.add(brain)
     conflicts |= {p for p in brain.rglob("*") if p.is_file() and p not in ours and not p.name.endswith(TMP_SUFFIX)}
     if conflicts:

@@ -49,7 +49,7 @@ def _write_atomic(dst: Path, data: bytes) -> None:
     try:
         with open(tmp, "xb") as handle:  # exclusive create never follows a link planted at tmp
             handle.write(data)
-        if dst.exists():
+        if dst.exists() and os.name != "nt":  # Windows has only a read-only bit, which would make tmp undeletable
             shutil.copymode(dst, tmp)
         os.replace(tmp, dst)
     except BaseException:

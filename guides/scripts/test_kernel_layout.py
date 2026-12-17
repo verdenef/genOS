@@ -122,6 +122,11 @@ class TestKernelLayout(unittest.TestCase):
         self.assertNotIn("scope: not run", batch)
         self.assertIn("Missing references never count as permission", batch)
         self.assertNotIn("before updating brain handoff state", batch)
+        resume = batch[batch.index("### Resuming an interrupted batch") : batch.index("## Phase 4")]
+        self.assertIn("A commit that only mentions the ID", resume)  # planning and blocked-task commits are not completion
+        self.assertIn("listed under `blocked`", resume)
+        self.assertIn("finish Step A first", resume)
+        self.assertIn("leave the attempt uncommitted", batch)  # a stash would take the `blocked` record with it
 
 
 if __name__ == "__main__":

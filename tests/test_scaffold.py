@@ -55,9 +55,12 @@ class TestInit(ScaffoldCase):
         self.assertEqual([p.name for p in self.root.iterdir()], ["CHANGELOG.md"])
 
     def test_existing_brain_aborts(self):
-        (self.root / "genOS" / "brain").mkdir(parents=True)
-        with self.assertRaises(GenosError):
+        project = self.root / "genOS" / "brain" / "00_PROJECT.md"
+        project.parent.mkdir(parents=True)
+        project.write_text("# My project\n", encoding="utf-8")
+        with self.assertRaisesRegex(GenosError, "already exist"):
             scaffold.init(self.root, sidecar=True)
+        self.assertEqual(project.read_text(encoding="utf-8"), "# My project\n")
         self.assertFalse((self.root / "genOS" / "AGENTS.md").exists())
 
     def test_existing_claude_md_keeps_content_and_gains_pointer(self):
@@ -154,6 +157,24 @@ class TestInterruptedInit(ScaffoldCase):
                     self.assertIsNone(scaffold.find_install(root))
                     scaffold.init(root, sidecar=sidecar)
                     self.assertIsNotNone(scaffold.find_install(root))
+
+    def test_init_killed_before_its_first_brain_file_can_be_rerun(self):
+        for leftover in (None, ".00_PROJECT.md.genos-tmp"):
+            with self.subTest(leftover=leftover), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp).resolve()
+                brain = root / "genOS" / "brain"
+                brain.mkdir(parents=True)
+                if leftover:
+                    (brain / leftover).write_bytes(b"half")
+                scaffold.init(root, sidecar=True)
+                self.assertIsNotNone(scaffold.find_install(root))
+                self.assertEqual(list(brain.rglob("*.genos-tmp")), [])
+
+    def test_a_file_named_brain_blocks_init(self):
+        (self.root / "brain").write_text("mine\n", encoding="utf-8")
+        with self.assertRaisesRegex(GenosError, "already exist"):
+            scaffold.init(self.root, sidecar=False)
+        self.assertEqual([p.name for p in self.root.iterdir()], ["brain"])
 
     def test_existing_brain_content_still_blocks_init(self):
         note = self.root / "genOS" / "brain" / "systems" / "Mine.md"

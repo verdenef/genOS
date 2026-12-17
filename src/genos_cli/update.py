@@ -130,7 +130,9 @@ def apply_update(plan: UpdatePlan, *, keep_profiles: bool = False, overwrite_pro
             txn.copy(change.src, change.dst)
         for path in plan.obsolete:
             txn.unlink(path)
-        txn.rmdir_if_empty(plan.genos / "guides" / "plans")
+        plans = plan.genos / "guides" / "plans"
+        if any(path.parent == plans for path in plan.obsolete):
+            txn.rmdir_if_empty(plans)
         if framework_version(plan.genos / "AGENTS.md") != plan.bundled:
             raise GenosError("post-update validation failed: installed AGENTS.md version did not match bundled kernel")
 

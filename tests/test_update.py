@@ -247,6 +247,15 @@ class TestPlanUpdate(UpdateCase):
             self.assertEqual(skill.read_bytes(), b"shared by another project")
             os.unlink(self.root / ".agents") if (self.root / ".agents").is_symlink() else os.rmdir(self.root / ".agents")
 
+    def test_linked_plans_folder_with_nothing_obsolete_does_not_block_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            set_version(self.genos / "AGENTS.md", "3.3")
+            plans = self.genos / "guides" / "plans"
+            link_dir(Path(tmp).resolve(), plans)
+            update.apply_update(update.plan_update(self.root))
+            self.assertTrue(plans.is_dir())
+            os.unlink(plans) if plans.is_symlink() else os.rmdir(plans)
+
     def test_killed_update_is_finished_by_running_update_again(self):
         set_version(self.genos / "AGENTS.md", "3.3")
         for rel in ("guides/prompts/doctor.md", "guides/prompts/update.md"):
@@ -435,7 +444,7 @@ class TestChangelogSince(unittest.TestCase):
     def test_real_changelog_shows_patch_notes_to_a_4_1_install(self):
         text = (Path(__file__).resolve().parents[1] / "CHANGELOG.md").read_text(encoding="utf-8")
         notes = update.changelog_since(text, "4.1")
-        self.assertTrue(notes.startswith("## 4.3"), notes[:40])
+        self.assertTrue(notes.startswith("## 4.4"), notes[:40])
         self.assertIn("## 4.2", notes)
         self.assertIn("## 4.1.1", notes)
         self.assertNotIn("## 4.1 (", notes)

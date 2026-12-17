@@ -213,7 +213,7 @@ Install genOS into a `genOS/` subfolder in this repository from https://github.c
 ```
 
 #### Option B: Manual Download *(for sandboxed or offline setups)*
-1. Download or clone `verdenef/genOS` into your repository (either at root or inside a `genOS/` subfolder).
+1. Download or clone `verdenef/genOS` into your repository (either at root or inside a `genOS/` subfolder). If you cloned into a subfolder, delete `genOS/.git` so your repository tracks it.
 2. Because `brain/` in this upstream repo tracks **genOS itself**, initialize your project's `brain/` directory from [`templates/brain/`](templates/brain/) (or let `setup-init.md` reset it for you).
 3. If installing inside a subfolder like `genOS/`:
    - Keep `.agents/`, `.cursor/`, a root `CLAUDE.md`, and a thin root `AGENTS.md` pointer referencing `genOS/AGENTS.md` at your repo root so Antigravity, Codex, Claude Code, and Cursor auto-detect them.

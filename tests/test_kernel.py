@@ -93,6 +93,18 @@ class TestAtomicWrite(unittest.TestCase):
         self.assertEqual(self.file.read_bytes(), b"old")
         self.assertEqual([p.name for p in self.root.iterdir()], ["a.txt"])
 
+    @unittest.skipUnless(os.name == "nt", "POSIX replaces a read-only file")
+    def test_read_only_destination_fails_cleanly_and_can_be_retried(self):
+        self.file.chmod(0o444)
+        with self.assertRaises(OSError):
+            with kernel.FileTransaction(self.root) as txn:
+                txn.write_bytes(self.file, b"new")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["a.txt"])
+        self.file.chmod(0o666)
+        with kernel.FileTransaction(self.root) as txn:
+            txn.write_bytes(self.file, b"new")
+        self.assertEqual(self.file.read_bytes(), b"new")
+
     @unittest.skipIf(os.name == "nt", "mode bits are POSIX-only")
     def test_mode_is_preserved(self):
         self.file.chmod(0o755)

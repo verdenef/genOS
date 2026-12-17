@@ -1369,9 +1369,9 @@ git commit -m "feat(doctor): name the file types --coverage does not inspect"
 - Modify: `AGENTS.md` (version line only), `CHANGELOG.md`, `brain/systems/Kernel.md`, `brain/systems/Updater.md`
 - Test: `tests/test_update.py` (pinned release number)
 
-- [ ] **Step 1: Version.** In `AGENTS.md` change `> **Framework Version:** 4.3` to `> **Framework Version:** 4.4`. In `tests/test_update.py`, `test_real_changelog_shows_patch_notes_to_a_4_1_install` pins the newest release: change `notes.startswith("## 4.3")` to `notes.startswith("## 4.4")`.
+- [x] **Step 1: Version.** In `AGENTS.md` change `> **Framework Version:** 4.3` to `> **Framework Version:** 4.4`. In `tests/test_update.py`, `test_real_changelog_shows_patch_notes_to_a_4_1_install` pins the newest release: change `notes.startswith("## 4.3")` to `notes.startswith("## 4.4")`.
 
-- [ ] **Step 2: Changelog.** Insert above `## 4.3 (2026-12-15)`, with the real release date:
+- [x] **Step 2: Changelog.** Insert above `## 4.3 (2026-12-15)`, with the real release date:
 
 ```markdown
 ## 4.4 (YYYY-MM-DD)
@@ -1388,7 +1388,7 @@ git commit -m "feat(doctor): name the file types --coverage does not inspect"
 Run `uvx genos-cli@latest update` from your repository root, or type `update` in chat. No brain changes (`schema_version: 3`). If `update` refuses a linked folder, replace the link with a real folder and run it again. If `--scope` now reports a shared file, add its other owner to `systems_in_scope` or give the file a more specific Runtime Reference.
 ```
 
-- [ ] **Step 3: System docs.** In `brain/systems/Kernel.md`, add `[[30_DECISIONS|DEC-024]]` to the Dependencies decision list and add these invariants:
+- [x] **Step 3: System docs.** In `brain/systems/Kernel.md`, add `[[30_DECISIONS|DEC-024]]` to the Dependencies decision list and add these invariants:
 
 ```markdown
 - Scope ownership: the most specific Runtime Reference owns a file; equally specific owners share it and must all be in `systems_in_scope`; an unlisted file is never authorized ([[30_DECISIONS|DEC-024]]).
@@ -1403,7 +1403,7 @@ In `brain/systems/Updater.md`, add below the "All-or-nothing apply" invariant:
 - Re-runnable: writes are atomic and `AGENTS.md` goes last, so running the command again finishes a killed `init` or `update`. Power loss and concurrent path changes are not covered.
 ```
 
-- [ ] **Step 4: Full verification**
+- [x] **Step 4: Full verification**
 
 ```bash
 python -m pytest guides/scripts tests -q
@@ -1416,9 +1416,11 @@ bash tests/e2e_uvx.sh 3.9
 ```
 Expected: 0 test failures and exit 0 for every command. Record the pass/skip counts and which tests skipped. The scope line covers committed work only, so run it again after Step 6.
 
-- [ ] **Step 5: Independent review.** Dispatch the reviewer from `.agents/skills/requesting-code-review/code-reviewer.md` on `git diff 096927d..HEAD`. Ask it to try to break containment (Task 2) and to find a batch interruption that still reports false completion (Task 6). Fix or answer every finding.
+- [x] **Step 5: Independent review.** Dispatch the reviewer from `.agents/skills/requesting-code-review/code-reviewer.md` on `git diff 096927d..HEAD`. Ask it to try to break containment (Task 2) and to find a batch interruption that still reports false completion (Task 6). Fix or answer every finding.
 
-- [ ] **Step 6: Commit**
+  Result 2026-12-17: two review rounds, no Critical findings. 7 Important findings fixed with regression tests, so the code now differs from the diffs above in `kernel.py`, `scaffold.py`, `update.py`, `hook.py`, `doctor.py` and `workflow-batch.md` (see the release commit). Two gaps 4.3 already had went to TASK-022. The cold-reader trial was repeated after the wording changed (uncommitted, planned-only and blocked task) and passed. The last round's four fixes were tested but not reviewed again.
+
+- [x] **Step 6: Commit**
 
 ```bash
 git add AGENTS.md CHANGELOG.md tests/test_update.py brain/systems/Kernel.md brain/systems/Updater.md
