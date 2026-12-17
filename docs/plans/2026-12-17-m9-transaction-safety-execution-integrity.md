@@ -879,7 +879,7 @@ git commit -m "fix(hook): keep the original hook active until the shim is in pla
 **Interfaces:**
 - Produces: `doctor._owners(path: str, sys_refs: dict[str, set[str]]) -> list[str]`, `doctor._unstaged_brain_files(repo_root: Path, brain_rel: str) -> list[str]`, and the `--scope STAGED` value that Task 6 uses.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/guides/scripts/test_doctor.py b/guides/scripts/test_doctor.py
@@ -947,14 +947,14 @@ index 54fef01..de6b14f 100644
          (self.root / "other" / "new.py").write_text("x = 1\n", encoding="utf-8")
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest guides/scripts/test_doctor.py -q
 ```
 Expected: the two ownership tests fail on an empty issue list; the two `staged_scope` tests fail with `bad revision 'STAGED'`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ````diff
 diff --git a/guides/prompts/doctor.md b/guides/prompts/doctor.md
@@ -1055,11 +1055,11 @@ index 6863c3f..3a70aeb 100644
          "--check-update",
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add guides/scripts/doctor.py guides/prompts/doctor.md guides/scripts/test_doctor.py

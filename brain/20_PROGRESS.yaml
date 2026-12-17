@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M9 Task 5 (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+  - "M9 Task 6 (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:

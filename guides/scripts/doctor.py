@@ -824,9 +824,11 @@ def _git_out(repo_root: Path, *args: str) -> bytes:
 
 
 def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
-    """Repo-root-relative changed paths: staged + unstaged + untracked (WORKING), or the diff against a rev/range."""
+    """Repo-root-relative changed paths: staged + unstaged + untracked (WORKING), the index only (STAGED), or the diff against a rev/range."""
     try:
-        if rev == "WORKING":
+        if rev == "STAGED":
+            paths = _parse_name_status_z(_git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached"))
+        elif rev == "WORKING":
             staged = _git_out(repo_root, "diff", "--name-status", "-M", "-z", "--cached")
             unstaged = _git_out(repo_root, "diff", "--name-status", "-M", "-z")
             untracked = _git_out(repo_root, "ls-files", "--others", "--exclude-standard", "--full-name", "-z").decode("utf-8", "replace").split("\0")
@@ -837,6 +839,23 @@ def _changed_git_files(repo_root: Path, rev: str = "WORKING") -> list[str]:
         detail = exc.stderr.decode("utf-8", "replace").strip() if isinstance(exc, subprocess.CalledProcessError) else str(exc)
         raise ValueError(f"cannot inspect git changes in {repo_root}: {detail or 'git failed'}") from exc
     return sorted(paths)
+
+
+def _unstaged_brain_files(repo_root: Path, brain_rel: str) -> list[str]:
+    """Brain files whose working-tree content is not what the index holds (modified, deleted, or untracked)."""
+    raw = _git_out(repo_root, "ls-files", "--modified", "--deleted", "--others", "--exclude-standard", "-z", "--", brain_rel)
+    return sorted({name for name in raw.decode("utf-8", "replace").split("\0") if name})
+
+
+def _owners(path: str, sys_refs: dict[str, set[str]]) -> list[str]:
+    """Systems whose Runtime References name path most specifically ('.' is the least specific); a tie means shared."""
+    best: dict[str, int] = {}
+    for name, refs in sys_refs.items():
+        hits = [0 if r == "." else len(r) for r in refs if r == "." or path == r or path.startswith(r + "/")]
+        if hits:
+            best[name] = max(hits)
+    top = max(best.values(), default=0)
+    return sorted(name for name, score in best.items() if score == top)
 
 
 def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[list[str], list[str]]:
@@ -867,6 +886,13 @@ def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[lis
     brain_prefix = brain_rel + "/" if brain_rel and brain_rel != "." else ""
     sys_refs = _system_runtime_refs(brain)
     excluded, issues = _excluded_paths(brain / "systems" / "README.md")
+    if rev == "STAGED":
+        if not changed:
+            return ["scope: nothing is staged"], []
+        # Scope and Runtime References are read from disk, so disk must match the commit being checked.
+        unstaged = _unstaged_brain_files(repo_root, brain_rel) if brain_prefix else []
+        if unstaged:
+            issues.append(f"scope: unstaged brain changes; stage or revert them first: {', '.join(unstaged)}")
 
     for f in changed:
         if brain_prefix and f.startswith(brain_prefix + "systems/"):
@@ -882,12 +908,11 @@ def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[lis
             continue
         if any(ex == "." or f == ex or f.startswith(ex + "/") for ex in excluded):
             continue
-        owners = sorted(name for name, refs in sys_refs.items() if any(r == "." or f == r or f.startswith(r + "/") for r in refs))
-        if any(owner in scope_set for owner in owners):
-            continue
-        if owners:
-            issues.append(f"scope: '{f}' maps to out-of-scope system(s) {', '.join(owners)} (systems_in_scope: {scope_label})")
-        else:
+        owners = _owners(f, sys_refs)
+        outside = [owner for owner in owners if owner not in scope_set]
+        if outside:
+            issues.append(f"scope: '{f}' maps to out-of-scope system(s) {', '.join(outside)} (systems_in_scope: {scope_label})")
+        elif not owners:
             issues.append(f"scope: '{f}' is not mapped by any system's Runtime References")
 
     if issues:
@@ -1046,7 +1071,7 @@ def main(argv: list[str] | None = None) -> int:
         const="WORKING",
         default=None,
         metavar="REV",
-        help="Also fail if git-changed files fall outside systems_in_scope Runtime References. Default: working tree + staged + untracked. A single REV compares REV to the working tree (tracked changes only; untracked files are not included); use A..B for a committed-only range",
+        help="Also fail if git-changed files fall outside systems_in_scope Runtime References. Default: working tree + staged + untracked. STAGED checks exactly what `git commit` would record. A single REV compares REV to the working tree (tracked changes only; untracked files are not included); use A..B for a committed-only range",
     )
     parser.add_argument(
         "--check-update",

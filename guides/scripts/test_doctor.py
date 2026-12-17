@@ -1227,6 +1227,58 @@ class TestScope(unittest.TestCase):
         self.assertEqual(report, [])
         self.assertFalse((self.root / "x").exists())
 
+    def set_refs(self, system, *paths):
+        bullets = "".join(f"- `{p}`\n" for p in paths)
+        (self.brain / "systems" / f"{system}.md").write_text(f"# {system}\n\n## Runtime References\n{bullets}", encoding="utf-8")
+
+    def test_file_listed_by_two_systems_needs_both_in_scope(self):
+        self.set_refs("Core", "api/", "shared.py")
+        self.set_refs("Billing", "billing/", "shared.py")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "refs")
+        (self.root / "shared.py").write_text("x = 2\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("'shared.py' maps to out-of-scope system(s) Billing", issues[0])
+        progress = self.brain / "20_PROGRESS.yaml"
+        progress.write_text(progress.read_text(encoding="utf-8").replace("systems_in_scope: [Core]", "systems_in_scope: [Core, Billing]"), encoding="utf-8")
+        self.assertEqual(doctor.check_scope(self.brain, self.root)[0], [])
+
+    def test_most_specific_reference_owns_the_file(self):
+        self.set_refs("Core", ".", "api/")
+        self.set_refs("Billing", "api/billing/")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "refs")
+        nested = self.root / "api" / "billing" / "pay.py"
+        nested.parent.mkdir()
+        nested.write_text("x = 1\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("Billing", issues[0])
+        nested.unlink()
+        (self.root / "api" / "routes.py").write_text("x = 3\n", encoding="utf-8")
+        self.assertEqual(doctor.check_scope(self.brain, self.root)[0], [])
+
+    def test_staged_scope_checks_only_the_index(self):
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        self.git("add", "-A")
+        (self.root / "billing" / "pay.py").write_text("x = 2\n", encoding="utf-8")  # unstaged: not in this commit
+        self.assertEqual(doctor.check_scope(self.brain, self.root, rev="STAGED")[0], [])
+        # Staged out-of-scope edit stays a failure after the working tree is put back.
+        self.git("add", "billing/pay.py")
+        (self.root / "billing" / "pay.py").write_text("x = 1\n", encoding="utf-8")
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("billing/pay.py" in i for i in issues), issues)
+
+    def test_staged_scope_refuses_an_empty_index_and_an_unstaged_brain(self):
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertEqual(issues, ["scope: nothing is staged"])
+        (self.root / "api" / "routes.py").write_text("x = 2\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.set_refs("Core", "api/", "billing/")  # widened on disk, not in the commit
+        issues, _ = doctor.check_scope(self.brain, self.root, rev="STAGED")
+        self.assertTrue(any("unstaged brain changes" in i and "Core.md" in i for i in issues), issues)
+
     def test_repo_root_subfolder_reports_untracked_sibling_outside_scope(self):
         (self.root / "other").mkdir()
         (self.root / "other" / "new.py").write_text("x = 1\n", encoding="utf-8")
