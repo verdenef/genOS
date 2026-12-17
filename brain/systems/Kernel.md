@@ -33,7 +33,8 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - `guides/prompts/digest.md`: Only home of the codebase digest protocol; `setup-init.md` Phase 1 step 4, `kickoff digest` and BOOT step 11 point to it ([[30_DECISIONS|DEC-020]]).
 - `guides/scripts/doctor.py`: Deterministic structural brain validator backing Doctor and the SHUTDOWN Sanity Gate; opt-in budget, coverage, scope and update-check modes ([[30_DECISIONS|DEC-020]], [[30_DECISIONS|DEC-023]]).
 - `guides/scripts/hook.py`: Pre-commit enforcement; when brain files are staged, validates the staged Git index snapshot of the brain (not the working tree) and chains any existing hook.
-- `guides/scripts/test_doctor.py`, `guides/scripts/test_hook.py`, `guides/scripts/test_kernel_layout.py`: Validator, hook, and one-protocol-home layout tests.
+- `guides/scripts/team.py`: Branch tools; `start` gives a work branch its own progress file, and `start --move` moves in-flight work into it ([[30_DECISIONS|DEC-025]]).
+- `guides/scripts/test_doctor.py`, `guides/scripts/test_hook.py`, `guides/scripts/test_team.py`, `guides/scripts/test_kernel_layout.py`: Validator, hook, branch-tool, and one-protocol-home layout tests.
 - `.github/workflows/genos-ci.yml` / `templates/ci/genos-brain.yml`: CI for this repository and the copyable downstream brain workflow.
 - `pyproject.toml` / `src/genos_cli/`: `genos-cli` package (`init`, `update`, `doctor`, `install-agent`) bundling the kernel ([[30_DECISIONS|DEC-016]]); `init` and `update` mutate files inside a backup-and-rollback `FileTransaction` (`src/genos_cli/kernel.py`).
 - `templates/`: Brain, gitignore, and CI templates that `init` scaffolds and `doctor.py --template` validates.

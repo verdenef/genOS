@@ -176,7 +176,7 @@ genOS/
 ├── guides/
 │   ├── guide.md                     # User guide and tool setup
 │   ├── prompts/                     # One protocol file per command (kickoff, shutdown, doctor, batch, update, digest, setup-init)
-│   └── scripts/                     # doctor.py (brain validator), hook.py (pre-commit), install_agent.py
+│   └── scripts/                     # doctor.py (brain validator), hook.py (pre-commit), team.py (branches), install_agent.py
 ├── integrations/                    # Optional integrations (agency_agents.md)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
 ├── src/genos_cli/                   # CLI: init, update, doctor, install-agent

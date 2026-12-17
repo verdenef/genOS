@@ -87,7 +87,7 @@ genOS/
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
 ├── guides/                          # User guide (guide.md) and workflow prompts
-│   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
+│   └── scripts/                     # Framework scripts (doctor.py brain validator, team.py branch tools, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
 ```
