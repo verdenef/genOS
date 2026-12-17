@@ -10,6 +10,8 @@ Canonical structural checklist home: guides/prompts/doctor.md (referenced by gui
 from __future__ import annotations
 
 import argparse
+import collections
+import contextlib
 import json
 import os
 import re
@@ -798,6 +800,20 @@ def coverage(brain: Path, repo_root: Path) -> tuple[list[str], list[str]]:
     return [], [f"OK: coverage: {total} source areas: {total - skipped} mapped, {skipped} excluded"]
 
 
+def uninspected_types(repo_root: Path, genos: Path) -> list[str]:
+    """Counts of project files --coverage does not look at, by extension, most common first."""
+    genos, root = genos.resolve(), repo_root.resolve()
+    skip = genos.relative_to(root).as_posix() + "/" if genos != root and genos.is_relative_to(root) else None
+    counts: collections.Counter[str] = collections.Counter()
+    for name in _git_files(repo_root):
+        suffix = Path(name).suffix.lower()
+        if suffix in CODE_EXTENSIONS or suffix == ".md" or (skip and name.startswith(skip)):
+            continue
+        if not any(part.startswith(".") or part in COVERAGE_SKIP_DIRS for part in name.split("/")):
+            counts[suffix or "(no extension)"] += 1
+    return [f"{count} {suffix}" for suffix, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))]
+
+
 def _parse_name_status_z(raw: bytes) -> set[str]:
     """Paths from `git diff --name-status -z` output; renames/copies yield both source and destination."""
     tokens = raw.decode("utf-8", "replace").split("\0")
@@ -1096,6 +1112,10 @@ def main(argv: list[str] | None = None) -> int:
         cov_issues, cov_report = coverage(args.brain, args.repo_root or _git_toplevel(args.brain))
         for line in cov_report:
             print(line)
+        with contextlib.suppress(ValueError):  # coverage() already reported a git failure
+            other = uninspected_types(args.repo_root or _git_toplevel(args.brain), args.brain.resolve().parent)
+            if other:
+                print(f"NOTE: coverage inspects code files only; not inspected: {', '.join(other)}")
         issues += cov_issues
     if args.scope is not None:
         scope_issues, scope_report = check_scope(args.brain, args.repo_root or _git_toplevel(args.brain), rev=args.scope)

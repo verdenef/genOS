@@ -867,6 +867,14 @@ class TestCoverage(unittest.TestCase):
         self.assertEqual(code, 0, out.getvalue())
         self.assertIn("OK: coverage: 1 source areas mapped", out.getvalue())
 
+    def test_coverage_names_the_file_types_it_did_not_inspect(self):
+        for rel in ("Assets/Main.unity", "Assets/A.prefab", "Assets/B.prefab", "Makefile"):
+            path = self.root / rel
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("x\n", encoding="utf-8")
+        _, out = self.main()
+        self.assertIn("NOTE: coverage inspects code files only; not inspected: 2 .prefab, 1 (no extension), 1 .unity", out)
+
     def test_coverage_is_off_by_default(self):
         self.track("src/billing/pay.py")
         out = io.StringIO()

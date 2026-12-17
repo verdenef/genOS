@@ -1269,7 +1269,7 @@ git commit -m "fix(batch): commit code and brain together and never skip the sco
 **Interfaces:**
 - Produces: `doctor.uninspected_types(repo_root: Path, genos: Path) -> list[str]`. It prints a `NOTE:` line only; the exit code and the `OK: coverage:` line do not change.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/guides/scripts/test_doctor.py b/guides/scripts/test_doctor.py
@@ -1293,14 +1293,14 @@ index de6b14f..4e8892c 100644
          out = io.StringIO()
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest guides/scripts/test_doctor.py -q
 ```
 Expected: `test_coverage_names_the_file_types_it_did_not_inspect` fails because the `NOTE:` line is missing.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ````diff
 diff --git a/guides/scripts/doctor.py b/guides/scripts/doctor.py
@@ -1350,11 +1350,11 @@ index 3a70aeb..61929ef 100644
          scope_issues, scope_report = check_scope(args.brain, args.repo_root or _git_toplevel(args.brain), rev=args.scope)
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add guides/scripts/doctor.py guides/scripts/test_doctor.py
