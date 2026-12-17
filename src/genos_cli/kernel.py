@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import importlib.util
 import os
 import re
@@ -44,6 +45,8 @@ def _write_atomic(dst: Path, data: bytes) -> None:
 
     The temp name is fixed, so re-running after a kill replaces a leftover instead of adding another.
     """
+    if dst.exists() and not os.access(dst, os.W_OK):  # POSIX would swap a read-only file without complaint
+        raise PermissionError(errno.EACCES, "file is read-only", str(dst))
     tmp = dst.with_name(f".{dst.name}{TMP_SUFFIX}")
     tmp.unlink(missing_ok=True)
     try:

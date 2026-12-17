@@ -35,9 +35,8 @@ known_issues:
   - "The 3.x BOOT second-pass trigger (DEC-017) is still unproven by a live agent (TASK-014): M5 Run H graded the 3.2 upgrade but the agent took the upstream update.md path."
 
 # Blockers requiring human decision or external input
-blocked:
-  - "Human approval needed to push main and the v4.4 tag (the tag publishes to PyPI and cannot be undone)."
+blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M9 (genOS 4.4) is implemented, reviewed and committed on the local branch m9-transaction-safety; main is untouched and nothing is pushed. Verified on Windows: pytest guides/scripts tests 347 passed, 6 skipped; doctor --budget (30091 / 32768), --coverage, --scope and the template check exit 0; uv build and tests/e2e_uvx.sh 3.9 pass; cold-reader batch trial passed twice. NOT verified: symlink and POSIX file-mode tests (skipped on this machine, first run is Ubuntu CI) and anything on Linux or macOS. Next, after human approval: fast-forward main to the branch, push main, wait for green CI on Ubuntu and Windows, confirm the symlink tests ran on Ubuntu, push tag v4.4 (set the CHANGELOG date to the release day first), then close M9 per plan Task 8 Step 8."
+session_summary: "M9 (genOS 4.4) is implemented, reviewed and on main; human approved the release on 2026-12-17 (tag only after green CI). First CI run 50000317700 failed: Ubuntu because the atomic swap replaced a read-only file that 4.3 refused (fixed), Windows because a 4.3 test compared os.readlink output that has a Windows prefix (test fixed; Windows CI had been red since the 4.3 pushes 2909398 and 096927d). Symlink and file-mode tests now pass on Linux in a local container without git; git-based tests on Linux are proven only by CI. Next: confirm CI on main is green on Ubuntu and Windows, push tag v4.4, confirm PyPI, then close M9 per plan Task 8 Step 8."

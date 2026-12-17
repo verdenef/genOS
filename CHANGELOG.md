@@ -2,7 +2,7 @@
 
 ## 4.4 (2026-12-17)
 - **`genos init` and `genos update` stay inside your project:** a path that leaves the repository through a symlink, a Windows junction or `..` is refused, and nothing is changed. Before, a linked `.agents/` let them write into, or delete from, the folder it pointed to. Links that stay inside the repository still work. `init --hook` and `hook.py install` likewise refuse a `.git/hooks` folder that is linked outside the repository.
-- **Interrupted installs can be re-run:** files are swapped in whole, never half-written, and `init` marks the install complete last. If the process is killed, run the same command again. This covers a killed process, not power loss or disk failure. On Linux and macOS a read-only genOS file is now replaced (keeping its mode) instead of failing.
+- **Interrupted installs can be re-run:** files are swapped in whole, never half-written, and `init` marks the install complete last. If the process is killed, run the same command again. This covers a killed process, not power loss or disk failure.
 - **Hook install keeps your hook:** if installing the pre-commit hook fails, your original hook stays active.
 - **`--scope` is stricter (DEC-024):** the most specific Runtime Reference owns a file, and a file that several systems list equally specifically needs all of them in `systems_in_scope`. In 4.3, one was enough.
 - **`--scope STAGED`:** checks exactly what `git commit` would record. It fails if nothing is staged, or if the brain on disk is not what the commit would hold (unstaged, untracked, ignored or skipped files, or a `genOS/` that is its own Git repository inside your project's).

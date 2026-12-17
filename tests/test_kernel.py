@@ -93,7 +93,7 @@ class TestAtomicWrite(unittest.TestCase):
         self.assertEqual(self.file.read_bytes(), b"old")
         self.assertEqual([p.name for p in self.root.iterdir()], ["a.txt"])
 
-    @unittest.skipUnless(os.name == "nt", "POSIX replaces a read-only file")
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root ignores the read-only bit")
     def test_read_only_destination_fails_cleanly_and_can_be_retried(self):
         self.file.chmod(0o444)
         with self.assertRaises(OSError):

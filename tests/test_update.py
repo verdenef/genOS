@@ -296,7 +296,7 @@ class TestPlanUpdate(UpdateCase):
                 txn.unlink(link)
                 raise OSError("boom")
         self.assertTrue(link.is_symlink())
-        self.assertEqual(Path(os.readlink(link)), target)
+        self.assertTrue(os.path.samefile(link, target))  # not readlink: Windows adds a \\?\ prefix
         self.assertEqual(target.read_text(encoding="utf-8"), "precious\n")
 
 
