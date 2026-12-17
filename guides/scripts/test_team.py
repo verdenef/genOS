@@ -40,7 +40,8 @@ class TeamRepo(unittest.TestCase):
         self._tmp.cleanup()
 
     def git(self, *args, repo: Path = None, ok: bool = True) -> str:
-        done = subprocess.run(["git", "-c", "commit.gpgsign=false", *args], cwd=repo or self.repo, env=GIT_ENV, capture_output=True, text=True)
+        env = {k: v for k, v in GIT_ENV.items() if k not in ("GIT_EDITOR", "VISUAL", "EDITOR")}
+        done = subprocess.run(["git", "-c", "commit.gpgsign=false", "-c", "core.editor=false", *args], cwd=repo or self.repo, env=env, capture_output=True, text=True)
         if ok:
             self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return done.stdout
@@ -50,7 +51,7 @@ class TeamRepo(unittest.TestCase):
         self.git("commit", "-q", "-m", message)
 
     def script(self, name: str, *args, repo: Path = None) -> tuple[int, str]:
-        done = subprocess.run([sys.executable, f"genOS/guides/scripts/{name}", *args], cwd=repo or self.repo, env=GIT_ENV, capture_output=True, text=True)
+        done = subprocess.run([sys.executable, "-B", f"genOS/guides/scripts/{name}", *args], cwd=repo or self.repo, env=GIT_ENV, capture_output=True, text=True)
         return done.returncode, done.stdout + done.stderr
 
     def read(self, rel: str, repo: Path = None) -> dict:
@@ -346,6 +347,124 @@ class TestCoordination(TeamRepo):
         self.save(self.alice, "rename DEC-001")
         self.git("fetch", "-q", repo=self.alice)
         self.assertNotIn("DEC-001", self.team(self.alice, "board"))  # the old title on feat/old is not a new decision
+
+    # catchup
+
+    def test_catchup_on_main_lists_what_an_old_summary_misses(self):
+        self.assertIn("Nothing landed", self.team(self.bob, "catchup"))
+        self.branch(self.alice, "feat/login")
+        self.decide(self.alice, "DEC-002", "Login uses sessions")
+        (self.alice / "genOS/brain/systems/Core.md").write_text("# Core\n\nChanged.\n", encoding="utf-8")
+        self.save(self.alice, "work")
+        (self.alice / "genOS/brain/progress/feat/login.yaml").unlink()
+        self.save(self.alice, "ready")
+        self.merge_to_main(self.alice, "squash", "feat/login")
+        self.git("fetch", "-q", repo=self.bob)
+        out = self.team(self.bob, "catchup")
+        self.assertIn("1 commit behind origin/main", out)
+        self.git("pull", "-q", repo=self.bob)
+        out = self.team(self.bob, "catchup")
+        self.assertNotIn("behind", out)
+        self.assertRegex(out, r"LANDED: \w+ t, .*: Land feat/login")
+        self.assertIn("DECISION: DEC-002 Login uses sessions (accepted)", out)
+        self.assertIn("CHANGED: genOS/brain/systems/Core.md", out)
+
+    def test_catchup_on_a_branch_lists_new_and_changed_decisions_and_collisions(self):
+        self.branch(self.bob, "feat/export")
+        self.decide(self.bob, "DEC-002", "Export as CSV")
+        self.task(self.bob, "TASK-001", "Export")
+        self.decide(self.alice, "DEC-002", "Login uses sessions")
+        path = self.alice / "genOS/brain/30_DECISIONS.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("DEC-001 | accepted", "DEC-001 | superseded").replace("First\n- **Status:** accepted", "First\n- **Status:** superseded"), encoding="utf-8")
+        self.task(self.alice, "TASK-001", "Export")  # the same entry on both sides is not a collision
+        self.save(self.alice, "login")
+        self.git("fetch", "-q", repo=self.bob)
+        out = self.team(self.bob, "catchup")
+        self.assertIn("1 commit behind origin/main", out)
+        self.assertIn("DECISION: DEC-001 First (accepted -> superseded)", out)
+        self.assertIn("DECISION: DEC-002 Login uses sessions (accepted)", out)
+        self.assertIn("COLLISION: DEC-002", out)
+        self.assertNotIn("COLLISION: TASK", out)
+
+    # landing
+
+    def test_land_check_names_each_thing_left_to_do(self):
+        self.assertIn("default branch", self.team(self.bob, "land-check", code=1))
+        self.branch(self.bob, "feat/export")
+        shared = self.bob / "genOS/brain/20_PROGRESS.yaml"
+        shared.write_text(shared.read_text(encoding="utf-8").replace("Did things: all of them.", "Mine."), encoding="utf-8")
+        self.save(self.bob, "export")
+        (self.alice / "a.txt").write_text("a\n", encoding="utf-8")
+        self.save(self.alice, "moves main")
+        self.git("fetch", "-q", repo=self.bob)
+        out = self.team(self.bob, "land-check", code=1)
+        self.assertEqual(out.count("FAIL:"), 3, out)
+        for part in ("origin/main", "progress/feat/export.yaml", "20_PROGRESS.yaml"):
+            self.assertIn(part, out)
+        self.git("push", "-q", "origin", "HEAD:main", "--force", repo=self.bob)  # someone merged without landing
+        self.git("fetch", "-q", repo=self.alice)
+        self.git("checkout", "-q", "-b", "feat/later", "origin/main", repo=self.alice)
+        (self.alice / "b.txt").write_text("b\n", encoding="utf-8")
+        self.save(self.alice, "later")
+        self.assertIn("OK:", self.team(self.alice, "land-check"))  # that leftover is not this branch's doing
+
+    def test_land_check_allows_a_milestone_move_with_a_fresh_summary_and_start_move(self):
+        self.git("checkout", "-q", "-b", "feat/done", repo=self.bob)
+        brain = self.bob / "genOS/brain"
+        roadmap, shared = brain / "50_ROADMAP.md", brain / "20_PROGRESS.yaml"
+        text = roadmap.read_text(encoding="utf-8")
+        for old, new in (("| M1 | \u2014 | active", "| M1 | \u2014 | done"), ("| M2 | \u2014 | planned", "| M2 | \u2014 | active"), ("- **Status:** active", "- **Status:** done"), ("- **Status:** planned", "- **Status:** active")):
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        roadmap.write_text(text, encoding="utf-8")
+        shared.write_text(PROGRESS.replace("current_milestone: M1", "current_milestone: M2"), encoding="utf-8")
+        self.save(self.bob, "finish M1")
+        self.assertIn("session_summary", self.team(self.bob, "land-check", code=1))
+        shared.write_text(shared.read_text(encoding="utf-8").replace("Did things: all of them.", "M1 is done."), encoding="utf-8")
+        self.save(self.bob, "fresh summary")
+        self.assertIn("OK:", self.team(self.bob, "land-check"))
+        self.git("checkout", "-q", "-b", "feat/moved", "main", repo=self.alice)
+        self.team(self.alice, "start", "--move")
+        (self.alice / "genOS/brain/progress/feat/moved.yaml").unlink()
+        self.save(self.alice, "moved")
+        self.assertIn("OK:", self.team(self.alice, "land-check"))
+
+    def test_two_branches_with_the_same_id_land_by_merge_squash_and_rebase(self):
+        for how in ("merge", "squash", "rebase"):
+            with self.subTest(how=how):
+                self.git("fetch", "-q", repo=self.alice)
+                number = self.team(self.alice, "next-id", "DEC").strip()
+                for repo, name in ((self.alice, f"a/{how}"), (self.bob, f"b/{how}")):  # both pick it before either pushes
+                    self.git("fetch", "-q", repo=repo)
+                    self.git("checkout", "-q", "--detach", "origin/main", repo=repo)
+                    self.branch(repo, name)
+                    self.decide(repo, number, f"From {name}")
+                    self.save(repo, name, push=False)
+                for repo, name in ((self.alice, f"a/{how}"), (self.bob, f"b/{how}")):
+                    self.git("fetch", "-q", repo=repo)
+                    if "COLLISION" in self.team(repo, "catchup"):
+                        self.team(repo, "renumber", number, self.team(repo, "next-id", "DEC").strip())
+                        self.save(repo, "renumber", push=False)
+                    if how == "rebase":  # one commit first, so the renumbered entry is replayed once
+                        self.git("reset", "-q", "--soft", self.git("merge-base", "HEAD", "origin/main", repo=repo).strip(), repo=repo)
+                        self.save(repo, name, push=False)
+                    self.git("rebase" if how == "rebase" else "merge", "origin/main", repo=repo, ok=False)
+                    path = repo / "genOS/brain/30_DECISIONS.md"
+                    text = path.read_text(encoding="utf-8")
+                    if "<<<<<<<" in text:  # the decision log conflicts by design: keep both entries
+                        path.write_text("".join(line for line in text.splitlines(keepends=True) if line[:7] not in ("<<<<<<<", "=======", ">>>>>>>")), encoding="utf-8")
+                        self.git("add", "-A", repo=repo)
+                        self.git("-c", "core.editor=true", "rebase" if how == "rebase" else "merge", "--continue", repo=repo)
+                    (repo / f"genOS/brain/progress/{name}.yaml").unlink()
+                    self.save(repo, "land")
+                    self.assertIn("OK:", self.team(repo, "land-check"))
+                    self.merge_to_main(repo, how, name)
+                code, out = self.script("doctor.py", repo=self.bob)
+                self.assertEqual(code, 0, out)
+                text = (self.bob / "genOS/brain/30_DECISIONS.md").read_text(encoding="utf-8")
+                for name in (f"a/{how}", f"b/{how}"):
+                    self.assertEqual(text.count(f": From {name}\n"), 1, text)
+                self.assertEqual(doctor.progress_files(self.bob / "genOS/brain"), {})
 
 
 if __name__ == "__main__":

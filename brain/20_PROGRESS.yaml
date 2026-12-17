@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M10.3 Task 3: team.py catchup and land-check (owner: agy-agent@antigravity, since: 2026-12-17)"
+  - "M10.3 Task 4: workflow-team.md and pointers (owner: agy-agent@antigravity, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:

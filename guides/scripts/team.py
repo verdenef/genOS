@@ -6,6 +6,8 @@ Usage (from the repository root):
     python <genos>/guides/scripts/team.py next-id DEC     # next number no known branch uses (or TASK)
     python <genos>/guides/scripts/team.py renumber DEC-025 DEC-027    # this branch's own entry, before merging
     python <genos>/guides/scripts/team.py board           # who is working on what, read from every branch
+    python <genos>/guides/scripts/team.py catchup         # what landed that this checkout has not seen
+    python <genos>/guides/scripts/team.py land-check      # is the last commit ready to merge?
 
 These read what Git already has, so run `git fetch` first. Process and rules: guides/prompts/workflow-team.md.
 The active progress file is brain/progress/<branch>.yaml when it exists, otherwise brain/20_PROGRESS.yaml (DEC-025).
@@ -33,6 +35,7 @@ MOVED_SUMMARY = '"No work in progress here: it was moved to a branch progress fi
 
 ID_FILES = {"DEC": "30_DECISIONS.md", "TASK": "40_BACKLOG.md"}
 DECISION_RE = re.compile(r"^\|\s*(DEC-\d+)\s*\|\s*([A-Za-z_]+)\s*\|[^|]*\|\s*(.*?)\s*\|\s*$")
+SHOWN = 20  # landed commits catchup prints
 
 
 def git(brain: Path, *args: str) -> str:
@@ -289,6 +292,72 @@ def board(brain: Path, default: str = "") -> str:
     return "\n".join(lines + [plain(note) for note in notes])
 
 
+def catchup(brain: Path, default: str = "") -> str:
+    name, ref = default_ref(brain, default)
+    behind = int(git(brain, "rev-list", "--count", f"HEAD..{ref}"))
+    on_default = doctor.current_branch(brain) == name
+    lines = [f"This checkout is {behind} commit{'' if behind == 1 else 's'} behind {short(ref)}; {'pull' if on_default else 'merge it in'} before relying on the brain here."] if behind else []
+    if on_default:  # work branches do not edit 20_PROGRESS.yaml, so its summary is as old as its last commit
+        to = ref if behind else "HEAD"
+        since = git(brain, "log", "-1", "--format=%H", to, "--", "20_PROGRESS.yaml").strip()
+        label = "20_PROGRESS.yaml was last updated"
+    else:
+        to, since, label = ref, fork_point(brain, ref), "this branch started or last merged it in"
+    if not since:
+        raise SystemExit(f"FAIL: 20_PROGRESS.yaml has never been committed on {name}, so there is nothing to compare with.")
+    landed = git(brain, "log", "--first-parent", "--format=%h %an, %cr: %s", f"{since}..{to}").splitlines()
+    if not landed:
+        return "\n".join([*lines, f"Nothing landed on {short(ref)} since {label}."])
+    lines.append(f"Landed on {short(ref)} since {label} ({len(landed)}):")
+    lines += [f"LANDED: {item}" for item in landed[:SHOWN]]
+    if len(landed) > SHOWN:
+        lines.append(f"... and {len(landed) - SHOWN} older")
+    for kind, home in ID_FILES.items():
+        texts = read_at(brain, [f"{since}:{home}", f"{to}:{home}"])
+        old, new = (entries(kind, texts.get(f"{rev}:{home}", "")) for rev in (since, to))
+        if kind == "DEC":
+            for item, (title, status) in new.items():
+                if item not in old:
+                    lines.append(f"DECISION: {item} {title} ({status})")
+                elif old[item] != (title, status):
+                    lines.append(f"DECISION: {item} {title} ({old[item][1]} -> {status})")
+        if not on_default:
+            for item, (title, _) in entries(kind, on_disk(brain, home)).items():
+                if item in new and item not in old and new[item][0] != title:
+                    lines.append(f"COLLISION: {item} is '{title}' here and '{new[item][0]}' on {short(ref)}. If they are different entries, renumber this one before merging: team.py renumber {item} {next_id(brain, kind)}")
+    changed = git(brain, "diff", "--name-only", "-z", since, to, "--", ".", "../AGENTS.md").split("\0")
+    lines += [f"CHANGED: {item}" for item in changed if item]
+    return "\n".join(map(plain, lines))
+
+
+def land_check(brain: Path, default: str = "") -> list[str]:
+    """What still stops the last commit from landing; [] when it is ready."""
+    name, ref = default_ref(brain, default)
+    if doctor.current_branch(brain) == name:
+        raise SystemExit(f"FAIL: {name} is the default branch, so there is nothing to land.")
+    issues = []
+    behind = int(git(brain, "rev-list", "--count", f"HEAD..{ref}"))
+    if behind:
+        issues.append(f"this branch lacks {behind} commit(s) of {short(ref)}; merge it in and test the result")
+    base = fork_point(brain, ref)
+    added = git(brain, "diff", "--name-only", "--diff-filter=d", "--no-renames", "-z", base, "HEAD", "--", "progress").split("\0")
+    issues += [f"{item} would reach {name}; move lasting information out of it, then delete it" for item in added if item]
+    shared = "20_PROGRESS.yaml"
+    texts = read_at(brain, [f"{base}:{shared}", f"HEAD:{shared}", "HEAD:50_ROADMAP.md"])
+    try:
+        before, after = (doctor.parse_progress(texts.get(f"{rev}:{shared}", "")) for rev in (base, "HEAD"))
+    except ValueError as exc:
+        return [*issues, f"{shared}: {exc}"]
+    if before == after or after.get("session_summary") == MOVED_SUMMARY.strip('"'):  # start --move emptied it
+        return issues
+    old = before.get("current_milestone")
+    if after.get("current_milestone") == old or doctor._roadmap_index(texts.get("HEAD:50_ROADMAP.md", "")).get(old) == "active":
+        issues.append(f"{shared} differs from {name}, but this branch did not finish {old}; restore it: git checkout {short(ref)} -- <genos>/brain/{shared}")
+    elif after.get("session_summary") == before.get("session_summary"):
+        issues.append(f"{shared} points at a new milestone with the old session_summary; say there what {name} holds after this lands")
+    return issues
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="genOS branch tools.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -300,7 +369,9 @@ def main(argv: list[str] | None = None) -> int:
     renumber_parser.add_argument("old")
     renumber_parser.add_argument("new")
     board_parser = commands.add_parser("board", help="show the work in progress on every known branch")
-    for item in (start_parser, renumber_parser, board_parser):
+    catchup_parser = commands.add_parser("catchup", help="show what landed that this checkout or its summary has not seen")
+    land_parser = commands.add_parser("land-check", help="fail if the last commit is not ready to merge")
+    for item in (start_parser, renumber_parser, board_parser, catchup_parser, land_parser):
         item.add_argument("--default", default="", metavar="NAME", help="the default branch, when origin/HEAD, main and master cannot tell")
     args = parser.parse_args(argv)
     doctor.tolerate_any_branch_name()
@@ -313,6 +384,12 @@ def main(argv: list[str] | None = None) -> int:
             print(renumber(BRAIN, args.old, args.new, args.default))
         elif args.command == "board":
             print(board(BRAIN, args.default))
+        elif args.command == "catchup":
+            print(catchup(BRAIN, args.default))
+        elif args.command == "land-check":
+            issues = land_check(BRAIN, args.default)
+            print("\n".join(f"FAIL: {issue}" for issue in issues) or "OK: the last commit is ready to land.")
+            return 1 if issues else 0
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = exc.stderr.decode("utf-8", "replace").strip() if getattr(exc, "stderr", None) else exc
         raise SystemExit(f"FAIL: Git could not answer: {detail}") from None
