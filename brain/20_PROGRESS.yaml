@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M10.2 Task 4: verify, review and close (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+  - "M10.2 Task 4: checked and reviewed at 15e82b8; waiting for human approval to push, then Ubuntu and Windows CI, then SHUTDOWN (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:
