@@ -278,6 +278,50 @@ class TestRun(unittest.TestCase):
         self.edit("30_DECISIONS.md", "- **Reason:** See [[Core]].\n", "- **Reason:** x\n\n### DEC-002: Second\n- **Status:** proposed\n")
         self.assertIn("30_DECISIONS.md: section DEC-002 has no Index row", doctor.run(self.brain))
 
+    def test_duplicate_decision_ids_fail(self):
+        # M10.1: two branches can both add DEC-002, and a merge keeps both.
+        row = "| DEC-001 | accepted | 2026-12-12 | First |\n"
+        self.edit("30_DECISIONS.md", row, row + "| DEC-002 | accepted | 2026-12-18 | Alice |\n| DEC-002 | accepted | 2026-12-18 | Bob |\n")
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n### DEC-002: Alice\n- **Status:** accepted\n\n### DEC-002: Bob\n- **Status:** accepted\n")
+        self.assertEqual(doctor.run(self.brain), [
+            "30_DECISIONS.md: DEC-002 has 2 Index rows; IDs must be unique, so renumber the entry that has not been merged yet",
+            "30_DECISIONS.md: DEC-002 has 2 sections; IDs must be unique, so renumber the entry that has not been merged yet",
+        ])
+
+    def test_duplicate_milestone_ids_fail(self):
+        row = "| M2 | — | planned | Second |\n"
+        self.edit("50_ROADMAP.md", row, row + "| M2 | — | planned | Other second |\n")
+        with (self.brain / "50_ROADMAP.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n---\n\n## M2 — Other second\n\n- **Status:** planned\n- **Completion criteria:** _TBD_\n")
+        self.assertEqual(doctor.run(self.brain), [
+            "50_ROADMAP.md: M2 has 2 Index rows; IDs must be unique, so renumber the entry that has not been merged yet",
+            "50_ROADMAP.md: M2 has 2 sections; IDs must be unique, so renumber the entry that has not been merged yet",
+        ])
+
+    def test_ids_repeated_outside_the_index_are_not_duplicates(self):
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n## Review log\n\n| ID | Status |\n|----|--------|\n| DEC-001 | accepted |\n\n```markdown\n### DEC-001: example\n- **Status:** accepted\n```\n\n<!--\n### DEC-001: old draft\n- **Status:** accepted\n-->\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_duplicate_task_ids_fail(self):
+        for name, todo, done in (
+            ("same column", "- [TASK-001] Alice\n- [TASK-001] Bob\n", ""),
+            ("resurrected by a merge", "- [TASK-001] Alice\n", "- [TASK-001] Alice. Done\n"),
+            ("checkbox item", "- [ ] [TASK-001] Alice\n* [TASK-001] Bob\n", ""),
+        ):
+            with self.subTest(name):
+                text = BACKLOG.replace("## Todo\n\n", f"## Todo\n\n{todo}\n").replace("## Done\n\n", f"## Done\n\n{done}\n")
+                (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [
+                    "40_BACKLOG.md: TASK-001 is listed 2 times; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+                ])
+
+    def test_task_mentions_are_not_duplicates(self):
+        text = BACKLOG.replace("## Todo\n\n", "## Todo\n\n- [TASK-001] One\n  - [TASK-001] a note under it\n- [TASK-002] After TASK-001, see [TASK-001]\n<!-- - [TASK-002] example -->\n\n")
+        (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+        self.assertEqual(doctor.run(self.brain), [])
+
     def test_links_scope_backlog_roster(self):
         self.edit("systems/Core.md", "[[30_DECISIONS|DEC-001]]", "[[DEC-001]] and [Roadmap](../50_ROADMAP.md) and [[Ghost]]")
         self.edit("20_PROGRESS.yaml", "systems_in_scope: [Core]", "systems_in_scope: [Core, Missing]")

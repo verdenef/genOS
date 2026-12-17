@@ -55,6 +55,7 @@ ROADMAP_ROW_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|[^|]*\|\s*([A-Za-z_]+)\s
 ROADMAP_HEADER_RE = re.compile(r"^## ([A-Z][A-Za-z0-9.]*) \u2014 ")
 DECISION_ROW_RE = re.compile(r"^\|\s*(DEC-\d+)\s*\|\s*([A-Za-z_]+)\s*\|")
 DECISION_HEADER_RE = re.compile(r"^### (DEC-\d+): ")
+TASK_ITEM_RE = re.compile(r"^[-*+] (?:\[[ xX]\] )?\[(TASK-\d+)\]")  # top-level items only: nested bullets may mention a task
 STATUS_RE = re.compile(r"^- \*\*Status:\*\*\s*`?([A-Za-z_]+)`?")
 WIKILINK_RE = re.compile(r"\[\[([^\]]+)\]\]")
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\((?!https?://|mailto:|#)([^)\s]+\.md)(?:#[^)]*)?\)")
@@ -282,8 +283,22 @@ def _criteria_items(body: str):
     return None if indent is None else items
 
 
+def _repeated(text: str, item_re: re.Pattern) -> dict[str, int]:
+    """IDs that item_re finds at the start of more than one line (code fences and HTML comments ignored)."""
+    body = FENCE_RE.sub("", HTML_COMMENT_RE.sub("", text))
+    counts = collections.Counter(match.group(1) for match in map(item_re.match, body.splitlines()) if match)
+    return {item: count for item, count in counts.items() if count > 1}
+
+
+def _duplicate_ids(name: str, text: str, row_re: re.Pattern, header_re: re.Pattern) -> list[str]:
+    """Two branches can pick the same next ID; a merge then keeps both entries (DEC-025)."""
+    advice = "IDs must be unique, so renumber the entry that has not been merged yet"
+    issues = [f"{name}: {item} has {count} Index rows; {advice}" for item, count in _repeated(_through_index(text), row_re).items()]
+    return issues + [f"{name}: {item} has {count} sections; {advice}" for item, count in _repeated(text, header_re).items()]
+
+
 def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
-    issues = []
+    issues = _duplicate_ids("50_ROADMAP.md", text, ROADMAP_ROW_RE, ROADMAP_HEADER_RE)
     lines = text.splitlines()
     index = {}
     for line in lines:
@@ -318,7 +333,7 @@ def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
 
 
 def check_decisions(text: str) -> list[str]:
-    issues = []
+    issues = _duplicate_ids("30_DECISIONS.md", text, DECISION_ROW_RE, DECISION_HEADER_RE)
     lines = text.splitlines()
     index = {}
     for line in lines:
@@ -356,10 +371,13 @@ def check_systems(brain: Path, scope) -> list[str]:
 
 
 def check_backlog(text: str) -> list[str]:
-    for line in text.splitlines():
-        if re.match(r"^#{1,6}\s+Doing\b", line, flags=re.IGNORECASE):
-            return ["40_BACKLOG.md: has a 'Doing' section (in-progress work belongs in working_on)"]
-    return []
+    issues = [
+        f"40_BACKLOG.md: {item} is listed {count} times; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet"
+        for item, count in _repeated(text, TASK_ITEM_RE).items()
+    ]
+    if re.search(r"^#{1,6}[ \t]+Doing\b", text, flags=re.IGNORECASE | re.MULTILINE):
+        issues.append("40_BACKLOG.md: has a 'Doing' section (in-progress work belongs in working_on)")
+    return issues
 
 
 def _strip_code(text: str) -> str:
