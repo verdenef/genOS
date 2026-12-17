@@ -89,6 +89,18 @@ class TestKernelLayout(unittest.TestCase):
         template = (ROOT / "templates/brain/20_PROGRESS.yaml").read_text(encoding="utf-8")
         self.assertIn("# Repository-root-relative path to the active implementation plan", template)
 
+    def test_active_progress_file_is_defined_once_and_created_by_kickoff(self):
+        # DEC-025: the rule lives in AGENTS.md; kickoff creates the branch file before the first checkpoint.
+        kernel = KERNEL.read_text(encoding="utf-8")
+        self.assertEqual(kernel.count("**Active progress file (DEC-025):**"), 1)
+        self.assertIn("3. Read the active progress file", kernel)
+        kickoff = (ROOT / "guides/prompts/workflow-kickoff.md").read_text(encoding="utf-8")
+        self.assertIn("guides/scripts/team.py start", kickoff)
+        self.assertIn("start --move", kickoff)
+        shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
+        self.assertIn("2. Update the active progress file", shutdown)
+        self.assertIn("the default branch's `brain/20_PROGRESS.yaml`", shutdown)
+
     def test_shutdown_sanity_gate_delegates_shared_checks_to_doctor(self):
         shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
         self.assertIn("guides/prompts/doctor.md", shutdown)

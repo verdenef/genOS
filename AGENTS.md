@@ -25,6 +25,8 @@ Assume **no chat history**. Recover state from the Project Brain alone.
 
 **Do not mirror state across files.** If two places would disagree, the table above wins.
 
+**Active progress file (DEC-025):** `brain/progress/<current Git branch>.yaml` if it exists, otherwise `brain/20_PROGRESS.yaml`. Wherever genOS says `PROGRESS` or `20_PROGRESS.yaml`, it means the active progress file, unless it says "the default branch's".
+
 - In-progress work → only `PROGRESS.working_on` (never a Backlog "Doing" list)
 - Milestone definitions / status → only `50_ROADMAP.md` (Progress stores **ID pointer** only)
 - System status → only that system's `.md` file
@@ -196,7 +198,7 @@ Model tiers and new-session rules: `guides/prompts/workflow-kickoff.md` → Mode
    - VALIDATE: `<genos>/guides/prompts/update.md`, `guides/prompts/doctor.md`, and `guides/scripts/doctor.py` exist. If any is missing, an older updater stopped early: tell the human, then run the `update` protocol from upstream `https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md` before anything else.
 2. Read `brain/00_PROJECT.md`
    - VALIDATE: If Vision is `_TBD_`, activate Empty Brain Protocol and stop.
-3. Read `brain/20_PROGRESS.yaml`
+3. Read the active progress file (Ownership): `brain/progress/<branch>.yaml`, else `brain/20_PROGRESS.yaml`
    - VALIDATE: File is parseable YAML. All required keys exist:
      `current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`,
      `session_summary`, `last_agent`, `last_ide`, `known_issues` (`current_scene` is optional for spatial/engine projects).
