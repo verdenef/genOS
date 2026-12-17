@@ -37,8 +37,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M9 | — | done | genOS 4.4 Transaction Safety & Execution Integrity |
 | M10 | — | active | genOS 4.5 Team Collaboration |
 | M10.1 | M10 | done | Unique IDs |
-| M10.2 | M10 | active | Branch Progress |
-| M10.3 | M10 | planned | Coordination |
+| M10.2 | M10 | done | Branch Progress |
+| M10.3 | M10 | active | Coordination |
 | M10.4 | M10 | planned | Partner Setup & Proof |
 
 ---
@@ -389,7 +389,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M10.2 — Branch Progress
 
-- **Status:** active
+- **Status:** done
 - **Objective:** A work branch keeps its own progress file, and every genOS check reads the right one.
 - **Deliverables:**
   - The active-progress-file rule in `AGENTS.md`, applied by Doctor (validation, `--scope`, `--budget`, `--fix`, `--branch`) and the pre-commit hook.
@@ -399,12 +399,14 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
   - With no `brain/progress/` folder, behaviour is the same as 4.4.
 - **Dependencies:** M10.1
 - **Systems:** Kernel, Updater
+- **Plan:** `docs/plans/2026-12-17-m10.2-branch-progress.md`
+- **Closed:** 2026-12-17 on 31e86a6, in draft pull request https://github.com/verdenef/genOS/pull/1 (not merged). CI run 50067217832 passed all five jobs, including the full suite on Ubuntu and Windows. Local Windows: 381 passed, 6 skipped. The merge and fresh-clone criterion is `test_two_branches_shut_down_and_merge_without_a_progress_conflict`. With no `brain/progress/`, 4.4 and 31e86a6 Doctor output on this brain was identical (default, `--budget`, `--scope`, `--coverage`). Review: 3 Important findings fixed test-first; minor limits are TASK-024.
 
 ---
 
 ## M10.3 — Coordination
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** Contributors can see each other's work, pick safe IDs, catch up and merge by a defined process.
 - **Deliverables:**
   - `team.py` `next-id`, `renumber`, `board`, `catchup` and `land-check`.
