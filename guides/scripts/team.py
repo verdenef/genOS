@@ -5,6 +5,7 @@ Usage (from the repository root):
     python <genos>/guides/scripts/team.py start --move    # same, and move the work in 20_PROGRESS.yaml into it
     python <genos>/guides/scripts/team.py next-id DEC     # next number no known branch uses (or TASK)
     python <genos>/guides/scripts/team.py renumber DEC-025 DEC-027    # this branch's own entry, before merging
+    python <genos>/guides/scripts/team.py board           # who is working on what, read from every branch
 
 These read what Git already has, so run `git fetch` first. Process and rules: guides/prompts/workflow-team.md.
 The active progress file is brain/progress/<branch>.yaml when it exists, otherwise brain/20_PROGRESS.yaml (DEC-025).
@@ -13,6 +14,7 @@ The active progress file is brain/progress/<branch>.yaml when it exists, otherwi
 from __future__ import annotations
 
 import argparse
+import collections
 import re
 import subprocess
 import sys
@@ -223,6 +225,70 @@ def renumber(brain: Path, old: str, new: str, default: str = "") -> str:
     return report + (f"\nCHECK: lines older than this branch still say {old} in: {', '.join(left)}" if left else "")
 
 
+def plain(text: object) -> str:
+    """Text from someone else's branch, without control characters that could rewrite the terminal."""
+    return "".join(ch if ch.isprintable() else "?" for ch in str(text))
+
+
+def unmerged_branches(brain: Path, name: str, ref: str) -> dict[str, tuple[str, str]]:
+    """Branch -> (ref, 'author, age') of its newest copy, newest first, without the default branch and merged ones."""
+    fields = "%(committerdate:unix)%09%(refname)%09%(symref)%09%(authorname), %(committerdate:relative)"
+    rows = [line.split("\t", 3) for line in git(brain, "for-each-ref", f"--no-merged={ref}", f"--format={fields}", "refs/heads", "refs/remotes").splitlines()]
+    found: dict[str, tuple[str, str]] = {}
+    for _, full, symref, last in sorted(rows, key=lambda row: -int(row[0])):
+        branch = full.split("/", 2 if full.startswith("refs/heads/") else 3)[-1]
+        if not symref and branch != name:
+            found.setdefault(branch, (full, last))
+    return found
+
+
+def board(brain: Path, default: str = "") -> str:
+    name, ref = default_ref(brain, default)
+    branches = unmerged_branches(brain, name, ref)
+    files = {branch: f"{tip}:progress/{branch}.yaml" for branch, (tip, _) in branches.items()}
+    logs = {branch: f"{tip}:{ID_FILES['DEC']}" for branch, (tip, _) in branches.items()}
+    texts = read_at(brain, [f"{ref}:{ID_FILES['DEC']}", *files.values(), *logs.values()])
+    rows, notes = [("BRANCH", "LAST COMMIT", "MILESTONE", "SYSTEMS", "WORKING ON")], []
+    shared = collections.defaultdict(list)
+    for branch, (_, last) in branches.items():
+        if files[branch] not in texts:
+            continue
+        try:
+            data = doctor.parse_progress(texts[files[branch]])
+        except ValueError as exc:
+            notes.append(f"UNREADABLE: {branch}: {exc}")
+            continue
+        systems, working, blocked = ([str(item) for item in data.get(key) or []] if isinstance(data.get(key), list) else [] for key in ("systems_in_scope", "working_on", "blocked"))
+        rows.append((branch, last, str(data.get("current_milestone")), ", ".join(systems) or "-", "; ".join(working) or "-"))
+        for system in dict.fromkeys(systems):
+            shared[f"{system} is in scope"].append(branch)
+        for task in dict.fromkeys(re.findall(r"\bTASK-\d+", " ".join(working))):
+            shared[f"{task} is in progress"].append(branch)
+        notes += [f"BLOCKED: {branch}: {item}" for item in blocked]
+    notes += [f"OVERLAP: {what} on {', '.join(sorted(where))}" for what, where in shared.items() if len(where) > 1]
+    landed = entries("DEC", texts.get(f"{ref}:{ID_FILES['DEC']}", ""))
+    pending = collections.defaultdict(list)
+    for branch, (tip, _) in branches.items():
+        new = {item: entry for item, entry in entries("DEC", texts.get(logs[branch], "")).items() if landed.get(item, ("",))[0] != entry[0]}
+        if not new:
+            continue
+        try:  # an old branch still has the titles it started with; those are not its decisions
+            base = git(brain, "merge-base", tip, ref).strip()
+        except subprocess.CalledProcessError:
+            continue
+        old = entries("DEC", read_at(brain, [f"{base}:{ID_FILES['DEC']}"]).get(f"{base}:{ID_FILES['DEC']}", ""))
+        for item, (title, status) in new.items():
+            if item not in old:
+                pending[f"{item} {title} ({status}, on "].append(branch)
+    notes += [f"DECISION NOT LANDED: {what}{', '.join(sorted(where))})" for what, where in pending.items()]
+    if len(rows) == 1:
+        lines = ["No branch has work in progress that Git knows of (a branch appears once its progress file is committed, and pushed if it is someone else's)."]
+    else:
+        widths = [max(len(plain(row[i])) for row in rows) for i in range(4)]
+        lines = ["  ".join([*(plain(cell).ljust(width) for cell, width in zip(row, widths)), plain(row[4])]) for row in rows]
+    return "\n".join(lines + [plain(note) for note in notes])
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="genOS branch tools.")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -233,7 +299,8 @@ def main(argv: list[str] | None = None) -> int:
     renumber_parser = commands.add_parser("renumber", help="give this branch's own entry a new ID, before the default branch is merged in")
     renumber_parser.add_argument("old")
     renumber_parser.add_argument("new")
-    for item in (start_parser, renumber_parser):
+    board_parser = commands.add_parser("board", help="show the work in progress on every known branch")
+    for item in (start_parser, renumber_parser, board_parser):
         item.add_argument("--default", default="", metavar="NAME", help="the default branch, when origin/HEAD, main and master cannot tell")
     args = parser.parse_args(argv)
     doctor.tolerate_any_branch_name()
@@ -244,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
             print(next_id(BRAIN, args.kind))
         elif args.command == "renumber":
             print(renumber(BRAIN, args.old, args.new, args.default))
+        elif args.command == "board":
+            print(board(BRAIN, args.default))
     except (OSError, subprocess.CalledProcessError) as exc:
         detail = exc.stderr.decode("utf-8", "replace").strip() if getattr(exc, "stderr", None) else exc
         raise SystemExit(f"FAIL: Git could not answer: {detail}") from None

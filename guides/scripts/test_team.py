@@ -285,6 +285,68 @@ class TestCoordination(TeamRepo):
                 self.assertIn(why, self.team(self.bob, "renumber", old, new, code=1))
                 self.assertEqual(path.read_bytes(), before)
 
+    # board
+
+    def test_board_shows_each_branch_overlap_blocked_age_and_decisions_not_landed(self):
+        self.assertIn("No branch", self.team(self.bob, "board"))
+        self.branch(self.alice, "feat/login", working_on='["TASK-023 login form"]')
+        self.decide(self.alice, "DEC-002", "Login uses sessions")
+        self.save(self.alice, "login", author="alice")
+        self.branch(self.bob, "feat/export", working_on='["TASK-023 export"]', blocked='["needs the export format from alice"]')
+        self.save(self.bob, "export", author="bob", when="2020-01-01T00:00:00")
+        self.git("checkout", "-q", "main", repo=self.bob)
+        self.git("fetch", "-q", repo=self.bob)
+        out = self.team(self.bob, "board")
+        lines = out.splitlines()
+        login = next(line for line in lines if line.startswith("feat/login"))
+        export = next(line for line in lines if line.startswith("feat/export"))
+        for part in ("alice", "M1", "Core", "TASK-023 login form"):
+            self.assertIn(part, login)
+        self.assertRegex(export, r"bob, \d+ years")
+        self.assertIn("OVERLAP: Core is in scope on feat/export, feat/login", lines)
+        self.assertIn("OVERLAP: TASK-023 is in progress on feat/export, feat/login", lines)
+        self.assertIn("BLOCKED: feat/export: needs the export format from alice", lines)
+        self.assertIn("DECISION NOT LANDED: DEC-002 Login uses sessions (accepted, on feat/login)", lines)
+        self.assertEqual(out.count("feat/export "), 1 + out.count("on feat/export "))  # its local and remote copies are one row
+
+    def test_board_survives_text_it_cannot_trust(self):
+        self.branch(self.alice, "feat/login", blocked='["\x1b[2Jcleared"]')
+        self.save(self.alice, "login")
+        self.branch(self.bob, "feat/export")
+        (self.bob / "genOS/brain/progress/feat/export.yaml").write_text("not yaml\n", encoding="utf-8")
+        self.save(self.bob, "export")
+        self.git("fetch", "-q", repo=self.alice)
+        out = self.team(self.alice, "board")
+        self.assertNotIn("\x1b", out)
+        self.assertIn("UNREADABLE: feat/export", out)
+
+    def test_board_drops_landed_work(self):
+        for how in ("merge", "squash"):
+            with self.subTest(how=how):
+                name = f"feat/{how}"
+                number = {"merge": "DEC-002", "squash": "DEC-003"}[how]
+                self.branch(self.alice, name)
+                self.decide(self.alice, number, f"By {how}")
+                self.save(self.alice, "work")
+                (self.alice / f"genOS/brain/progress/{name}.yaml").unlink()
+                self.save(self.alice, "land")
+                self.assertIn(f"DECISION NOT LANDED: {number}", self.team(self.alice, "board"))  # reviewed, not merged
+                self.merge_to_main(self.alice, how, name)
+                out = self.team(self.alice, "board")
+                self.assertNotIn(name, out)
+        self.branch(self.alice, "feat/unlanded")
+        self.save(self.alice, "merged with its progress file")
+        self.merge_to_main(self.alice, "merge", "feat/unlanded")
+        self.assertNotIn("feat/unlanded", self.team(self.alice, "board"))
+        self.git("checkout", "-q", "-b", "feat/old", repo=self.bob)
+        (self.bob / "b.txt").write_text("b\n", encoding="utf-8")
+        self.save(self.bob, "old branch")
+        path = self.alice / "genOS/brain/30_DECISIONS.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("| First |", "| Renamed |"), encoding="utf-8")
+        self.save(self.alice, "rename DEC-001")
+        self.git("fetch", "-q", repo=self.alice)
+        self.assertNotIn("DEC-001", self.team(self.alice, "board"))  # the old title on feat/old is not a new decision
+
 
 if __name__ == "__main__":
     unittest.main()
