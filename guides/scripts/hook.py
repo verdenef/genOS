@@ -13,6 +13,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -101,6 +102,24 @@ def run_hook(repo: Path, brain: Path = BRAIN) -> int:
     return code
 
 
+def _install_shim(hook: Path, shim: str, chained: Path | None) -> None:
+    """Swap the shim in as the last step; on any failure the previous hook is still the active one."""
+    tmp = hook.with_name("pre-commit.genos-tmp")
+    tmp.unlink(missing_ok=True)
+    try:
+        tmp.write_bytes(shim.encode("utf-8"))
+        tmp.chmod(0o755)
+        if chained:
+            shutil.copy2(hook, chained, follow_symlinks=False)
+        os.replace(tmp, hook)
+    except BaseException:
+        for leftover in (tmp, chained):
+            if leftover:
+                with contextlib.suppress(OSError):
+                    leftover.unlink()
+        raise
+
+
 def install(repo: Path) -> str:
     # Validate everything before touching any hook file.
     try:
@@ -119,18 +138,16 @@ def install(repo: Path) -> str:
     shim = SHIM.format(marker=MARKER, chained=CHAINED, python=Path(sys.executable).as_posix(), script=script)
     if hook.exists():
         if MARKER in hook.read_text(encoding="utf-8", errors="replace"):
-            hook.write_bytes(shim.encode("utf-8"))  # refresh the recorded Python path
-            hook.chmod(0o755)
+            _install_shim(hook, shim, None)  # refresh the recorded Python path
             return f"already installed (shim refreshed): {hook}"
         chained = hooks / CHAINED
         if chained.exists():
             raise SystemExit(f"FAIL: {chained} already exists; merge it by hand, then re-run install.")
-        os.replace(hook, chained)
+        _install_shim(hook, shim, chained)
         message = f"installed {hook} (existing hook chained as {CHAINED})"
     else:
+        _install_shim(hook, shim, None)
         message = f"installed {hook}"
-    hook.write_bytes(shim.encode("utf-8"))
-    hook.chmod(0o755)
     return message
 
 

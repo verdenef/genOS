@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -108,6 +109,31 @@ class TestHook(unittest.TestCase):
         self.assertEqual((first.returncode, second.returncode), (0, 0))
         self.assertIn("already installed", second.stdout)
         self.assertEqual(sorted(p.name for p in self.hooks.glob("pre-commit*") if not p.name.endswith(".sample")), ["pre-commit", hook.CHAINED])
+
+    def test_failed_shim_write_keeps_the_original_hook_active(self):
+        self.hooks.mkdir(parents=True, exist_ok=True)
+        original = self.hooks / "pre-commit"
+        script = self.repo / "genOS" / "guides" / "scripts" / "hook.py"
+        real_write, real_replace = Path.write_bytes, os.replace
+
+        def fail_write(path, data):
+            if path.name.startswith("pre-commit"):
+                raise OSError("disk full")
+            return real_write(path, data)
+
+        def fail_replace(src, dst):
+            if Path(dst).name == "pre-commit":
+                raise OSError("denied")
+            return real_replace(src, dst)
+
+        for patch in (mock.patch.object(Path, "write_bytes", fail_write), mock.patch.object(hook.os, "replace", fail_replace)):
+            with self.subTest(patch=patch.attribute):
+                real_write(original, b"#!/bin/sh\nexit 0\n")
+                with mock.patch.object(hook, "__file__", str(script)), patch, self.assertRaises(OSError):
+                    hook.install(self.repo)
+                names = sorted(p.name for p in self.hooks.iterdir() if not p.name.endswith(".sample"))
+                self.assertEqual(names, ["pre-commit"])
+                self.assertEqual(original.read_bytes(), b"#!/bin/sh\nexit 0\n")
 
     def test_core_hooks_path_is_refused(self):
         shared = self.repo / "shared-hooks"

@@ -735,7 +735,7 @@ git commit -m "fix(cli): make init and update safe to re-run after a killed proc
 **Interfaces:**
 - Produces: `hook._install_shim(hook: Path, shim: str, chained: Path | None) -> None`. Messages, exit codes and the `pre-commit.genos-chained` name do not change.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/guides/scripts/test_hook.py b/guides/scripts/test_hook.py
@@ -784,14 +784,14 @@ index 4098fdc..feaf5ea 100644
          shared.mkdir()
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest guides/scripts/test_hook.py -q
 ```
 Expected: both subtests of `test_failed_shim_write_keeps_the_original_hook_active` fail.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 The original is copied, not moved, so `pre-commit` exists at every moment.
 
@@ -857,11 +857,11 @@ index 524bb8d..ec5b6a2 100644
  
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add guides/scripts/hook.py guides/scripts/test_hook.py
