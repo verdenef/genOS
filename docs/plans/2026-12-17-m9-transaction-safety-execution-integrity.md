@@ -426,7 +426,7 @@ git commit -m "fix(cli): keep every transaction write inside the project root"
 - Consumes: `FileTransaction._contained` from Task 2.
 - Produces: `kernel._write_atomic(dst: Path, data: bytes) -> None`, `kernel.TMP_SUFFIX = ".genos-tmp"`. `init` writes `<genos>/AGENTS.md` last and treats byte-identical shipped files as its own leftovers.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/tests/test_kernel.py b/tests/test_kernel.py
@@ -566,14 +566,14 @@ index fcab38c..6ec28a1 100644
          target.write_text("precious\n", encoding="utf-8")
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest tests/test_kernel.py tests/test_scaffold.py tests/test_update.py -q
 ```
 Expected: the two `TestAtomicWrite` tests fail, and every `test_killed_init...` subtest fails because `AGENTS.md` is written first, so the half-made install already counts as installed. `test_killed_update...` passes already; it pins behaviour the deferred journal would otherwise be needed for.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ````diff
 diff --git a/src/genos_cli/kernel.py b/src/genos_cli/kernel.py
@@ -713,11 +713,11 @@ index b4539a9..b9886d1 100644
  
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/genos_cli/kernel.py src/genos_cli/scaffold.py tests/test_kernel.py tests/test_scaffold.py tests/test_update.py

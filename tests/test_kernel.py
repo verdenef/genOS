@@ -3,6 +3,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from genos_cli import kernel
 from genos_fixtures import link_dir
@@ -60,6 +61,44 @@ class TestTransactionContainment(unittest.TestCase):
             txn.write_bytes(link, b"new")
         self.assertTrue(link.is_symlink())
         self.assertEqual(real.read_bytes(), b"new")
+
+
+class TestAtomicWrite(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name).resolve()
+        self.file = self.root / "a.txt"
+        self.file.write_bytes(b"old")
+
+    def test_destination_is_never_partially_written(self):
+        seen = []
+        real_replace = os.replace
+
+        def spy(src, dst):
+            seen.append((Path(dst).read_bytes(), Path(src).read_bytes()))
+            real_replace(src, dst)
+
+        with mock.patch.object(kernel.os, "replace", spy):
+            with kernel.FileTransaction(self.root) as txn:
+                txn.write_bytes(self.file, b"new")
+        self.assertEqual(seen, [(b"old", b"new")])
+        self.assertEqual([p.name for p in self.root.iterdir()], ["a.txt"])
+
+    def test_failed_replace_keeps_the_original_and_leaves_no_temp_file(self):
+        with mock.patch.object(kernel.os, "replace", side_effect=OSError("denied")):
+            with self.assertRaisesRegex(OSError, "denied"):
+                with kernel.FileTransaction(self.root) as txn:
+                    txn.write_bytes(self.file, b"new")
+        self.assertEqual(self.file.read_bytes(), b"old")
+        self.assertEqual([p.name for p in self.root.iterdir()], ["a.txt"])
+
+    @unittest.skipIf(os.name == "nt", "mode bits are POSIX-only")
+    def test_mode_is_preserved(self):
+        self.file.chmod(0o755)
+        with kernel.FileTransaction(self.root) as txn:
+            txn.write_bytes(self.file, b"new")
+        self.assertEqual(self.file.stat().st_mode & 0o777, 0o755)
 
 
 class TestKernel(unittest.TestCase):

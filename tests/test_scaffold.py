@@ -131,6 +131,40 @@ class TestInit(ScaffoldCase):
         self.assertEqual((self.root / "CLAUDE.md").read_text(encoding="utf-8"), "# Existing rules\n")
         self.assertEqual([p.name for p in self.root.iterdir()], ["CLAUDE.md"])
 
+
+class TestInterruptedInit(ScaffoldCase):
+    def test_killed_init_is_finished_by_running_init_again(self):
+        for stop_after in (1, 30, 70):
+            for sidecar in (True, False):
+                with self.subTest(stop_after=stop_after, sidecar=sidecar), tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp).resolve()
+                    real_write, count = scaffold.FileTransaction.write_bytes, [0]
+
+                    def die(txn, dst, data):
+                        if count[0] == stop_after:
+                            raise KeyboardInterrupt
+                        count[0] += 1
+                        real_write(txn, dst, data)
+
+                    # A killed process never reaches rollback.
+                    with mock.patch.object(scaffold.FileTransaction, "write_bytes", die), \
+                            mock.patch.object(scaffold.FileTransaction, "rollback", lambda *_: None):
+                        with self.assertRaises(KeyboardInterrupt):
+                            scaffold.init(root, sidecar=sidecar)
+                    self.assertIsNone(scaffold.find_install(root))
+                    scaffold.init(root, sidecar=sidecar)
+                    self.assertIsNotNone(scaffold.find_install(root))
+
+    def test_existing_brain_content_still_blocks_init(self):
+        note = self.root / "genOS" / "brain" / "systems" / "Mine.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("# Mine\n", encoding="utf-8")
+        with self.assertRaisesRegex(GenosError, "already exist"):
+            scaffold.init(self.root, sidecar=True)
+        self.assertEqual(note.read_text(encoding="utf-8"), "# Mine\n")
+        self.assertFalse((self.root / "genOS" / "AGENTS.md").exists())
+
+
 class TestInitValidation(ScaffoldCase):
     def test_post_init_doctor_issues_roll_back_init(self):
         fake = mock.Mock()

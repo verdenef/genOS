@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
 import os
 import re
@@ -23,6 +24,7 @@ DISCOVERY_PATHS = (".agents", ".cursor/rules")
 VERSION_RE = re.compile(r"^> \*\*Framework Version:\*\*\s*([0-9]+(?:\.[0-9]+)*)", re.MULTILINE)
 LEGACY = "3.1 or older"  # genOS 3.0/3.1 kernels predate the Framework Version line (added in 3.2)
 KERNEL_HEADING = "# genOS Kernel"
+TMP_SUFFIX = ".genos-tmp"
 
 
 class GenosError(Exception):
@@ -37,6 +39,25 @@ class RollbackError(GenosError):
         self.backup_dir = backup_dir
 
 
+def _write_atomic(dst: Path, data: bytes) -> None:
+    """Write beside dst, then swap it in, so a killed process never leaves dst half-written.
+
+    The temp name is fixed, so re-running after a kill replaces a leftover instead of adding another.
+    """
+    tmp = dst.with_name(f".{dst.name}{TMP_SUFFIX}")
+    tmp.unlink(missing_ok=True)
+    try:
+        with open(tmp, "xb") as handle:  # exclusive create never follows a link planted at tmp
+            handle.write(data)
+        if dst.exists():
+            shutil.copymode(dst, tmp)
+        os.replace(tmp, dst)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            tmp.unlink()
+        raise
+
+
 class FileTransaction:
     """File writes and deletes that are undone together if the with-block raises.
 
@@ -48,7 +69,8 @@ class FileTransaction:
 
     Every path is resolved and must stay under root: a symlink, junction, or '..' that leaves root
     raises GenosError. A link that stays under root is followed, so its target is what changes.
-    Limits: rollback runs on exceptions, not after a killed process, and paths are checked just before use, which does not stop another process racing this one.
+    Limits: rollback runs on exceptions, not after a killed process (re-run the command instead),
+    and paths are checked just before use, which does not stop another process racing this one.
     """
 
     def __init__(self, root: Path) -> None:
@@ -96,7 +118,7 @@ class FileTransaction:
         dst = self._contained(dst, dst.resolve())
         self._backup_existing(dst)
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(data)
+        _write_atomic(dst, data)
 
     def copy(self, src: Path, dst: Path) -> None:
         self.write_bytes(dst, src.read_bytes())
@@ -123,7 +145,7 @@ class FileTransaction:
         if dst.is_file() and dst.read_bytes() == original:
             return  # never modified (e.g. the write that failed was this file); also spares read-only files
         dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes(original)
+        _write_atomic(dst, original)
 
     def rollback(self, cause: BaseException) -> None:
         failures: list[str] = []

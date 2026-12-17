@@ -247,6 +247,28 @@ class TestPlanUpdate(UpdateCase):
             self.assertEqual(skill.read_bytes(), b"shared by another project")
             os.unlink(self.root / ".agents") if (self.root / ".agents").is_symlink() else os.rmdir(self.root / ".agents")
 
+    def test_killed_update_is_finished_by_running_update_again(self):
+        set_version(self.genos / "AGENTS.md", "3.3")
+        for rel in ("guides/prompts/doctor.md", "guides/prompts/update.md"):
+            (self.genos / rel).write_bytes(b"old\n")
+        real_copy, done = update.FileTransaction.copy, []
+
+        def die_after_one(txn, src, dst):
+            if done:
+                raise KeyboardInterrupt
+            done.append(dst)
+            real_copy(txn, src, dst)
+
+        # A killed process never reaches rollback.
+        with unittest.mock.patch.object(update.FileTransaction, "copy", die_after_one), \
+                unittest.mock.patch.object(update.FileTransaction, "rollback", lambda *_: None):
+            with self.assertRaises(KeyboardInterrupt):
+                update.apply_update(update.plan_update(self.root))
+        plan = update.plan_update(self.root)
+        self.assertEqual(plan.installed, "3.3")
+        update.apply_update(plan)
+        self.assertEqual(update.plan_update(self.root).changes, [])
+
     def test_unlink_of_symlink_removes_link_not_target_and_rollback_restores_link(self):
         target = self.root / "outside-target.txt"
         target.write_text("precious\n", encoding="utf-8")

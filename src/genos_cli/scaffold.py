@@ -13,6 +13,7 @@ from .kernel import (
     KERNEL,
     KERNEL_PATHS,
     SIDECAR_DIR,
+    TMP_SUFFIX,
     FileTransaction,
     GenosError,
     find_install,
@@ -48,7 +49,11 @@ def _link(txn: FileTransaction, path: Path, text: str, target: str) -> str:
 
 
 def init(root: Path, sidecar: bool) -> list[str]:
-    """Scaffold genOS into root (or root/genOS). Writes nothing if any genOS-owned path exists."""
+    """Scaffold genOS into root (or root/genOS). Writes nothing if a genOS-owned path holds other content.
+
+    Files identical to the bundled ones are not conflicts, and AGENTS.md (what marks an install) is
+    written last, so running init again finishes one that was killed partway.
+    """
     existing = find_install(root)
     if existing is not None:
         raise GenosError(f"genOS {install_version(existing / 'AGENTS.md')} already exists in {existing}, so nothing was written. Upgrade it with `genos update`.")
@@ -59,9 +64,13 @@ def init(root: Path, sidecar: bool) -> list[str]:
     owned += [(src, brain / src.relative_to(template_brain)) for src in sorted(template_brain.rglob("*")) if src.is_file()]
     if sidecar:
         owned.append((KERNEL / "templates" / "sidecar.gitignore", genos / ".gitignore"))
-    conflicts = sorted({dst for _, dst in owned if dst.exists()} | ({brain} if brain.exists() else set()))
+    ours = {dst for _, dst in owned}
+    conflicts = {dst for src, dst in owned if dst.exists() and not (dst.is_file() and src.is_file() and dst.read_bytes() == src.read_bytes())}
+    if brain.exists() and not any(path in ours for path in brain.rglob("*")):
+        conflicts.add(brain)
+    conflicts |= {p for p in brain.rglob("*") if p.is_file() and p not in ours and not p.name.endswith(TMP_SUFFIX)}
     if conflicts:
-        listing = "\n".join(f"  {path}" for path in conflicts)
+        listing = "\n".join(f"  {path}" for path in sorted(conflicts))
         hint = "Upgrade an existing install with `genos update`."
         if not sidecar:
             hint += " To keep genOS out of your project root, use `genos init --sidecar`."
@@ -72,8 +81,9 @@ def init(root: Path, sidecar: bool) -> list[str]:
     # All-or-nothing: any failure below (including post-init validation) undoes every write.
     with FileTransaction(root) as txn:
         for src, dst in owned:
-            txn.copy(src, dst)
-        report = [f"installed genOS {framework_version(genos / 'AGENTS.md')} into {genos}"]
+            if dst != genos / "AGENTS.md":
+                txn.copy(src, dst)
+        report = [f"installed genOS {framework_version(KERNEL / 'AGENTS.md')} into {genos}"]
         for rel in kernel_files(DISCOVERY_PATHS):
             src, dst = KERNEL / rel, root / rel
             if not dst.exists():
@@ -86,6 +96,7 @@ def init(root: Path, sidecar: bool) -> list[str]:
         issues = load_script("doctor").run(brain, template=True)
         if issues:
             raise GenosError(f"post-init validation failed: {'; '.join(issues)}")
+        txn.copy(KERNEL / "AGENTS.md", genos / "AGENTS.md")
     return report
 
 
