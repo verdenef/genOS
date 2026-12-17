@@ -41,6 +41,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-021 | superseded | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
 | DEC-023 | accepted | 2026-12-15 | Non-Blocking 24h-Cached PyPI Update Discovery |
 | DEC-024 | accepted | 2026-12-17 | File Ownership for Scope Checks, and One Commit per Batch Task |
+| DEC-025 | accepted | 2026-12-17 | One Brain Format, with Progress Scoped to the Branch |
 
 ---
 
@@ -60,6 +61,18 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-025: One Brain Format, with Progress Scoped to the Branch
+- **Status:** accepted
+- **Date:** 2026-12-17
+- **Reason:** `20_PROGRESS.yaml` holds one session, so two branches (two people, or one person with two agents) lose each other's handoff on merge, and both can pick the same next `DEC` / `TASK` number without Doctor noticing.
+- **Impact:**
+  - genOS has no team mode and no separate team brain. The active progress file is `brain/progress/<branch>.yaml` when it exists, otherwise `20_PROGRESS.yaml`.
+  - IDs are allocated across all known branches, and duplicates fail Doctor. The entry that has not been merged yet is the one that is renumbered.
+  - Conflicts in the decision log and backlog are resolved at landing. Git's `merge=union` is rejected: it silently undid a finished task and an accepted decision in testing.
+  - A decision binds the team when its branch merges. The project owner approves intent, program-level roadmap, workforce and kernel changes.
+  - Design, evidence and rejected alternatives: `docs/superpowers/specs/2026-12-17-m10-team-collaboration-design.md`.
+- **Supersedes:** none
 
 ### DEC-024: File Ownership for Scope Checks, and One Commit per Batch Task
 - **Status:** accepted

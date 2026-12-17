@@ -34,13 +34,18 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M8 | — | done | genOS 4.3 Reliability & Update Discovery |
 | M8.1 | M8 | done | Update Discovery |
 | M8.2 | M8 | done | Reliability & Enforcement |
-| M9 | — | active | genOS 4.4 Transaction Safety & Execution Integrity |
+| M9 | — | done | genOS 4.4 Transaction Safety & Execution Integrity |
+| M10 | — | active | genOS 4.5 Team Collaboration |
+| M10.1 | M10 | active | Unique IDs |
+| M10.2 | M10 | planned | Branch Progress |
+| M10.3 | M10 | planned | Coordination |
+| M10.4 | M10 | planned | Partner Setup & Proof |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7` -> `M8` (`M8.1` -> `M8.2`) -> `M9`
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7` -> `M8` (`M8.1` -> `M8.2`) -> `M9` -> `M10` (`M10.1` -> `M10.2` -> `M10.3` -> `M10.4`)
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -330,7 +335,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M9 — genOS 4.4 Transaction Safety & Execution Integrity
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Installs never write outside the project, a batch never reports work its commit does not contain, and autonomous scope checks fail closed.
 - **Deliverables:**
   - `FileTransaction` refuses paths that leave the project root; writes are atomic and `genos init` / `genos update` can be re-run after a killed process.
@@ -347,3 +352,77 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Systems:** Kernel, Updater
 - **Plan:** `docs/plans/2026-12-17-m9-transaction-safety-execution-integrity.md`
 - **Closed:** 2026-12-17: genOS 4.4 released (tag v4.4 on dae7825, Release run 50004035350, on PyPI). Local Windows: 347 passed, 6 skipped. CI run 50003368647 green on Ubuntu and Windows; symlink and file-mode tests also ran and passed in a local Linux container (CI logs need a sign-in, so its skip list was not read). Cold-reader batch trial passed, and passed again after the wording changed. Two review rounds: no Critical, 7 Important fixed; the last fixes were tested, not re-reviewed. The first CI run (50000317700) failed: an Ubuntu regression (read-only files were replaced) and a Windows test red since 4.3; both fixed in dae7825. Not covered: power loss, and paths changed by another process mid-write.
+
+---
+
+## M10 — genOS 4.5 Team Collaboration
+
+- **Status:** active
+- **Objective:** Several people, branches or agents can work on one project without losing state, reusing IDs or drifting apart, while a solo project on its default branch works as before ([[30_DECISIONS|DEC-025]]).
+- **Deliverables:** Child milestones `M10.1` to `M10.4`, released as genOS 4.5.
+- **Completion criteria:**
+  - `M10.1` to `M10.4` are all `done`.
+  - A 4.4 brain without duplicate IDs, on its default branch, passes the new Doctor unchanged.
+  - BOOT overhead passes `doctor.py brain --budget`, and genOS 4.5 is released with its changelog.
+- **Dependencies:** M9
+- **Systems:** Kernel, Updater
+- **Spec:** `docs/superpowers/specs/2026-12-17-m10-team-collaboration-design.md`
+
+---
+
+## M10.1 — Unique IDs
+
+- **Status:** active
+- **Objective:** Doctor rejects a brain in which two entries share an ID or two systems share a name.
+- **Deliverables:**
+  - Duplicate checks for `DEC-XXX`, `TASK-XXX`, milestone IDs and system names in `guides/scripts/doctor.py`, with repair guidance in `guides/prompts/doctor.md`.
+- **Completion criteria:**
+  - Each check has a regression test that fails on 4.4, and mentions of an ID elsewhere (other tables, nested notes, code blocks, comments) do not fail.
+  - `python -m pytest guides/scripts tests -q` passes with 0 failures on Windows and on Ubuntu CI.
+  - `doctor.py brain --budget` and `doctor.py templates/brain --template` exit 0.
+- **Dependencies:** M9
+- **Systems:** Kernel, Updater
+- **Plan:** `docs/plans/2026-12-17-m10.1-unique-ids.md`
+
+---
+
+## M10.2 — Branch Progress
+
+- **Status:** planned
+- **Objective:** A work branch keeps its own progress file, and every genOS check reads the right one.
+- **Deliverables:**
+  - The active-progress-file rule in `AGENTS.md`, applied by Doctor (validation, `--scope`, `--budget`, `--fix`, `--branch`) and the pre-commit hook.
+  - `guides/scripts/team.py start` and `start --move`.
+- **Completion criteria:**
+  - Two branches that both ran SHUTDOWN merge without a progress conflict, and a fresh clone of a work branch resumes from its own file.
+  - With no `brain/progress/` folder, behaviour is the same as 4.4.
+- **Dependencies:** M10.1
+- **Systems:** Kernel, Updater
+
+---
+
+## M10.3 — Coordination
+
+- **Status:** planned
+- **Objective:** Contributors can see each other's work, pick safe IDs, catch up and merge by a defined process.
+- **Deliverables:**
+  - `team.py` `next-id`, `renumber`, `board`, `catchup` and `land-check`.
+  - The `land` command, and `guides/prompts/workflow-team.md` as the only home of the team process, including approval and review rules.
+- **Completion criteria:**
+  - Regression tests cover ID allocation across unmerged branches, the board (overlap, blocked, age, decisions not landed), catching up on a default branch with an old summary, and landing by merge, squash and rebase.
+- **Dependencies:** M10.2
+- **Systems:** Kernel, Updater
+
+---
+
+## M10.4 — Partner Setup & Proof
+
+- **Status:** planned
+- **Objective:** A solo project can add a partner, and the whole design is proven outside unit tests.
+- **Deliverables:**
+  - `kickoff partner`, the CI template changes, user documentation and the genOS 4.5 release.
+- **Completion criteria:**
+  - Two cold-start agents in separate clones complete the scenario in the spec's "A day with two people", including a handoff, with no lost state and no duplicate IDs; a third agent on `main` correctly describes the landed work.
+  - At least two pull requests that both add decisions land on a real GitHub repository.
+- **Dependencies:** M10.3
+- **Systems:** Kernel, Updater

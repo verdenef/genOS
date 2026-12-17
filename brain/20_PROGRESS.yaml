@@ -14,10 +14,10 @@ last_agent: claude-code-agent
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M9
+current_milestone: M10.1
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: null
+active_plan: docs/plans/2026-12-17-m10.1-unique-ids.md
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,16 +27,16 @@ current_scene: null
 systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "M10.1 Task 1: reject duplicate decision, milestone and task IDs (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:
   - "The 3.x BOOT second-pass trigger (DEC-017) is still unproven by a live agent (TASK-014): M5 Run H graded the 3.2 upgrade but the agent took the upstream update.md path."
 
 # Blockers requiring human decision or external input
-blocked:
-  - "M9 criteria are all met and genOS 4.4 is released. M9 stays active only because no next milestone is defined: ask the human for it, then mark M9 done and activate the new one."
+blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Completed M9 (genOS 4.4 Transaction Safety & Execution Integrity); evidence is in 50_ROADMAP M9 Closed. Tag v4.4 is on dae7825 and genos-cli 4.4 is on PyPI; a fresh install from PyPI was checked. Open follow-ups: TASK-022 (two gaps from before 4.4) and TASK-019 (untracked audit drafts in docs/plans/, now also GENOS_4.4_TRANSACTION_SAFETY_EXECUTION_INTEGRITY_PLAN.md: ask the human to commit or delete). Next: new session, run kickoff and ask the human for the next milestone."
+session_summary: "Closed M9 and opened M10 (genOS 4.5 Team Collaboration, DEC-025) on branch feat/m10-team-collaboration after the human approved the design spec. No kernel or script file is changed yet. The M10.1 plan, docs/plans/2026-12-17-m10.1-unique-ids.md, waits for human approval. Open: TASK-019 (ask the human whether to commit or delete the two untracked audit drafts in docs/plans/). Next: get approval, then execute the M10.1 plan."
