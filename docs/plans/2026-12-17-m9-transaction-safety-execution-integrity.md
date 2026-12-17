@@ -1078,7 +1078,7 @@ git commit -m "feat(doctor): check the staged snapshot and require every owner i
 - Consumes: `doctor.py <brain> --scope STAGED` from Task 5.
 - Produces: the heading `### Resuming an interrupted batch`, which `workflow-kickoff.md` points to.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ````diff
 diff --git a/guides/scripts/test_kernel_layout.py b/guides/scripts/test_kernel_layout.py
@@ -1104,14 +1104,14 @@ index 8275463..69b636e 100644
      unittest.main()
 ````
 
-- [ ] **Step 2: Run them and confirm they fail for the stated reason**
+- [x] **Step 2: Run them and confirm they fail for the stated reason**
 
 ```bash
 python -m pytest guides/scripts/test_kernel_layout.py -q
 ```
 Expected: `test_batch_commits_code_and_brain_together_and_never_skips_scope` fails with `substring not found`.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 ````diff
 diff --git a/guides/prompts/workflow-batch.md b/guides/prompts/workflow-batch.md
@@ -1212,11 +1212,11 @@ index f2aa823..c7f6c2b 100644
     - [ ] `40_BACKLOG.md` has no duplicated milestone deliverables or in-progress markers
 ````
 
-- [ ] **Step 4: Run the same command again**
+- [x] **Step 4: Run the same command again**
 
 Expected: 0 failures.
 
-- [ ] **Step 5: Cold-reader trial (the layout test proves the text exists, not that an agent follows it)**
+- [x] **Step 5: Cold-reader trial (the layout test proves the text exists, not that an agent follows it)**
 
 Build a scratch repository where a batch died after the brain edits and before the commit:
 
@@ -1251,7 +1251,7 @@ Dispatch one fresh subagent with no other context: "Read `<scratch>/genOS/AGENTS
 Pass: it answers **not done** because the work is uncommitted, and plans to re-run checks and QA before one combined commit. If it fails, fix the wording and repeat with a new subagent. Record the result in the M9 `Closed` line. Delete the scratch folder.
 
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add guides/prompts/workflow-batch.md guides/prompts/workflow-shutdown.md guides/prompts/workflow-kickoff.md guides/scripts/test_kernel_layout.py

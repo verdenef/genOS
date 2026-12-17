@@ -61,8 +61,9 @@ Once the Workforce Gate passes:
      - Read `40_BACKLOG.md` (`## Todo` ONLY — never pull from `## Icebox`) and `50_ROADMAP.md`.
      - Detect the active milestone and systems currently in focus.
      - Cluster **2 to 4 cohesive, related tasks** from the active milestone deliverables and `## Todo` to maximize focus and protect context limits.
-2. Verify the local git working tree is clean (`git status --short`) before starting.
-3. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then write the contract's `systems_in_scope` into `20_PROGRESS.yaml` (doctor reads it there) and checkpoint the first task into `working_on` before starting.
+2. Verify the local git working tree is clean (`git status --short`) before starting. If it is not, work from an earlier batch may be unfinished: follow **Resuming an interrupted batch** in Phase 3, never start over it.
+3. **Scope must be checkable.** Every system in the batch's `systems_in_scope` needs `Runtime References` that cover the files the batch may touch, including ones it will create. If any are missing, **HALT** before writing code: propose the exact reference lines (or `kickoff digest` for an undigested codebase) and wait for human approval. Missing references never count as permission.
+4. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then write the contract's `systems_in_scope` into `20_PROGRESS.yaml` (doctor reads it there) and checkpoint the first task into `working_on` before starting.
 
 ---
 
@@ -78,7 +79,7 @@ Iterate through the batch one task at a time. For each item:
 
 ### Step B: Deterministic Verification & QA Auditor Review
 1. **Deterministic Verification (separate from AI judgment):**
-   - Run applicable unit tests, build/type/lint checks, and `python <genos>/guides/scripts/doctor.py <genos>/brain --scope` only when every `systems_in_scope` system declares `Runtime References` that map the files the batch may touch; otherwise skip it and record `scope: not run (unmapped)` under Verification. Record exact commands and exit codes.
+   - Run applicable unit tests, build/type/lint checks, and `python <genos>/guides/scripts/doctor.py <genos>/brain --scope`. The scope check is mandatory in a batch; it is never skipped or recorded as not run. Record exact commands and exit codes.
 2. **QA Auditor Review (`independent-subagent` vs `self-review`):**
    - **Preferred (`QA Mode: independent-subagent`):** Where the host runtime supports subagents (e.g., Claude Code subagent (Agent/Task tool), Antigravity `invoke_subagent`, Cursor subagents), dispatch a **fresh reviewer subagent** with zero Builder chat history; where read-only mode is unavailable, instruct it to make no edits. Supply it directly with:
      1. The registered QA Auditor definition file path from `brain/60_AGENTS.md` (e.g., `.agents/skills/<qa-agent>/SKILL.md` or `.cursor/rules/<qa-agent>.mdc`)
@@ -92,26 +93,35 @@ Iterate through the batch one task at a time. For each item:
    - If any deterministic check or QA audit finding fails:
      - Attempt 1: Diagnose and patch the defect, then re-run deterministic checks and QA review.
      - Attempt 2: Re-test and apply a targeted fix if a secondary error occurs.
-     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, commit or stash safely (or report the dirty state), halt the batch run immediately, and report the issue to the human with QA Mode and verification commands and exit codes.
-   - Scope-check failures (including `not mapped by any system's Runtime References`) and Batch Scope Contract re-approval conditions are not self-healable: halt and ask the human. Never widen `systems_in_scope` or system `Runtime References` to make `--scope` pass.
+     - If still failing after 2 retries: Mark the task as `blocked` in `20_PROGRESS.yaml: blocked`, stash the attempt or leave it uncommitted and say so (never commit it as finished work), halt the batch run immediately, and report the issue to the human with QA Mode and verification commands and exit codes.
+   - Scope-check failures (including `not mapped by any system's Runtime References`) and Batch Scope Contract re-approval conditions are not self-healable: halt and ask the human. Never widen `systems_in_scope`, system `Runtime References`, or `## Excluded Paths` to make `--scope` pass. If the human approves an exception, make the narrowest change that covers it (one path, or one system for this task only) and record the path, the reason, and that the human approved it in `session_summary`.
 
 ---
 
 ## Phase 3: Atomic Brain Persistence & Sanity Gate
 
-As soon as deterministic checks have passed and the QA Auditor approves the implementation:
+A task is **done only when one commit contains its code, its tests, and its brain updates**. Once deterministic checks have passed and the QA Auditor approves the implementation, do these in order:
 
-1. **Atomic Git Commit:** Commit the verified code and tests for this task (`git commit`) before updating brain handoff state or moving to the next task.
-2. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md` (only if design/status changed).
-3. **Update Roadmap or Backlog:**
+1. **Update Systems:** Reflect any updated invariants, API changes, or asset paths in `brain/systems/<System>.md` (only if design/status changed).
+2. **Update Roadmap or Backlog:**
    - If the task was a roadmap milestone: follow `workflow-shutdown.md` → "When advancing milestones" (completion evidence, `_TBD_`-criteria guard).
    - If the task was a backlog item: move it from `## Todo` to `## Done` in `40_BACKLOG.md`.
-4. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
+3. **Update Execution RAM (`brain/20_PROGRESS.yaml`):**
    - Record completed work in `session_summary`, including QA Mode and verification commands with exit codes.
    - Update `current_milestone` pointer if advanced.
    - Clear completed task from `working_on` (and set `working_on` to the next batch task if more remain).
-5. **Sanity Gate (Mandatory Integrity Audit):**
-   - Run `python <genos>/guides/scripts/doctor.py <genos>/brain` and confirm exit code `0`.
+4. **Stage Everything Together:** `git add` this task's code, tests, and brain files.
+5. **Sanity Gate (Mandatory Integrity Audit):** Run `python <genos>/guides/scripts/doctor.py <genos>/brain --scope STAGED` and confirm exit code `0`. It validates the brain and checks exactly the files the commit will contain. If you change anything after this, stage it and run the gate again.
+6. **One Atomic Commit:** `git commit` with the task ID in the message. If the commit fails, the task is not done: fix the cause, and repeat steps 4-6.
+7. **Confirm Before Advancing:** `git log -1 --stat` shows the task's code and brain files, and `git status --short` shows nothing left from this task. Only then go to Phase 4.
+
+### Resuming an interrupted batch
+
+Judge progress by committed state, not by what the files on disk or an earlier chat say:
+
+- **Task ID in a commit on this branch, and that commit's `working_on` no longer lists it:** done. Continue with the task `working_on` names.
+- **Anything uncommitted:** that task is **not done**, even if the brain on disk already says it is. Re-run Step B (checks and QA) on the uncommitted work, then Phase 3 from step 1.
+- **You cannot tell which task the uncommitted work belongs to:** halt and ask the human. Do not discard, stash, or commit it.
 
 ---
 

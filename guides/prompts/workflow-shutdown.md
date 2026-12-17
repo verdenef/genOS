@@ -23,7 +23,7 @@ Mandatory. Incomplete SHUTDOWN breaks the next agent.
 
 ### Sanity Gate (Mandatory — Zero Tolerance)
 
-1. **Deterministic Structural Gate:** Run `python <genos>/guides/scripts/doctor.py <genos>/brain` from the repo root (must exit `0`; canonical structural checks live in `guides/prompts/doctor.md` → Diagnostic Checklist). When system `Runtime References` are populated, add `--scope` to verify changed files stay within `systems_in_scope`. Repair any failure and re-run `doctor.py` until exit `0`.
+1. **Deterministic Structural Gate:** Run `python <genos>/guides/scripts/doctor.py <genos>/brain` from the repo root (must exit `0`; canonical structural checks live in `guides/prompts/doctor.md` → Diagnostic Checklist). When system `Runtime References` are populated, add `--scope` to verify changed files stay within `systems_in_scope`; otherwise say `scope: unverified` in the summary (allowed in supervised work, never in `batch`). Repair any failure and re-run `doctor.py` until exit `0`.
 2. **Session-Only Semantic Gate (Agent-Verified):**
    - [ ] If the active milestone was just completed: every completion criterion in `50_ROADMAP.md` has execution evidence, old milestone is set to `done`, next milestone is set to `active`, and `current_milestone` is updated
    - [ ] `40_BACKLOG.md` has no duplicated milestone deliverables or in-progress markers

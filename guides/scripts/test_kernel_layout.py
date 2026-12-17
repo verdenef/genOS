@@ -113,6 +113,16 @@ class TestKernelLayout(unittest.TestCase):
         self.assertIn("| QA Mode | Verification |", batch)
         self.assertIn("never label a same-session persona switch as independent QA", batch)
 
+    def test_batch_commits_code_and_brain_together_and_never_skips_scope(self):
+        batch = (ROOT / "guides/prompts/workflow-batch.md").read_text(encoding="utf-8")
+        phase3 = batch[batch.index("## Phase 3") : batch.index("## Phase 4")]
+        steps = ["**Update Systems:**", "**Update Execution RAM", "**Stage Everything Together:**", "--scope STAGED", "**One Atomic Commit:**", "**Confirm Before Advancing:**", "### Resuming an interrupted batch"]
+        positions = [phase3.index(step) for step in steps]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("scope: not run", batch)
+        self.assertIn("Missing references never count as permission", batch)
+        self.assertNotIn("before updating brain handoff state", batch)
+
 
 if __name__ == "__main__":
     unittest.main()
