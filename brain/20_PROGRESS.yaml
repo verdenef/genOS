@@ -14,10 +14,10 @@ last_agent: claude-code-agent
 last_ide: claude-desktop
 
 # ID only — resolve objective/criteria in 50_ROADMAP.md
-current_milestone: M10.1
+current_milestone: M10.2
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: docs/plans/2026-12-17-m10.1-unique-ids.md
+active_plan: null
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,8 +27,7 @@ current_scene: null
 systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on:
-  - "M10.1 Task 3 Step 9: Ubuntu CI through a pull request; needs human approval to push (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+working_on: []
 
 # Known bugs or risks
 known_issues:
@@ -39,4 +38,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "M10.1 (Unique IDs) is built and reviewed on local branch feat/m10-team-collaboration; not pushed. Doctor now fails on duplicate DEC, TASK and milestone IDs and on two systems with one name. Windows: 359 passed, 6 skipped; --budget and --template exit 0. The review found false alarms in the plan code; they are fixed and rechecked, and the small limits left are TASK-023. Remaining: plan Task 3 Step 9. Ask the human before pushing or opening a draft pull request, and mark M10.1 done only after Ubuntu CI passes. Also open: TASK-019 (ask the human about the two untracked audit drafts). Next after that: plan M10.2."
+session_summary: "Completed M10.1 (Unique IDs); evidence is in 50_ROADMAP M10.1 Closed. Branch feat/m10-team-collaboration is pushed through a15bc9c as draft pull request 1 on verdenef/genOS, with CI green; the commit that closes M10.1 comes after it and needs human approval to push. The pull request is not merged: the human decides when. M10.2 (Branch Progress) is active and has no plan yet. Open: TASK-019 (ask the human about the two untracked audit drafts) and TASK-023. Next: new session, run kickoff and plan M10.2 from the spec docs/superpowers/specs/2026-12-17-m10-team-collaboration-design.md."

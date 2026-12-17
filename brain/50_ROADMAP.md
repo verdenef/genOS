@@ -36,8 +36,8 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M8.2 | M8 | done | Reliability & Enforcement |
 | M9 | — | done | genOS 4.4 Transaction Safety & Execution Integrity |
 | M10 | — | active | genOS 4.5 Team Collaboration |
-| M10.1 | M10 | active | Unique IDs |
-| M10.2 | M10 | planned | Branch Progress |
+| M10.1 | M10 | done | Unique IDs |
+| M10.2 | M10 | active | Branch Progress |
 | M10.3 | M10 | planned | Coordination |
 | M10.4 | M10 | planned | Partner Setup & Proof |
 
@@ -372,7 +372,7 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M10.1 — Unique IDs
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Doctor rejects a brain in which two entries share an ID or two systems share a name.
 - **Deliverables:**
   - Duplicate checks for `DEC-XXX`, `TASK-XXX`, milestone IDs and system names in `guides/scripts/doctor.py`, with repair guidance in `guides/prompts/doctor.md`.
@@ -383,12 +383,13 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Dependencies:** M9
 - **Systems:** Kernel, Updater
 - **Plan:** `docs/plans/2026-12-17-m10.1-unique-ids.md`
+- **Closed:** 2026-12-17 on a15bc9c, in draft pull request https://github.com/verdenef/genOS/pull/1 (not merged). CI run 50046102338 passed all five jobs: Ubuntu 361 passed, 4 skipped. Local Windows: 359 passed, 6 skipped. Each check failed on 4.4 first, and a real merge of two branches with the same IDs was caught. Review: 2 Important findings fixed and rechecked; minor limits are TASK-023.
 
 ---
 
 ## M10.2 — Branch Progress
 
-- **Status:** planned
+- **Status:** active
 - **Objective:** A work branch keeps its own progress file, and every genOS check reads the right one.
 - **Deliverables:**
   - The active-progress-file rule in `AGENTS.md`, applied by Doctor (validation, `--scope`, `--budget`, `--fix`, `--branch`) and the pre-commit hook.
