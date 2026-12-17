@@ -322,6 +322,16 @@ class TestRun(unittest.TestCase):
         (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
         self.assertEqual(doctor.run(self.brain), [])
 
+    def test_same_system_name_in_two_places_fails(self):
+        # TASK-022: the second file silently replaced the first one's Runtime References.
+        for folder, name, listed in (("combat", "Core.md", "combat/Core.md, Core.md"), ("ui", "core.md", "Core.md, ui/core.md")):
+            with self.subTest(listed):
+                other = self.brain / "systems" / folder
+                other.mkdir()
+                (other / name).write_text("# Core\n", encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [f"brain/systems: {listed} share one name; system names must be unique, so rename one"])
+                shutil.rmtree(other)
+
     def test_links_scope_backlog_roster(self):
         self.edit("systems/Core.md", "[[30_DECISIONS|DEC-001]]", "[[DEC-001]] and [Roadmap](../50_ROADMAP.md) and [[Ghost]]")
         self.edit("20_PROGRESS.yaml", "systems_in_scope: [Core]", "systems_in_scope: [Core, Missing]")

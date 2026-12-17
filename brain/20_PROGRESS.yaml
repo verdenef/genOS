@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M10.1 Task 2: reject two systems with the same name (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+  - "M10.1 Task 3: repair guidance, changelog and verification (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:

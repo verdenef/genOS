@@ -362,6 +362,13 @@ def check_systems(brain: Path, scope) -> list[str]:
         nested = list(systems.glob(f"*/{name}.md"))
         if not flat.exists() and not nested:
             issues.append(f"systems_in_scope: no brain/systems/{name}.md (flat or one category folder deep)")
+    by_name = collections.defaultdict(list)
+    for doc in systems.rglob("*.md"):
+        if doc.name not in SYSTEM_DOC_SKIP:
+            by_name[doc.stem.casefold()].append(doc.relative_to(systems).as_posix())
+    for paths in by_name.values():
+        if len(paths) > 1:
+            issues.append(f"brain/systems: {', '.join(sorted(paths, key=str.casefold))} share one name; system names must be unique, so rename one")
     readme = systems / "README.md"
     if readme.exists():
         for line in readme.read_text(encoding="utf-8").splitlines():
