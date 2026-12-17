@@ -10,6 +10,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
 
 import doctor  # noqa: E402
+import team  # noqa: E402
 from test_doctor import PROGRESS, make_brain  # noqa: E402
 from test_hook import GIT_ENV  # noqa: E402
 
@@ -18,7 +19,9 @@ IN_FLIGHT = PROGRESS.replace("working_on: []", 'working_on:  # sole list\n  - "L
 )
 
 
-class TestStart(unittest.TestCase):
+class TeamRepo(unittest.TestCase):
+    """A repository with genOS in a sidecar, on main, with one commit."""
+
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.base = Path(self._tmp.name).resolve()
@@ -53,6 +56,8 @@ class TestStart(unittest.TestCase):
     def read(self, rel: str, repo: Path = None) -> dict:
         return doctor.parse_progress(((repo or self.repo) / "genOS" / "brain" / rel).read_text(encoding="utf-8"))
 
+
+class TestStart(TeamRepo):
     def test_start_copies_the_pointer_and_scope_and_starts_empty(self):
         (self.brain / "20_PROGRESS.yaml").write_text(IN_FLIGHT, encoding="utf-8")
         self.git("checkout", "-q", "-b", "feat/login")
@@ -158,6 +163,127 @@ class TestStart(unittest.TestCase):
         code, out = self.script("doctor.py")
         self.assertEqual(code, 0, out)
         self.assertEqual(out.count("NOTICE: progress/"), 2)
+
+
+class TestCoordination(TeamRepo):
+    """Two developers with separate clones of one shared repository (DEC-025)."""
+
+    def setUp(self):
+        super().setUp()
+        self.git("config", "receive.denyCurrentBranch", "ignore")
+        self.git("checkout", "-q", "--detach")  # the shared repository has no work of its own
+        self.alice, self.bob = (self.base / name for name in ("alice", "bob"))
+        for clone in (self.alice, self.bob):
+            self.git("clone", "-q", "-b", "main", str(self.repo), str(clone))
+
+    def save(self, repo: Path, message: str, *, author: str = "t", when: str = "", push: bool = True):
+        env = {"GIT_AUTHOR_NAME": author, **({"GIT_COMMITTER_DATE": when} if when else {})}
+        with mock.patch.dict(GIT_ENV, env):
+            self.git("add", "-A", repo=repo)
+            self.git("commit", "-q", "-m", message, repo=repo)
+        if push:
+            self.git("push", "-q", "origin", "HEAD", repo=repo)
+
+    def branch(self, repo: Path, name: str, **progress):
+        """Start a work branch and set the given keys (raw YAML) in its progress file."""
+        self.git("checkout", "-q", "-b", name, repo=repo)
+        code, out = self.script("team.py", "start", repo=repo)
+        self.assertEqual(code, 0, out)
+        path = repo / "genOS/brain/progress" / f"{name}.yaml"
+        path.write_text(team.reset_keys(path.read_text(encoding="utf-8"), progress), encoding="utf-8")
+
+    def decide(self, repo: Path, number: str, title: str, status: str = "accepted"):
+        path = repo / "genOS/brain/30_DECISIONS.md"
+        text = path.read_text(encoding="utf-8")
+        row = "| DEC-001 | accepted | 2026-12-12 | First |\n"
+        text = text.replace(row, row + f"| {number} | {status} | 2026-12-17 | {title} |\n")
+        path.write_text(text + f"\n### {number}: {title}\n- **Status:** {status}\n- **Reason:** {number} is new.\n", encoding="utf-8")
+
+    def task(self, repo: Path, number: str, title: str):
+        path = repo / "genOS/brain/40_BACKLOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("## Todo\n", f"## Todo\n\n- [{number}] {title}\n", 1), encoding="utf-8")
+
+    def team(self, repo: Path, *args, code: int = 0) -> str:
+        got, out = self.script("team.py", *args, repo=repo)
+        self.assertEqual(got, code, out)
+        self.assertNotIn("Traceback", out)
+        return out
+
+    def merge_to_main(self, repo: Path, how: str, branch: str):
+        self.git("checkout", "-q", "main", repo=repo)
+        self.git("pull", "-q", "--ff-only", "origin", "main", repo=repo)
+        if how == "merge":
+            self.git("merge", "-q", "--no-ff", "--no-edit", branch, repo=repo)
+        elif how == "squash":
+            self.git("merge", "-q", "--squash", branch, repo=repo)
+            self.git("commit", "-q", "-m", f"Land {branch}", repo=repo)
+        else:
+            self.git("merge", "-q", "--ff-only", branch, repo=repo)  # already rebased onto main
+        self.git("push", "-q", "origin", "main", repo=repo)
+
+    # next-id and renumber
+
+    def test_next_id_sees_unmerged_branches_and_uncommitted_entries(self):
+        self.assertEqual(self.team(self.bob, "next-id", "DEC").strip(), "DEC-002")
+        self.assertEqual(self.team(self.bob, "next-id", "TASK").strip(), "TASK-001")
+        self.branch(self.alice, "feat/login")
+        self.decide(self.alice, "DEC-002", "Login uses sessions")
+        self.task(self.alice, "TASK-023", "Login form")
+        self.assertEqual(self.team(self.alice, "next-id", "DEC").strip(), "DEC-003")  # not committed yet
+        self.save(self.alice, "login")
+        self.git("fetch", "-q", repo=self.bob)
+        self.assertEqual(self.team(self.bob, "next-id", "DEC").strip(), "DEC-003")
+        self.assertEqual(self.team(self.bob, "next-id", "TASK").strip(), "TASK-024")
+
+    def test_next_id_works_without_git(self):
+        for item in sorted((self.repo / ".git").rglob("*"), reverse=True):
+            item.chmod(0o700)
+        shutil.rmtree(self.repo / ".git")
+        out = self.team(self.repo, "next-id", "DEC")
+        self.assertIn("DEC-002", out.splitlines())
+        self.assertIn("NOTE:", out)
+
+    def test_renumber_changes_only_this_branchs_own_mentions(self):
+        (self.alice / "old.txt").write_text("An example that says DEC-002.\n", encoding="utf-8")
+        self.save(self.alice, "a mention that predates both branches")
+        self.git("pull", "-q", repo=self.bob)
+        self.branch(self.bob, "feat/export")
+        self.decide(self.bob, "DEC-002", "Export as CSV")
+        (self.bob / "export.py").write_bytes(b"# DEC-002, not DEC-0021 or XDEC-002\r\n# caf\xe9 DEC-002\r\n")
+        self.save(self.bob, "export")
+        with open(self.bob / "old.txt", "a", encoding="utf-8") as handle:
+            handle.write("Ours is DEC-002.\n")
+        (self.bob / "new.txt").write_text("untracked DEC-002\n", encoding="utf-8")
+        out = self.team(self.bob, "renumber", "DEC-002", "DEC-005")
+        self.assertIn("old.txt", out)
+        self.assertEqual((self.bob / "export.py").read_bytes(), b"# DEC-005, not DEC-0021 or XDEC-002\r\n# caf\xe9 DEC-005\r\n")
+        self.assertEqual((self.bob / "new.txt").read_text(encoding="utf-8"), "untracked DEC-005\n")
+        self.assertEqual((self.bob / "old.txt").read_text(encoding="utf-8"), "An example that says DEC-002.\nOurs is DEC-005.\n")
+        decisions = (self.bob / "genOS/brain/30_DECISIONS.md").read_text(encoding="utf-8")
+        self.assertNotIn("DEC-002", decisions)
+        self.assertIn("### DEC-005: Export as CSV", decisions)
+        self.assertEqual(self.script("doctor.py", repo=self.bob)[0], 0)
+
+    def test_renumber_refuses_without_changing_anything(self):
+        self.branch(self.alice, "feat/login")
+        self.decide(self.alice, "DEC-002", "Login uses sessions")
+        self.save(self.alice, "login")
+        self.branch(self.bob, "feat/export")
+        self.decide(self.bob, "DEC-003", "Export as CSV")
+        self.save(self.bob, "export")
+        self.git("fetch", "-q", repo=self.bob)
+        path = self.bob / "genOS/brain/30_DECISIONS.md"
+        before = path.read_bytes()
+        for old, new, why in (
+            ("DEC-003", "DEC-002", "already used"),
+            ("DEC-001", "DEC-009", "already on main"),
+            ("DEC-008", "DEC-009", "no DEC-008"),
+            ("DEC-003", "TASK-009", "same kind"),
+            ("DEC-003", "nonsense", "same kind"),
+        ):
+            with self.subTest(old=old, new=new):
+                self.assertIn(why, self.team(self.bob, "renumber", old, new, code=1))
+                self.assertEqual(path.read_bytes(), before)
 
 
 if __name__ == "__main__":

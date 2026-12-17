@@ -3,13 +3,17 @@
 Usage (from the repository root):
     python <genos>/guides/scripts/team.py start           # give this branch its own progress file
     python <genos>/guides/scripts/team.py start --move    # same, and move the work in 20_PROGRESS.yaml into it
+    python <genos>/guides/scripts/team.py next-id DEC     # next number no known branch uses (or TASK)
+    python <genos>/guides/scripts/team.py renumber DEC-025 DEC-027    # this branch's own entry, before merging
 
+These read what Git already has, so run `git fetch` first. Process and rules: guides/prompts/workflow-team.md.
 The active progress file is brain/progress/<branch>.yaml when it exists, otherwise brain/20_PROGRESS.yaml (DEC-025).
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +29,21 @@ IN_FLIGHT_KEYS = ("working_on", "active_plan", "blocked", "known_issues", "curre
 MOVED_SUMMARY = '"No work in progress here: it was moved to a branch progress file (team.py start --move)."'
 
 
+ID_FILES = {"DEC": "30_DECISIONS.md", "TASK": "40_BACKLOG.md"}
+DECISION_RE = re.compile(r"^\|\s*(DEC-\d+)\s*\|\s*([A-Za-z_]+)\s*\|[^|]*\|\s*(.*?)\s*\|\s*$")
+
+
+def git(brain: Path, *args: str) -> str:
+    return doctor._git_out(brain, *args).decode("utf-8", "replace")
+
+
+def branch_ref(repo: Path, name: str) -> str:
+    """Full ref of a branch, the shared copy on origin first; '' when there is none."""
+    refs = [f"refs/remotes/origin/{name}", f"refs/heads/{name}"]
+    known = git(repo, "for-each-ref", "--format=%(refname)", *refs).split()  # also lists <name>/...
+    return next((ref for ref in refs if ref in known), "")
+
+
 def default_branch(repo: Path) -> str:
     """origin/HEAD, then main, then master; '' when none can be determined."""
     prefix = "refs/remotes/origin/"
@@ -36,11 +55,18 @@ def default_branch(repo: Path) -> str:
         pass
     for name in ("main", "master"):
         try:
-            if doctor._git_out(repo, "for-each-ref", f"refs/heads/{name}", prefix + name):
+            if branch_ref(repo, name):
                 return name
         except (OSError, subprocess.CalledProcessError):
             pass
     return ""
+
+
+def known_default(repo: Path, default: str = "") -> str:
+    default = default or default_branch(repo)
+    if not default:
+        raise SystemExit("FAIL: cannot tell which branch is the default (no origin/HEAD, main or master). Ask the human, then pass --default NAME.")
+    return default
 
 
 def reset_keys(text: str, values: dict[str, str]) -> str:
@@ -64,9 +90,7 @@ def start(brain: Path, default: str = "", move: bool = False) -> str:
     branch = doctor.current_branch(brain)
     if not branch:
         raise SystemExit("FAIL: no branch is checked out, so there is nothing to start. Create or check out a branch first.")
-    default = default or default_branch(brain)
-    if not default:
-        raise SystemExit("FAIL: cannot tell which branch is the default (no origin/HEAD, main or master). Ask the human, then pass --default NAME.")
+    default = known_default(brain, default)
     if branch == default:
         raise SystemExit(f"FAIL: {branch} is the default branch; it uses 20_PROGRESS.yaml. Create a work branch first.")
     main_file = brain / "20_PROGRESS.yaml"
@@ -97,15 +121,132 @@ def start(brain: Path, default: str = "", move: bool = False) -> str:
     return f"{'moved the work in 20_PROGRESS.yaml to' if move else 'created'} {target}; it is now the active progress file on {branch}. Commit it with your work."
 
 
+def read_at(brain: Path, specs: list[str]) -> dict[str, str]:
+    """Text of each '<revision>:<path inside brain/>' that exists, read by one Git process however many branches there are."""
+    prefix = git(brain, "rev-parse", "--show-prefix").rstrip("\n")
+    names = "".join(spec.replace(":", f":{prefix}", 1) + "\n" for spec in specs)  # a revision never holds ':'
+    raw = subprocess.run(["git", "-C", str(brain), "cat-file", "--batch"], input=names.encode("utf-8"), capture_output=True, check=True).stdout
+    found, at = {}, 0
+    for spec in specs:
+        end = raw.index(b"\n", at)
+        header, at = raw[at:end], end + 1
+        if header.endswith(b" missing"):
+            continue
+        size = int(header.rsplit(b" ", 1)[1])
+        found[spec] = raw[at : at + size].decode("utf-8", "replace")
+        at += size + 1
+    return found
+
+
+def on_disk(brain: Path, name: str) -> str:
+    path = brain / name
+    return path.read_text(encoding="utf-8", errors="replace") if path.is_file() else ""
+
+
+def entries(kind: str, text: str) -> dict[str, tuple[str, str]]:
+    """ID -> (title, status) of each decision Index row or backlog item."""
+    found = {}
+    for line in text.splitlines():
+        if kind == "DEC" and (row := DECISION_RE.match(line)):
+            found[row.group(1)] = (row.group(3), row.group(2))
+        elif kind == "TASK" and (item := doctor.TASK_ITEM_RE.match(line)):
+            found[item.group(1)] = (line[item.end():].strip(), "")
+    return found
+
+
+def used_numbers(brain: Path, kind: str) -> set[int]:
+    """Every number of this kind in its file, on disk and on each known branch. A gap is harmless, a reuse is not."""
+    name = ID_FILES[kind]
+    texts = [on_disk(brain, name)]
+    try:
+        refs = git(brain, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes").split()
+        texts += read_at(brain, [f"{ref}:{name}" for ref in refs]).values()
+    except (OSError, subprocess.CalledProcessError):
+        print("NOTE: Git is not available here, so only the brain on disk was checked.")
+    return {int(n) for text in texts for n in re.findall(rf"\b{kind}-(\d+)", doctor.IGNORED_TEXT_RE.sub(" ", text))}
+
+
+def next_id(brain: Path, kind: str) -> str:
+    return f"{kind}-{max(used_numbers(brain, kind), default=0) + 1:03d}"
+
+
+def fork_point(brain: Path, ref: str) -> str:
+    try:
+        return git(brain, "merge-base", "HEAD", ref).strip()
+    except subprocess.CalledProcessError:
+        raise SystemExit(f"FAIL: this branch and {short(ref)} share no history here. In a shallow clone, run `git fetch --unshallow` first.") from None
+
+
+def short(ref: str) -> str:
+    return re.sub(r"^refs/(heads|remotes)/", "", ref)
+
+
+def default_ref(brain: Path, default: str) -> tuple[str, str]:
+    """(name, full ref) of the default branch."""
+    name = known_default(brain, default)
+    ref = branch_ref(brain, name)
+    if not ref:
+        raise SystemExit(f"FAIL: there is no branch {name} here. Run `git fetch`, or pass --default NAME.")
+    return name, ref
+
+
+def renumber(brain: Path, old: str, new: str, default: str = "") -> str:
+    kinds = [match and match.group(1) for match in (re.fullmatch(r"(DEC|TASK)-\d{3,}", item) for item in (old, new))]
+    if not kinds[0] or kinds[0] != kinds[1]:
+        raise SystemExit(f"FAIL: {old} and {new} must be two IDs of the same kind, such as DEC-025 DEC-027.")
+    home = ID_FILES[kinds[0]]
+    name, ref = default_ref(brain, default)
+    base = fork_point(brain, ref)
+    if old in entries(kinds[0], read_at(brain, [f"{base}:{home}"]).get(f"{base}:{home}", "")):
+        raise SystemExit(f"FAIL: {old} is already on {name}, so it is not only this branch's entry. If two entries now share it, change this branch's mentions by hand. Nothing changed.")
+    if old not in entries(kinds[0], on_disk(brain, home)):
+        raise SystemExit(f"FAIL: there is no {old} in {home}. Nothing changed.")
+    if int(new.rpartition("-")[2]) in used_numbers(brain, kinds[0]):
+        raise SystemExit(f"FAIL: {new} is already used; `team.py next-id {kinds[0]}` gives a free one. Nothing changed.")
+    top = Path(git(brain, "rev-parse", "--show-toplevel").strip())
+    mention = re.compile(rb"(?<!\w)" + old.encode() + rb"(?!\w)")
+    changed, left = [], []
+    names = [item for item in git(top, "grep", "-l", "-z", "-I", "--untracked", "-F", "-e", old).split("\0") if item]
+    names.sort(key=lambda item: (top / item).resolve() == (brain / home).resolve())  # the entry last: a killed run can be repeated
+    for item in names:
+        path = top / item
+        before = subprocess.run(["git", "-C", str(top), "show", f"{base}:{item}"], capture_output=True).stdout
+        inherited = {line.rstrip(b"\r\n") for line in before.splitlines()}  # lines older than the branch may mean something else
+        lines = path.read_bytes().splitlines(keepends=True)
+        ours = [line if line.rstrip(b"\r\n") in inherited else mention.sub(new.encode(), line) for line in lines]
+        if ours != lines:
+            path.write_bytes(b"".join(ours))
+            changed.append(item)
+        if any(map(mention.search, ours)):
+            left.append(item)
+    report = f"{old} is now {new} in: {', '.join(changed)}"
+    return report + (f"\nCHECK: lines older than this branch still say {old} in: {', '.join(left)}" if left else "")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="genOS branch tools.")
     commands = parser.add_subparsers(dest="command", required=True)
     start_parser = commands.add_parser("start", help="give the checked-out branch its own progress file")
     start_parser.add_argument("--move", action="store_true", help="move the in-flight work out of 20_PROGRESS.yaml instead of starting empty")
-    start_parser.add_argument("--default", default="", metavar="NAME", help="the default branch, when origin/HEAD, main and master cannot tell")
+    next_parser = commands.add_parser("next-id", help="print the next ID that no known branch uses")
+    next_parser.add_argument("kind", choices=sorted(ID_FILES))
+    renumber_parser = commands.add_parser("renumber", help="give this branch's own entry a new ID, before the default branch is merged in")
+    renumber_parser.add_argument("old")
+    renumber_parser.add_argument("new")
+    for item in (start_parser, renumber_parser):
+        item.add_argument("--default", default="", metavar="NAME", help="the default branch, when origin/HEAD, main and master cannot tell")
     args = parser.parse_args(argv)
     doctor.tolerate_any_branch_name()
-    print(start(BRAIN, default=args.default, move=args.move))
+    try:
+        if args.command == "start":
+            print(start(BRAIN, default=args.default, move=args.move))
+        elif args.command == "next-id":
+            print(next_id(BRAIN, args.kind))
+        elif args.command == "renumber":
+            print(renumber(BRAIN, args.old, args.new, args.default))
+    except (OSError, subprocess.CalledProcessError) as exc:
+        detail = exc.stderr.decode("utf-8", "replace").strip() if getattr(exc, "stderr", None) else exc
+        raise SystemExit(f"FAIL: Git could not answer: {detail}") from None
     return 0
 
 

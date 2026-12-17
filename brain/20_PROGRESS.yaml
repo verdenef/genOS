@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M10.3 Task 1: team.py next-id and renumber (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+  - "M10.3 Task 2: team.py board (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:
