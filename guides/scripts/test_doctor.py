@@ -285,8 +285,8 @@ class TestRun(unittest.TestCase):
         with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
             handle.write("\n### DEC-002: Alice\n- **Status:** accepted\n\n### DEC-002: Bob\n- **Status:** accepted\n")
         self.assertEqual(doctor.run(self.brain), [
-            "30_DECISIONS.md: DEC-002 has 2 Index rows; IDs must be unique, so renumber the entry that has not been merged yet",
-            "30_DECISIONS.md: DEC-002 has 2 sections; IDs must be unique, so renumber the entry that has not been merged yet",
+            "30_DECISIONS.md: DEC-002 has 2 Index rows; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+            "30_DECISIONS.md: DEC-002 has 2 sections; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
         ])
 
     def test_duplicate_milestone_ids_fail(self):
@@ -295,13 +295,49 @@ class TestRun(unittest.TestCase):
         with (self.brain / "50_ROADMAP.md").open("a", encoding="utf-8") as handle:
             handle.write("\n---\n\n## M2 — Other second\n\n- **Status:** planned\n- **Completion criteria:** _TBD_\n")
         self.assertEqual(doctor.run(self.brain), [
-            "50_ROADMAP.md: M2 has 2 Index rows; IDs must be unique, so renumber the entry that has not been merged yet",
-            "50_ROADMAP.md: M2 has 2 sections; IDs must be unique, so renumber the entry that has not been merged yet",
+            "50_ROADMAP.md: M2 has 2 Index rows; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+            "50_ROADMAP.md: M2 has 2 sections; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
         ])
 
     def test_ids_repeated_outside_the_index_are_not_duplicates(self):
         with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
             handle.write("\n## Review log\n\n| ID | Status |\n|----|--------|\n| DEC-001 | accepted |\n\n```markdown\n### DEC-001: example\n- **Status:** accepted\n```\n\n<!--\n### DEC-001: old draft\n- **Status:** accepted\n-->\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_examples_in_blocks_are_not_duplicates(self):
+        example = "### DEC-001: example\n- **Status:** accepted\n"
+        for name, block in (
+            ("tilde fence", f"~~~\n{example}~~~\n"),
+            ("nested fence", f"````markdown\n```\n{example}```\n{example}````\n"),
+            ("fence in a list item", f"- ```\n{example}  ```\n"),
+            ("comment after text", f"Note <!-- old\n{example}-->\n"),
+            ("unclosed comment", f"<!-- old\n{example}"),
+            ("unclosed fence", f"```\n{example}"),
+        ):
+            with self.subTest(name):
+                text = DECISIONS + "\n" + block
+                (self.brain / "30_DECISIONS.md").write_text(text, encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [])
+
+    def test_block_with_a_heading_inside_the_index_is_not_a_duplicate(self):
+        row = "| DEC-001 | accepted | 2026-12-12 | First |\n"
+        self.edit("30_DECISIONS.md", row, row + f"\n<!--\n{row}## Old\n-->\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_comment_marker_in_inline_code_hides_nothing(self):
+        text = BACKLOG.replace("## Todo\n\n", "## Todo\n\n- [TASK-001] Mention `<!--`\n- [TASK-002] Alice\n- [TASK-002] Bob\n- [TASK-003] Mention `-->`\n\n")
+        (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+        self.assertEqual(len(doctor.run(self.brain)), 1)
+
+    def test_index_split_into_two_tables_passes(self):
+        row = "| M2 | — | planned | Second |\n"
+        self.edit("50_ROADMAP.md", row, "\n### Planned\n\n| ID | Parent | Status | Title |\n|----|--------|--------|-------|\n" + row)
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_tables_are_not_judged_without_an_index_heading(self):
+        self.edit("30_DECISIONS.md", "## Index", "## Decision Index")
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n## Review log\n\n| DEC-001 | accepted | 2026-12-12 | First |\n")
         self.assertEqual(doctor.run(self.brain), [])
 
     def test_duplicate_task_ids_fail(self):
@@ -331,6 +367,10 @@ class TestRun(unittest.TestCase):
                 (other / name).write_text("# Core\n", encoding="utf-8")
                 self.assertEqual(doctor.run(self.brain), [f"brain/systems: {listed} share one name; system names must be unique, so rename one"])
                 shutil.rmtree(other)
+
+    def test_directory_named_like_a_system_is_not_a_duplicate(self):
+        (self.brain / "systems" / "combat" / "Core.md").mkdir(parents=True)
+        self.assertEqual(doctor.check_systems(self.brain, ["Core"]), [])
 
     def test_links_scope_backlog_roster(self):
         self.edit("systems/Core.md", "[[30_DECISIONS|DEC-001]]", "[[DEC-001]] and [Roadmap](../50_ROADMAP.md) and [[Ghost]]")

@@ -18,9 +18,9 @@ The canonical home of every shared structural check (`guides/prompts/workflow-sh
 
 1. **YAML Validity (`brain/20_PROGRESS.yaml`):** Verify valid YAML with no unquoted special characters (colons in values, brackets, etc.). Confirm all required keys exist (`current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`, `session_summary`, `last_agent`, `last_ide`, `known_issues`). Confirm `working_on`, `systems_in_scope`, `blocked`, and `known_issues` are arrays (`[]` when empty — never `null`).
 2. **Milestone Pointer Integrity:** Check `current_milestone` points to an actual milestone ID in `50_ROADMAP.md`. Confirm that milestone's status is `active`. Confirm active/planned milestones have `- **Completion criteria:**`.
-3. **Index Synchronization:** Verify every milestone in `50_ROADMAP.md` has an Index row with matching status. Verify every decision in `30_DECISIONS.md` has an Index row with matching status.
+3. **Index Synchronization:** Verify every milestone in `50_ROADMAP.md` has an Index row with matching status. Verify every decision in `30_DECISIONS.md` has an Index row with matching status. Confirm every milestone, `DEC-XXX` and `TASK-XXX` ID is used once (merging two branches can leave two entries with the same ID).
 4. **State Isolation:** Confirm `40_BACKLOG.md` has no "Doing" column, no in-progress markers, and no milestone deliverable duplicates. Confirm `00_PROJECT.md` is not empty (unless uninitialized).
-5. **System Scopes:** Confirm every entry in `systems_in_scope` has a matching file in `brain/systems/` (flat or in a 1-level category subfolder). Confirm `brain/systems/README.md` has no status column.
+5. **System Scopes:** Confirm every entry in `systems_in_scope` has a matching file in `brain/systems/` (flat or in a 1-level category subfolder). Confirm `brain/systems/README.md` has no status column. Confirm no two system files share a name, even in different category folders.
 6. **Obsidian Compatibility:** Verify all internal brain file cross-references use `[[wikilink]]` syntax and decision references use `[[30_DECISIONS|DEC-XXX]]` (no bare `[[DEC-XXX]]`).
 7. **Workforce Roster Integrity:** Confirm every active agent in `60_AGENTS.md` (`Core Agents`, `Milestone Agents`, `Optional Specialists`) has `.agents/skills/<name>/SKILL.md` or `.cursor/rules/<name>.mdc` at repo root.
 
@@ -34,6 +34,8 @@ The canonical home of every shared structural check (`guides/prompts/workflow-sh
 | Active/planned milestone lacks `- **Completion criteria:**` | Move its existing criteria under `- **Completion criteria:**` (genOS 3.2 roadmaps used `Success criteria` / `Done when`; their outputs go under `- **Deliverables:**`), keeping the content; ask the human if it has none |
 | Active milestone has empty or `_TBD_` `- **Completion criteria:**` | Ask the human for the criteria; never invent them (planned milestones may keep `_TBD_`) |
 | Index/section desync | Rebuild Index from section headers |
+| Duplicate `DEC-XXX`, `TASK-XXX` or milestone ID | Two different entries: give the one that is not on the default branch yet the next free number, and update the references that mean it. The same entry twice (e.g. a finished task back in Todo after a merge): delete the stale copy. Ask the human if you cannot tell which is which |
+| Two system files share a name | Ask the human which to rename, then update its `[[links]]`, `systems_in_scope` and index row |
 | State bleed (Doing in Backlog) | Remove the invalid column/markers |
 | Missing system file for scope entry | Remove from `systems_in_scope` |
 | Standard markdown links or bare `[[DEC-XXX]]` | Convert to `[[wikilink]]` / `[[30_DECISIONS|DEC-XXX]]` |

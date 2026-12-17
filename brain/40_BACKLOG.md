@@ -21,6 +21,7 @@ Durable ad-hoc queue for non-milestone work (bugs, ideas). AI-owned. See `AGENTS
 - [TASK-017] Map the two files still owned by no system: `.agents/AGENTS.md` (Superpowers include) to Skills and `docs/assets/genos-icon.svg` to Showcase Runtime References, so `doctor.py --scope` passes when they change. Left out of M8.2 because Skills and Showcase were outside `systems_in_scope`.
 - [TASK-019] Decide what to do with the untracked `docs/plans/GENOS_4.3_RELIABILITY_UPDATE_PLAN.md` (audit-era draft superseded by `docs/plans/2026-12-15-m8.2-reliability-enforcement.md`) and `docs/plans/GENOS_4.4_TRANSACTION_SAFETY_EXECUTION_INTEGRITY_PLAN.md` (audit source of the M9 plan): commit as reference or delete. Ask the human.
 - [TASK-022] `genos doctor --fix` writes through a brain folder linked outside the project. 4.3 already had this; found by the M9 review. (The duplicate system name half of this task moved to M10.1.)
+- [TASK-023] Minor limits of the duplicate checks, found by the M10.1 review. A task listed again under an extra heading (e.g. "Suggested order") counts as a duplicate; copies of system files in an archive folder, and lowercase `readme.md` files in two folders, count as duplicate systems; task items not written as `- [TASK-XXX]` (bold, numbered, table rows) are not checked. An unclosed `<!--` in prose, or a code fence in an unusual position, hides duplicates after it. Decide whether to count, document or ignore each.
 
 ## Done
 

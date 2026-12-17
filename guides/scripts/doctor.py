@@ -62,6 +62,12 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\((?!https?://|mailto:|#)([^)\s]+\.md)(?:#[^
 FENCE_RE = re.compile(r"```.*?```", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
+# Text an ID check must ignore: fenced blocks, inline code and comments. An unclosed block hides the rest (pass when unsure).
+IGNORED_TEXT_RE = re.compile(
+    r"^[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(`{3,}|~{3,})[^`\n]*\n.*?(?:^[ \t>]*\1[`~]*[ \t]*$|\Z)|`[^`\n]*`|<!--.*?(?:-->|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
+DUPLICATE_ADVICE = "IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet"
 BARE_DEC_RE = re.compile(r"\[\[(DEC-\d+)\]\]")
 VISION_RE = re.compile(r"^## Vision[ \t]*\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 ROADMAP_PARENT_RE = re.compile(r"^\|\s*([A-Za-z0-9.]+)\s*\|\s*([^|]*?)\s*\|")
@@ -284,17 +290,17 @@ def _criteria_items(body: str):
 
 
 def _repeated(text: str, item_re: re.Pattern) -> dict[str, int]:
-    """IDs that item_re finds at the start of more than one line (code fences and HTML comments ignored)."""
-    body = FENCE_RE.sub("", HTML_COMMENT_RE.sub("", text))
-    counts = collections.Counter(match.group(1) for match in map(item_re.match, body.splitlines()) if match)
-    return {item: count for item, count in counts.items() if count > 1}
+    """IDs that item_re finds at the start of more than one line. Pass text through IGNORED_TEXT_RE first."""
+    counts = collections.Counter(match.group(1) for match in map(item_re.match, text.splitlines()) if match)
+    return {item: count for item, count in counts.items() if count > 1 and item != "ID"}  # "ID" is a table header
 
 
 def _duplicate_ids(name: str, text: str, row_re: re.Pattern, header_re: re.Pattern) -> list[str]:
     """Two branches can pick the same next ID; a merge then keeps both entries (DEC-025)."""
-    advice = "IDs must be unique, so renumber the entry that has not been merged yet"
-    issues = [f"{name}: {item} has {count} Index rows; {advice}" for item, count in _repeated(_through_index(text), row_re).items()]
-    return issues + [f"{name}: {item} has {count} sections; {advice}" for item, count in _repeated(text, header_re).items()]
+    text = IGNORED_TEXT_RE.sub(" ", text)
+    table = _through_index(text) if INDEX_HEADING_RE.search(text) else ""
+    issues = [f"{name}: {item} has {count} Index rows; {DUPLICATE_ADVICE}" for item, count in _repeated(table, row_re).items()]
+    return issues + [f"{name}: {item} has {count} sections; {DUPLICATE_ADVICE}" for item, count in _repeated(text, header_re).items()]
 
 
 def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
@@ -363,7 +369,7 @@ def check_systems(brain: Path, scope) -> list[str]:
         if not flat.exists() and not nested:
             issues.append(f"systems_in_scope: no brain/systems/{name}.md (flat or one category folder deep)")
     by_name = collections.defaultdict(list)
-    for doc in systems.rglob("*.md"):
+    for doc in {path.resolve(): path for path in systems.rglob("*.md") if path.is_file()}.values():  # a linked folder is not a second copy
         if doc.name not in SYSTEM_DOC_SKIP:
             by_name[doc.stem.casefold()].append(doc.relative_to(systems).as_posix())
     for paths in by_name.values():
@@ -379,8 +385,8 @@ def check_systems(brain: Path, scope) -> list[str]:
 
 def check_backlog(text: str) -> list[str]:
     issues = [
-        f"40_BACKLOG.md: {item} is listed {count} times; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet"
-        for item, count in _repeated(text, TASK_ITEM_RE).items()
+        f"40_BACKLOG.md: {item} is listed {count} times; {DUPLICATE_ADVICE}"
+        for item, count in _repeated(IGNORED_TEXT_RE.sub(" ", text), TASK_ITEM_RE).items()
     ]
     if re.search(r"^#{1,6}[ \t]+Doing\b", text, flags=re.IGNORECASE | re.MULTILINE):
         issues.append("40_BACKLOG.md: has a 'Doing' section (in-progress work belongs in working_on)")

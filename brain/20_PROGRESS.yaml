@@ -28,7 +28,7 @@ systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
 working_on:
-  - "M10.1 Task 3: repair guidance, changelog and verification (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
+  - "M10.1 Task 3 Step 9: Ubuntu CI through a pull request; needs human approval to push (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:
@@ -39,4 +39,4 @@ blocked: []
 
 # Self-contained SHUTDOWN summary: what completed, what remains, what next agent should do
 # null = unset (Empty Brain / no session yet) — do not invent
-session_summary: "Closed M9 and opened M10 (genOS 4.5 Team Collaboration, DEC-025) on branch feat/m10-team-collaboration after the human approved the design spec. No kernel or script file is changed yet. The M10.1 plan, docs/plans/2026-12-17-m10.1-unique-ids.md, waits for human approval. Open: TASK-019 (ask the human whether to commit or delete the two untracked audit drafts in docs/plans/). Next: get approval, then execute the M10.1 plan."
+session_summary: "M10.1 (Unique IDs) is built and reviewed on local branch feat/m10-team-collaboration; not pushed. Doctor now fails on duplicate DEC, TASK and milestone IDs and on two systems with one name. Windows: 359 passed, 6 skipped; --budget and --template exit 0. The review found false alarms in the plan code; they are fixed and rechecked, and the small limits left are TASK-023. Remaining: plan Task 3 Step 9. Ask the human before pushing or opening a draft pull request, and mark M10.1 done only after Ubuntu CI passes. Also open: TASK-019 (ask the human about the two untracked audit drafts). Next after that: plan M10.2."

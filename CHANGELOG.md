@@ -1,5 +1,8 @@
 # genOS Changelog
 
+## 4.5 (unreleased)
+- **Doctor rejects duplicate IDs (DEC-025):** a `DEC-XXX`, `TASK-XXX` or milestone ID used twice now fails. Merging two branches that each picked the next number used to leave two entries with the same ID, and doctor passed. Two system files with the same name in different category folders also fail; before, one silently replaced the other's Runtime References in `--scope` and `--coverage`. **If your brain already has duplicates, the pre-commit hook blocks brain commits until you fix them:** see the repair table in `guides/prompts/doctor.md`, or type `doctor` in chat.
+
 ## 4.4 (2026-12-17)
 - **`genos init` and `genos update` stay inside your project:** a path that leaves the repository through a symlink, a Windows junction or `..` is refused, and nothing is changed. Before, a linked `.agents/` let them write into, or delete from, the folder it pointed to. Links that stay inside the repository still work. `init --hook` and `hook.py install` likewise refuse a `.git/hooks` folder that is linked outside the repository.
 - **Interrupted installs can be re-run:** files are swapped in whole, never half-written, and `init` marks the install complete last. If the process is killed, run the same command again. This covers a killed process, not power loss or disk failure.

@@ -19,7 +19,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - [[Updater]]: Invoked for framework maintenance and upgrades via the `update` command.
 - [[Skills]]: Leverages operational skills for plan authoring, execution, and verification.
 - [[Workforce]]: Reads and verifies active agent personas during BOOT and pre-planning gates.
-- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-018]], [[30_DECISIONS|DEC-020]], [[30_DECISIONS|DEC-023]], [[30_DECISIONS|DEC-024]]).
+- [[30_DECISIONS.md]]: Governed by canonical architectural decisions ([[30_DECISIONS|DEC-001]], [[30_DECISIONS|DEC-002]], [[30_DECISIONS|DEC-005]], [[30_DECISIONS|DEC-009]], [[30_DECISIONS|DEC-010]], [[30_DECISIONS|DEC-011]], [[30_DECISIONS|DEC-012]], [[30_DECISIONS|DEC-013]], [[30_DECISIONS|DEC-015]], [[30_DECISIONS|DEC-018]], [[30_DECISIONS|DEC-020]], [[30_DECISIONS|DEC-023]], [[30_DECISIONS|DEC-024]], [[30_DECISIONS|DEC-025]]).
 
 ## Runtime References
 - `AGENTS.md`: Canonical genOS operating kernel specification, ownership table, lifecycle protocols, and commands.
@@ -52,6 +52,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Bounded BOOT: BOOT overhead (the BOOT read set excluding `systems_in_scope` files) stays at or below 32 KiB, enforced by `doctor.py --budget` in CI; each on-demand protocol has exactly one home ([[30_DECISIONS|DEC-015]]). Headroom is about 2.6 KB as of M9, and neither the pre-commit hook nor the Sanity Gate runs `--budget`, so run `python guides/scripts/doctor.py brain --budget` before pushing changes to `AGENTS.md` or `brain/`.
 - Scope ownership: the most specific Runtime Reference owns a file; equally specific owners share it and must all be in `systems_in_scope`; an unlisted file is never authorized ([[30_DECISIONS|DEC-024]]).
 - Batch consistency: a batch task is done only when one commit holds its code, tests and brain updates; uncommitted work is unfinished whatever the brain on disk says ([[30_DECISIONS|DEC-024]]).
+- Unique IDs: a `DEC-XXX`, `TASK-XXX`, milestone ID or system name is used once; Doctor fails otherwise, and the entry that has not been merged yet is the one that is renumbered ([[30_DECISIONS|DEC-025]]).
 - Hook install never leaves the repository without its previous hook: the shim is swapped in as the last step.
 
 ## Notes
