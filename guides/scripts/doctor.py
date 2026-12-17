@@ -1,7 +1,7 @@
 """Deterministic genOS Project Brain validator (Python 3 stdlib only).
 
 Usage:
-    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]] [--coverage] [--scope [REV]]
+    python guides/scripts/doctor.py [BRAIN_DIR] [--template] [--fix] [--repo-root PATH] [--budget [BYTES]] [--coverage] [--scope [REV]] [--branch NAME]
 
 Exit code 0 = Brain structural validation passed (plus optional budget/coverage/scope checks), 1 = issues found (each printed as "FAIL: ...").
 Canonical structural checklist home: guides/prompts/doctor.md (referenced by guides/prompts/workflow-shutdown.md).
@@ -178,20 +178,40 @@ def parse_progress(text: str) -> dict:
     return data
 
 
-def check_progress(data: dict, template: bool, empty: bool = False) -> list[str]:
+def current_branch(path: Path) -> str:
+    """Checked-out branch of the repository holding path; '' when detached (CI, rebase) or outside Git."""
+    try:
+        ref = _git_out(path, "symbolic-ref", "-q", "HEAD").decode("utf-8", "replace").strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    return ref[len("refs/heads/"):] if ref.startswith("refs/heads/") else ""  # --short would print heads/x when a tag is also named x
+
+
+def progress_files(brain: Path) -> dict[str, Path]:
+    """Branch name -> its progress file (DEC-025). Names come from the folder listing, so case matters on every OS."""
+    folder = brain / "progress"
+    return {path.relative_to(folder).as_posix()[: -len(".yaml")]: path for path in sorted(folder.rglob("*.yaml")) if path.is_file()}
+
+
+def active_progress(brain: Path, branch: str = "") -> Path:
+    """The branch's own progress file when it exists, otherwise 20_PROGRESS.yaml (DEC-025)."""
+    return progress_files(brain).get(branch, brain / "20_PROGRESS.yaml")
+
+
+def check_progress(data: dict, template: bool, empty: bool = False, name: str = "20_PROGRESS.yaml") -> list[str]:
     issues = []
     for key in REQUIRED_KEYS:
         if key not in data:
-            issues.append(f"20_PROGRESS.yaml: missing required key '{key}'")
+            issues.append(f"{name}: missing required key '{key}'")
     for key in LIST_KEYS:
         if key in data and not isinstance(data[key], list):
-            issues.append(f"20_PROGRESS.yaml: '{key}' must be a list ([] when empty)")
+            issues.append(f"{name}: '{key}' must be a list ([] when empty)")
     if "schema_version" not in data:
-        issues.append(f"20_PROGRESS.yaml: missing 'schema_version' (expected {SCHEMA_VERSION})")
+        issues.append(f"{name}: missing 'schema_version' (expected {SCHEMA_VERSION})")
     elif str(data["schema_version"]) != str(SCHEMA_VERSION):
-        issues.append(f"20_PROGRESS.yaml: schema_version is '{data['schema_version']}', expected {SCHEMA_VERSION}")
+        issues.append(f"{name}: schema_version is '{data['schema_version']}', expected {SCHEMA_VERSION}")
     if not (template or empty) and data.get("current_milestone") in (None, ""):
-        issues.append("20_PROGRESS.yaml: current_milestone is null outside template mode")
+        issues.append(f"{name}: current_milestone is null outside template mode")
     return issues
 
 
@@ -303,14 +323,25 @@ def _duplicate_ids(name: str, text: str, row_re: re.Pattern, header_re: re.Patte
     return issues + [f"{name}: {item} has {count} sections; {DUPLICATE_ADVICE}" for item, count in _repeated(text, header_re).items()]
 
 
+def _roadmap_index(text: str) -> dict[str, str]:
+    rows = filter(None, map(ROADMAP_ROW_RE.match, text.splitlines()))
+    return {row.group(1): row.group(2) for row in rows if row.group(1) != "ID" and not row.group(1).startswith("-")}
+
+
+def check_pointer(text: str, current_milestone, source: str = "") -> list[str]:
+    """current_milestone must name an active milestone; source names the progress file when it is a branch's."""
+    index = _roadmap_index(text)
+    if not current_milestone or index.get(current_milestone) == "active":
+        return []
+    if current_milestone not in index:
+        return [f"50_ROADMAP.md: {source}current_milestone '{current_milestone}' not found in Index"]
+    return [f"50_ROADMAP.md: {source}current_milestone '{current_milestone}' is '{index[current_milestone]}', expected 'active'"]
+
+
 def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
     issues = _duplicate_ids("50_ROADMAP.md", text, ROADMAP_ROW_RE, ROADMAP_HEADER_RE)
     lines = text.splitlines()
-    index = {}
-    for line in lines:
-        row = ROADMAP_ROW_RE.match(line)
-        if row and row.group(1) != "ID" and not row.group(1).startswith("-"):
-            index[row.group(1)] = row.group(2)
+    index = _roadmap_index(text)
     sections = _section_statuses(lines, ROADMAP_HEADER_RE, "## ")
     for mid, status in index.items():
         if status not in MILESTONE_STATUSES:
@@ -330,12 +361,7 @@ def check_roadmap(text: str, current_milestone, template: bool) -> list[str]:
             issues.append(f"50_ROADMAP.md: {status} milestone {mid} lacks '- **Completion criteria:**'")
         elif status == "active" and _criteria_items(body) == []:
             issues.append(f"50_ROADMAP.md: active milestone {mid} has empty or _TBD_ '- **Completion criteria:**'")
-    if current_milestone and not template:
-        if current_milestone not in index:
-            issues.append(f"50_ROADMAP.md: current_milestone '{current_milestone}' not found in Index")
-        elif index[current_milestone] != "active":
-            issues.append(f"50_ROADMAP.md: current_milestone '{current_milestone}' is '{index[current_milestone]}', expected 'active'")
-    return issues
+    return issues if template else issues + check_pointer(text, current_milestone)
 
 
 def check_decisions(text: str) -> list[str]:
@@ -454,7 +480,7 @@ def check_roster(text: str, repo_root: Path) -> list[str]:
     return issues
 
 
-def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> list[str]:
+def run(brain: Path, template: bool = False, repo_root: Path | None = None, branch: str = "") -> list[str]:
     issues = []
     progress_path = brain / "20_PROGRESS.yaml"
     data: dict = {}
@@ -466,20 +492,33 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None) -> l
             issues += check_progress(data, template, empty=is_empty_brain(brain))
         except ProgressParseError as exc:
             issues.append(f"20_PROGRESS.yaml: {exc}")
+    branch_data: dict = {}
+    for owner, path in progress_files(brain).items():
+        name = path.relative_to(brain).as_posix()
+        try:
+            parsed = parse_progress(path.read_text(encoding="utf-8"))
+        except ProgressParseError as exc:
+            issues.append(f"{name}: {exc}")
+            continue
+        issues += check_progress(parsed, template, empty=is_empty_brain(brain), name=name)
+        if owner == branch:  # another branch's file may point at a milestone this branch does not have
+            branch_data = parsed
     for name in ("00_PROJECT.md", "30_DECISIONS.md", "40_BACKLOG.md", "50_ROADMAP.md", "60_AGENTS.md"):
         if not (brain / name).exists():
             issues.append(f"{name}: file missing (copy it from templates/brain/)")
     roadmap = brain / "50_ROADMAP.md"
     if roadmap.exists():
-        issues += check_roadmap(roadmap.read_text(encoding="utf-8"), data.get("current_milestone"), template)
+        text = roadmap.read_text(encoding="utf-8")
+        issues += check_roadmap(text, data.get("current_milestone"), template)
+        issues += check_pointer(text, branch_data.get("current_milestone"), f"progress/{branch}.yaml ")
     decisions = brain / "30_DECISIONS.md"
     if decisions.exists():
         issues += check_decisions(decisions.read_text(encoding="utf-8"))
     backlog = brain / "40_BACKLOG.md"
     if backlog.exists():
         issues += check_backlog(backlog.read_text(encoding="utf-8"))
-    scope = data.get("systems_in_scope") if isinstance(data.get("systems_in_scope"), list) else []
-    issues += check_systems(brain, scope)
+    scopes = [found.get("systems_in_scope") for found in (data, branch_data)]
+    issues += check_systems(brain, dict.fromkeys(name for scope in scopes if isinstance(scope, list) for name in scope))
     issues += check_links(brain)
     agents = brain / "60_AGENTS.md"
     root = repo_root or detect_repo_root(brain)
@@ -551,7 +590,7 @@ def _read_raw(path: Path) -> str:
     return path.read_bytes().decode("utf-8")  # keeps \r\n intact
 
 
-def _fix_progress(path: Path) -> list[str]:
+def _fix_progress(path: Path, name: str = "20_PROGRESS.yaml") -> list[str]:
     text = _read_raw(path)
     try:
         data = parse_progress(text)
@@ -569,14 +608,14 @@ def _fix_progress(path: Path) -> list[str]:
                 spacing = body[:index][len(body[:index].rstrip()):] or " "
                 comment = spacing + body[index:]
             lines[i] = f"{match.group(1)}: []" + comment + line[len(body):]
-            changes.append(f"20_PROGRESS.yaml: set '{match.group(1)}' to []")
+            changes.append(f"{name}: set '{match.group(1)}' to []")
     newline = "\r\n" if "\r\n" in text else "\n"
     if lines and not lines[-1].endswith(("\n", "\r")):
         lines[-1] += newline
     for key in REQUIRED_KEYS:
         if key not in data:
             lines.append(f"{key}: {'[]' if key in LIST_KEYS else 'null'}{newline}")
-            changes.append(f"20_PROGRESS.yaml: added missing key '{key}'")
+            changes.append(f"{name}: added missing key '{key}'")
     if changes:
         path.write_bytes("".join(lines).encode("utf-8"))
     return changes
@@ -588,6 +627,8 @@ def fix(brain: Path) -> list[str]:
     progress = brain / "20_PROGRESS.yaml"
     if progress.exists():
         changes += _fix_progress(progress)
+    for path in progress_files(brain).values():
+        changes += _fix_progress(path, path.relative_to(brain).as_posix())
     for path in sorted(brain.rglob("*.md")):
         text = _read_raw(path)
         new, count = BARE_DEC_RE.subn(r"[[30_DECISIONS|\1]]", text)
@@ -634,14 +675,15 @@ def _section_texts(text: str, header_re: re.Pattern, stops: tuple[str, ...]) -> 
     return {key: "".join(value) for key, value in sections.items()}
 
 
-def boot_read_set(brain: Path) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+def boot_read_set(brain: Path, branch: str = "") -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     """What the AGENTS.md BOOT sequence reads, as (overhead, systems) lists of (label, text)."""
+    progress = active_progress(brain, branch)
     try:
-        data = parse_progress(_read_exact(brain / "20_PROGRESS.yaml"))
+        data = parse_progress(_read_exact(progress))
     except ProgressParseError:
         data = {}
     overhead = [("AGENTS.md", _read_exact(brain.parent / "AGENTS.md"))]
-    for name in ("00_PROJECT.md", "20_PROGRESS.yaml", "60_AGENTS.md", "systems/README.md"):
+    for name in ("00_PROJECT.md", progress.relative_to(brain).as_posix(), "60_AGENTS.md", "systems/README.md"):
         overhead.append((name, _read_exact(brain / name)))
     decisions = _read_exact(brain / "30_DECISIONS.md")
     entries = _section_texts(decisions, DECISION_HEADER_RE, ("## ", "### "))
@@ -669,9 +711,9 @@ def boot_read_set(brain: Path) -> tuple[list[tuple[str, str]], list[tuple[str, s
     return overhead, systems
 
 
-def check_budget(brain: Path, limit: int) -> tuple[list[str], list[str]]:
+def check_budget(brain: Path, limit: int, branch: str = "") -> tuple[list[str], list[str]]:
     """BOOT budget report lines and issues (DEC-015)."""
-    overhead, systems = boot_read_set(brain)
+    overhead, systems = boot_read_set(brain, branch)
     lines = [f"BOOT: {_size(text):>6}  {label}" for label, text in overhead]
     total = sum(_size(text) for _, text in overhead)
     lines.append(f"BOOT: {total:>6}  overhead total (limit {limit})")
@@ -897,7 +939,7 @@ def _unstaged_brain_files(repo_root: Path, brain_rel: str) -> list[str]:
     tags = {entry[2:]: entry[0] for entry in listed if entry}
     names |= {name for name, tag in tags.items() if tag != "H"}
     brain = repo_root / brain_rel
-    on_disk = (brain / "20_PROGRESS.yaml", *brain.glob("*.md"), *(brain / "systems").rglob("*.md"))
+    on_disk = (brain / "20_PROGRESS.yaml", *progress_files(brain).values(), *brain.glob("*.md"), *(brain / "systems").rglob("*.md"))
     names |= {path.relative_to(repo_root).as_posix() for path in on_disk if path.is_file()} - tags.keys()
     return sorted(names)
 
@@ -925,7 +967,7 @@ def _owners(path: str, sys_refs: dict[str, set[str]]) -> list[str]:
     return sorted(name for name, score in best.items() if score == top)
 
 
-def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[list[str], list[str]]:
+def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING", branch: str = "") -> tuple[list[str], list[str]]:
     """Verify git-changed files map to systems_in_scope Runtime References or permitted shared files."""
     if rev.startswith("-"):
         return [f"scope: invalid revision '{rev}': must not start with '-'"], []
@@ -940,7 +982,7 @@ def check_scope(brain: Path, repo_root: Path, rev: str = "WORKING") -> tuple[lis
     except ValueError as exc:
         return [f"scope: {exc}"], []
     try:
-        data = parse_progress((brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"))
+        data = parse_progress(active_progress(brain, branch).read_text(encoding="utf-8"))
     except (OSError, ProgressParseError):
         data = {}
     scope = data.get("systems_in_scope") if isinstance(data.get("systems_in_scope"), list) else []
@@ -1150,16 +1192,23 @@ def main(argv: list[str] | None = None) -> int:
         default=False,
         help="Check PyPI for a newer genOS release (24 h OS cache; silent offline; skipped on --template, CI, or GENOS_NO_UPDATE_CHECK)",
     )
+    parser.add_argument(
+        "--branch",
+        default=None,
+        metavar="NAME",
+        help="Branch whose brain/progress/NAME.yaml is the active progress file. Default: the checked-out branch; a detached checkout uses 20_PROGRESS.yaml",
+    )
     args = parser.parse_args(argv)
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
         return 1
+    branch = current_branch(args.brain) if args.branch is None else args.branch
     if args.fix:
         for change in fix(args.brain):
             print(f"FIXED: {change}")
-    issues = run(args.brain, template=args.template, repo_root=args.repo_root)
+    issues = run(args.brain, template=args.template, repo_root=args.repo_root, branch=branch)
     if args.budget is not None:
-        report, over_budget = check_budget(args.brain, args.budget)
+        report, over_budget = check_budget(args.brain, args.budget, branch)
         for line in report:
             print(line)
         issues += over_budget
@@ -1173,7 +1222,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"NOTE: coverage inspects code files only; not inspected: {', '.join(other)}")
         issues += cov_issues
     if args.scope is not None:
-        scope_issues, scope_report = check_scope(args.brain, args.repo_root or _git_toplevel(args.brain), rev=args.scope)
+        scope_issues, scope_report = check_scope(args.brain, args.repo_root or _git_toplevel(args.brain), rev=args.scope, branch=branch)
         for line in scope_report:
             print(line)
         issues += scope_issues
@@ -1184,6 +1233,10 @@ def main(argv: list[str] | None = None) -> int:
     root = args.repo_root or detect_repo_root(args.brain)
     if not args.template and (args.brain / "60_AGENTS.md").exists() and not has_discovery_dirs(root):
         print(f"NOTICE: roster check skipped: no .agents/ or .cursor/ under {root} (gitignored or not installed).")
+    if branch:  # a detached checkout (CI) cannot tell whose file it is
+        for owner in progress_files(args.brain):
+            if owner != branch:
+                print(f"NOTICE: progress/{owner}.yaml is not read on branch {branch}. If its branch was merged, renamed (move the file too) or deleted, remove the leftover.")
     if not args.template:
         for notice in upgrade_notices(args.brain):
             print(f"NOTICE: {notice}")

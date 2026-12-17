@@ -89,7 +89,7 @@ def run_hook(repo: Path, brain: Path = BRAIN) -> int:
         snap_brain = materialize_staged_brain(repo, brain, Path(tmp).resolve())
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer):
-            code = doctor.main([str(snap_brain), "--repo-root", str(repo.resolve())])
+            code = doctor.main([str(snap_brain), "--repo-root", str(repo.resolve()), f"--branch={doctor.current_branch(repo)}"])  # the snapshot is outside Git
         try:
             real_brain = brain.resolve().relative_to(repo.resolve()).as_posix()
         except ValueError:

@@ -2,6 +2,7 @@
 
 ## 4.5 (unreleased)
 - **Doctor rejects duplicate IDs (DEC-025):** a `DEC-XXX`, `TASK-XXX` or milestone ID used twice now fails. Merging two branches that each picked the next number used to leave two entries with the same ID, and doctor passed. Two system files with the same name in different category folders also fail; before, one silently replaced the other's Runtime References in `--scope` and `--coverage`. **If your brain already has duplicates, the pre-commit hook blocks brain commits until you fix them:** see the repair table in `guides/prompts/doctor.md`, or type `doctor` in chat.
+- **Doctor reads branch progress files (DEC-025):** when `brain/progress/<branch>.yaml` exists for the checked-out branch, `--scope`, `--budget` and the pre-commit hook use it instead of `20_PROGRESS.yaml`. Every file in `brain/progress/` is validated and repaired by `--fix`. `--branch NAME` names the branch for a detached checkout, such as CI. Without that folder nothing changes.
 
 ## 4.4 (2026-12-17)
 - **`genos init` and `genos update` stay inside your project:** a path that leaves the repository through a symlink, a Windows junction or `..` is refused, and nothing is changed. Before, a linked `.agents/` let them write into, or delete from, the folder it pointed to. Links that stay inside the repository still work. `init --hook` and `hook.py install` likewise refuse a `.git/hooks` folder that is linked outside the repository.

@@ -1224,6 +1224,106 @@ class TestUpdateDiscovery(unittest.TestCase):
             self.assertNotIn("genOS 99.0 is available", out_template.getvalue())
 
 
+class TestBranchProgress(unittest.TestCase):
+    """brain/progress/<branch>.yaml is the active progress file on that branch (DEC-025)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        for args in (("init", "-q"), ("symbolic-ref", "HEAD", "refs/heads/feat/login")):
+            self.git(*args)
+        self.brain = make_brain(self.root)
+        (self.brain / "systems" / "Billing.md").write_text("# Billing\n\n## Runtime References\n- `billing/`\n", encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True)
+
+    def branch_file(self, text: str = PROGRESS, branch: str = "feat/login") -> Path:
+        path = self.brain / "progress" / f"{branch}.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def main(self, *extra) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), *extra])
+        return code, out.getvalue()
+
+    def test_active_file_is_the_branch_file_with_fallback(self):
+        shared = self.brain / "20_PROGRESS.yaml"
+        self.assertEqual(doctor.active_progress(self.brain, "feat/login"), shared)
+        own = self.branch_file()
+        self.assertEqual(doctor.active_progress(self.brain, "feat/login"), own)
+        for other in ("", "main", "feat-login", "Feat/Login", "../20_PROGRESS"):
+            with self.subTest(branch=other):
+                self.assertEqual(doctor.active_progress(self.brain, other), shared)
+
+    def test_current_branch(self):
+        self.assertEqual(doctor.current_branch(self.brain), "feat/login")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x")
+        self.git("tag", "feat/login")  # a tag of the same name must not change the answer
+        self.assertEqual(doctor.current_branch(self.brain), "feat/login")
+        self.git("checkout", "-q", "--detach")
+        self.assertEqual(doctor.current_branch(self.brain), "")
+        with tempfile.TemporaryDirectory() as outside:
+            self.assertEqual(doctor.current_branch(Path(outside)), "")
+
+    def test_branch_file_pointer_and_scope_are_checked(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M2").replace("[Core]", "[Gone]"))
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("progress/feat/login.yaml current_milestone 'M2' is 'planned', expected 'active'", out)
+        self.assertIn("systems_in_scope: no brain/systems/Gone.md", out)
+
+    def test_every_branch_file_must_parse_but_only_the_active_pointer_is_judged(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M9"), "feat/other")
+        code, out = self.main()
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTICE: progress/feat/other.yaml is not read on branch feat/login", out)
+        self.branch_file("not yaml\n", "feat/other")
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: progress/feat/other.yaml: line 1", out)
+
+    def test_branch_option_names_the_branch_for_a_detached_checkout(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M9"))
+        self.assertEqual(self.main("--branch", "")[0], 0)
+        self.assertEqual(self.main("--branch", "feat/login")[0], 1)
+
+    def test_fix_repairs_branch_files(self):
+        path = self.branch_file(PROGRESS.replace("blocked: []", "blocked: null"))
+        self.assertEqual(doctor.fix(self.brain), ["progress/feat/login.yaml: set 'blocked' to []"])
+        self.assertIn("blocked: []", path.read_text(encoding="utf-8"))
+
+    def test_budget_counts_the_active_file_only(self):
+        self.branch_file()
+        self.branch_file(PROGRESS, "feat/other")
+        labels = [label for label, _ in doctor.boot_read_set(self.brain, "feat/login")[0]]
+        self.assertIn("progress/feat/login.yaml", labels)
+        self.assertNotIn("20_PROGRESS.yaml", labels)
+        self.assertNotIn("progress/feat/other.yaml", labels)
+        self.assertIn("progress/feat/login.yaml", self.main("--budget")[1])
+
+    def test_scope_uses_the_branch_file(self):
+        (self.root / "billing").mkdir()
+        (self.root / "billing" / "pay.py").write_text("x = 1\n", encoding="utf-8")
+        self.branch_file(PROGRESS.replace("[Core]", "[Billing]"))
+        scope = lambda branch: [i for i in doctor.check_scope(self.brain, self.root, branch=branch)[0] if "billing/pay.py" in i]
+        self.assertEqual(scope("feat/login"), [])
+        self.assertEqual(len(scope("")), 1)
+        self.assertNotIn("billing/pay.py", self.main("--scope")[1])
+
+    def test_staged_scope_refuses_an_ignored_branch_file(self):
+        self.branch_file()
+        (self.root / ".gitignore").write_text("progress/\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.assertIn("genOS/brain/progress/feat/login.yaml", self.main("--scope", "STAGED")[1])
+
+
 class TestScope(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
