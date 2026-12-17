@@ -2,7 +2,7 @@
 
 ## 4.5 (unreleased)
 - **Doctor rejects duplicate IDs (DEC-025):** a `DEC-XXX`, `TASK-XXX` or milestone ID used twice now fails. Merging two branches that each picked the next number used to leave two entries with the same ID, and doctor passed. Two system files with the same name in different category folders also fail; before, one silently replaced the other's Runtime References in `--scope` and `--coverage`. **If your brain already has duplicates, the pre-commit hook blocks brain commits until you fix them:** see the repair table in `guides/prompts/doctor.md`, or type `doctor` in chat.
-- **Doctor reads branch progress files (DEC-025):** when `brain/progress/<branch>.yaml` exists for the checked-out branch, `--scope`, `--budget` and the pre-commit hook use it instead of `20_PROGRESS.yaml`. Every file in `brain/progress/` is validated and repaired by `--fix`. `--branch NAME` names the branch for a detached checkout, such as CI. Without that folder nothing changes.
+- **Doctor reads branch progress files (DEC-025):** when `brain/progress/<branch>.yaml` exists for the checked-out branch, `--scope`, `--budget` and the pre-commit hook use it instead of `20_PROGRESS.yaml`. Every file in `brain/progress/` is validated and repaired by `--fix`. `--branch NAME` names the branch for a detached checkout, such as CI. A file whose name differs from the branch only in letter case fails, because Windows would hide it. Without that folder nothing changes.
 - **`team.py start`:** gives a work branch its own progress file, so two branches no longer overwrite each other's handoff when they merge. `start --move` also moves work already recorded in `20_PROGRESS.yaml`. It never overwrites an existing file and refuses on the default branch.
 
 ## 4.4 (2026-12-17)

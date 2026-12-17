@@ -44,6 +44,7 @@ The canonical home of every shared structural check (`guides/prompts/workflow-sh
 | Missing agent definition on disk | Ask human to install (`install_agent.py`) or remove from `60_AGENTS.md` |
 | Stale `working_on` / `active_plan` from completed milestone | Clear to `[]` / `null` |
 | `NOTICE: progress/<branch>.yaml is not read on branch ...` | Nothing if that branch is still open (e.g. this branch was created from it). If it was renamed to the current branch, move the file to the new name. If it was merged or deleted, offer the human to delete the file |
+| `progress/<branch>.yaml is not read on branch ...: the names differ in letter case` | Never delete the file: it is probably this branch's handoff. Check out the branch under the file's exact name, or rename one to match |
 | `schema_version` mismatch | After the other schema repairs, set `schema_version` to the value doctor expects (not auto-fixed) |
 
 ### Output

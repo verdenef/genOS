@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS_DIR))
@@ -100,6 +101,29 @@ class TestStart(unittest.TestCase):
         self.assertEqual((self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"), PROGRESS)
         self.git("checkout", "-q", "--detach")
         refuses("no branch is checked out")
+
+    def test_start_undoes_itself_when_the_folder_differs_in_case(self):
+        if not (self.repo / "GENOS").exists():
+            self.skipTest("needs a case-insensitive file system")
+        self.git("checkout", "-q", "-b", "feat/login")
+        self.assertEqual(self.script("team.py", "start")[0], 0)
+        self.commit("start")
+        (self.brain / "20_PROGRESS.yaml").write_text(IN_FLIGHT, encoding="utf-8")
+        self.git("checkout", "-q", "--detach")
+        self.git("symbolic-ref", "HEAD", "refs/heads/Feat/other")
+        code, out = self.script("team.py", "start", "--move")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("letter case", out)
+        self.assertNotIn("Traceback", out)
+        self.assertEqual((self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"), IN_FLIGHT)
+        self.assertEqual(list(doctor.progress_files(self.brain)), ["feat/login"])
+
+    def test_start_reports_success_for_a_name_the_output_encoding_lacks(self):
+        self.git("checkout", "-q", "-b", "feat/\u3042")
+        with mock.patch.dict(GIT_ENV, {"PYTHONIOENCODING": "ascii"}):
+            code, out = self.script("team.py", "start", "--move")
+        self.assertEqual(code, 0, out)
+        self.assertIn("active progress file on feat/\\u3042", out)
 
     def test_default_branch_comes_from_origin_then_main_then_the_caller(self):
         self.git("branch", "-m", "main", "trunk")

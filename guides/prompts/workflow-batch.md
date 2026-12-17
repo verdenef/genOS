@@ -63,7 +63,7 @@ Once the Workforce Gate passes:
      - Cluster **2 to 4 cohesive, related tasks** from the active milestone deliverables and `## Todo` to maximize focus and protect context limits.
 2. Verify the local git working tree is clean (`git status --short`) before starting. If it is not, work from an earlier batch may be unfinished: follow **Resuming an interrupted batch** in Phase 3, never start over it.
 3. **Scope must be checkable.** Every system in the batch's `systems_in_scope` needs `Runtime References` that cover the files the batch may touch, including ones it will create. If any are missing, **HALT** before writing code: propose the exact reference lines (or `kickoff digest` for an undigested codebase) and wait for human approval. Missing references never count as permission.
-4. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then write the contract's `systems_in_scope` into `20_PROGRESS.yaml` (doctor reads it there) and checkpoint the first task into `working_on` before starting.
+4. Present the selected batch, execution order, and **Batch Scope Contract** (approved task IDs, permitted `systems_in_scope`, prohibited out-of-scope side effects, required verification commands, and conditions requiring human re-approval), then apply Branch Progress (`workflow-kickoff.md` → Steps), write the contract's `systems_in_scope` into `20_PROGRESS.yaml` (doctor reads it there) and checkpoint the first task into `working_on` before starting.
 
 ---
 

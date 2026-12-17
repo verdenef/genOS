@@ -89,6 +89,9 @@ def start(brain: Path, default: str = "", move: bool = False) -> str:
         raise SystemExit(f"FAIL: {target} already exists; this branch is started (or the name differs only in letter case). Nothing changed.") from None
     except OSError as exc:
         raise SystemExit(f"FAIL: cannot create {target}: {exc}") from None
+    if branch not in doctor.progress_files(brain):  # Windows and macOS reuse a folder whose name differs only in case
+        target.unlink()
+        raise SystemExit(f"FAIL: a folder in {brain / 'progress'} matches {branch} except for letter case, so its file would not be read. Rename the branch to match the folder. Nothing changed.")
     if move:  # written second: a kill in between leaves the work in both files, never in neither
         main_file.write_bytes(reset_keys(text, {**empty(IN_FLIGHT_KEYS), "session_summary": MOVED_SUMMARY}).encode("utf-8"))
     return f"{'moved the work in 20_PROGRESS.yaml to' if move else 'created'} {target}; it is now the active progress file on {branch}. Commit it with your work."
@@ -101,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     start_parser.add_argument("--move", action="store_true", help="move the in-flight work out of 20_PROGRESS.yaml instead of starting empty")
     start_parser.add_argument("--default", default="", metavar="NAME", help="the default branch, when origin/HEAD, main and master cannot tell")
     args = parser.parse_args(argv)
+    doctor.tolerate_any_branch_name()
     print(start(BRAIN, default=args.default, move=args.move))
     return 0
 

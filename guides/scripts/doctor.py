@@ -198,6 +198,18 @@ def active_progress(brain: Path, branch: str = "") -> Path:
     return progress_files(brain).get(branch, brain / "20_PROGRESS.yaml")
 
 
+def case_variants(brain: Path, branch: str) -> list[str]:
+    """Progress files that would be this branch's if letter case were ignored, when it has no exact match."""
+    files = progress_files(brain)
+    return [] if branch in files else [owner for owner in files if owner.casefold() == branch.casefold()]
+
+
+def tolerate_any_branch_name() -> None:
+    """Escape what the output encoding lacks (captured output on Windows uses the code page) instead of crashing."""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+
+
 def check_progress(data: dict, template: bool, empty: bool = False, name: str = "20_PROGRESS.yaml") -> list[str]:
     issues = []
     for key in REQUIRED_KEYS:
@@ -503,6 +515,8 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None, bran
         issues += check_progress(parsed, template, empty=is_empty_brain(brain), name=name)
         if owner == branch:  # another branch's file may point at a milestone this branch does not have
             branch_data = parsed
+    for owner in case_variants(brain, branch):
+        issues.append(f"progress/{owner}.yaml is not read on branch {branch}: the names differ in letter case. Check out {owner}, or rename the file or the branch so they match")
     for name in ("00_PROJECT.md", "30_DECISIONS.md", "40_BACKLOG.md", "50_ROADMAP.md", "60_AGENTS.md"):
         if not (brain / name).exists():
             issues.append(f"{name}: file missing (copy it from templates/brain/)")
@@ -517,8 +531,10 @@ def run(brain: Path, template: bool = False, repo_root: Path | None = None, bran
     backlog = brain / "40_BACKLOG.md"
     if backlog.exists():
         issues += check_backlog(backlog.read_text(encoding="utf-8"))
-    scopes = [found.get("systems_in_scope") for found in (data, branch_data)]
-    issues += check_systems(brain, dict.fromkeys(name for scope in scopes if isinstance(scope, list) for name in scope))
+    scope = []
+    for found in (data.get("systems_in_scope"), branch_data.get("systems_in_scope")):
+        scope += [name for name in found if name not in scope] if isinstance(found, list) else []
+    issues += check_systems(brain, scope)
     issues += check_links(brain)
     agents = brain / "60_AGENTS.md"
     root = repo_root or detect_repo_root(brain)
@@ -1199,6 +1215,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Branch whose brain/progress/NAME.yaml is the active progress file. Default: the checked-out branch; a detached checkout uses 20_PROGRESS.yaml",
     )
     args = parser.parse_args(argv)
+    tolerate_any_branch_name()
     if not args.brain.is_dir():
         print(f"FAIL: brain directory not found: {args.brain}")
         return 1
@@ -1235,7 +1252,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"NOTICE: roster check skipped: no .agents/ or .cursor/ under {root} (gitignored or not installed).")
     if branch:  # a detached checkout (CI) cannot tell whose file it is
         for owner in progress_files(args.brain):
-            if owner != branch:
+            if owner != branch and owner not in case_variants(args.brain, branch):
                 print(f"NOTICE: progress/{owner}.yaml is not read on branch {branch}. If its branch was merged, renamed (move the file too) or deleted, remove the leftover.")
     if not args.template:
         for notice in upgrade_notices(args.brain):

@@ -54,7 +54,7 @@ Governs session lifecycle, state handoff, and execution protocols across AI agen
 - Scope ownership: the most specific Runtime Reference owns a file; equally specific owners share it and must all be in `systems_in_scope`; an unlisted file is never authorized ([[30_DECISIONS|DEC-024]]).
 - Batch consistency: a batch task is done only when one commit holds its code, tests and brain updates; uncommitted work is unfinished whatever the brain on disk says ([[30_DECISIONS|DEC-024]]).
 - Unique IDs: a `DEC-XXX`, `TASK-XXX`, milestone ID or system name is used once; Doctor fails otherwise, and the entry that has not been merged yet is the one that is renumbered ([[30_DECISIONS|DEC-025]]).
-- Branch progress: the active progress file is `brain/progress/<branch>.yaml` when it exists, otherwise `20_PROGRESS.yaml`; names match exactly, letter case included, on every OS. Doctor validates every branch file but judges the milestone pointer and scope only of `20_PROGRESS.yaml` and the checked-out branch's file ([[30_DECISIONS|DEC-025]]).
+- Branch progress: the active progress file is `brain/progress/<branch>.yaml` when it exists, otherwise `20_PROGRESS.yaml`; names match exactly, letter case included, on every OS, and Doctor fails on a near miss. Doctor validates every branch file but judges the milestone pointer and scope only of `20_PROGRESS.yaml` and the checked-out branch's file ([[30_DECISIONS|DEC-025]]).
 - Hook install never leaves the repository without its previous hook: the shim is swapped in as the last step.
 
 ## Notes

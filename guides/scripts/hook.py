@@ -35,7 +35,7 @@ exec "{python}" "{script}" run
 
 
 def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, encoding="utf-8", errors="replace").stdout
 
 
 def repo_root(start: Path) -> Path:
@@ -85,6 +85,7 @@ def run_hook(repo: Path, brain: Path = BRAIN) -> int:
     sys.path.insert(0, str(SCRIPTS_DIR))
     import doctor
 
+    doctor.tolerate_any_branch_name()
     with tempfile.TemporaryDirectory(prefix="genos-staged-") as tmp:
         snap_brain = materialize_staged_brain(repo, brain, Path(tmp).resolve())
         buffer = io.StringIO()

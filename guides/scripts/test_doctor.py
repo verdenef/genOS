@@ -1317,6 +1317,28 @@ class TestBranchProgress(unittest.TestCase):
         self.assertEqual(len(scope("")), 1)
         self.assertNotIn("billing/pay.py", self.main("--scope")[1])
 
+    def test_file_that_differs_only_in_case_fails_instead_of_looking_like_a_leftover(self):
+        self.branch_file()
+        code, out = self.main("--branch", "Feat/Login")
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: progress/feat/login.yaml is not read on branch Feat/Login: the names differ in letter case", out)
+        self.assertNotIn("remove the leftover", out)
+
+    def test_branch_name_the_output_encoding_lacks_does_not_crash(self):
+        self.branch_file(branch="feat/\u3042")
+        done = subprocess.run(
+            [sys.executable, str(Path(doctor.__file__).resolve()), str(self.brain)], env={**os.environ, "PYTHONIOENCODING": "ascii"}, capture_output=True, text=True
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("NOTICE: progress/feat/\\u3042.yaml is not read", done.stdout)
+
+    def test_odd_scope_value_is_reported_not_raised(self):
+        path = self.brain / "20_PROGRESS.yaml"
+        path.write_text(PROGRESS.replace("systems_in_scope: [Core]", "systems_in_scope:\n  - []"), encoding="utf-8")
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("systems_in_scope: no brain/systems/[].md", out)
+
     def test_staged_scope_refuses_an_ignored_branch_file(self):
         self.branch_file()
         (self.root / ".gitignore").write_text("progress/\n", encoding="utf-8")
