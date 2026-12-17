@@ -17,7 +17,7 @@ last_ide: claude-desktop
 current_milestone: M10.3
 
 # Repository-root-relative path to the active implementation plan while executing, or null
-active_plan: null
+active_plan: docs/plans/2026-12-17-m10.3-coordination.md
 
 # Active scene or primary file in focus, if any
 current_scene: null
@@ -27,7 +27,8 @@ current_scene: null
 systems_in_scope: [Kernel, Updater]
 
 # Sole in-progress list (do not duplicate into Backlog)
-working_on: []
+working_on:
+  - "M10.3 Task 1: team.py next-id and renumber (owner: claude-code-agent@claude-desktop, since: 2026-12-17)"
 
 # Known bugs or risks
 known_issues:
