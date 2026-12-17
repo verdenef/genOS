@@ -31,15 +31,16 @@ Do not copy milestone criteria into Progress or Backlog. Progress stores only `c
 | M5 | — | done | Workflow Consistency |
 | M6 | — | done | Brownfield Codebase Digest |
 | M7 | — | done | Visual Workflow Animation |
-| M8 | — | active | genOS 4.3 Reliability & Update Discovery |
+| M8 | — | done | genOS 4.3 Reliability & Update Discovery |
 | M8.1 | M8 | done | Update Discovery |
 | M8.2 | M8 | done | Reliability & Enforcement |
+| M9 | — | active | genOS 4.4 Transaction Safety & Execution Integrity |
 
 ---
 
 ## Suggested sequence
 
-`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7` -> `M8` (`M8.1` -> `M8.2`)
+`M1` -> `M2` -> `M3` -> `M4` (`M4.1` -> `M4.2` -> `M4.3` -> `M4.4`) -> `M5` -> `M6` -> `M7` -> `M8` (`M8.1` -> `M8.2`) -> `M9`
 
 M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not package broken protocols. The former M3 (Package Distribution) is now M4.
 
@@ -272,13 +273,14 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 
 ## M8 — genOS 4.3 Reliability & Update Discovery
 
-- **Status:** active
+- **Status:** done
 - **Objective:** Surface new genOS releases non-intrusively to chat and CLI users, and harden enforcement, recovery, and validation guarantees for release 4.3 without growing BOOT overhead.
 - **Deliverables:** Child milestones `M8.1` Update Discovery and `M8.2` Reliability & Enforcement, shipped together as genOS 4.3.
 - **Completion criteria:**
   - `M8.1` and `M8.2` are both `done`, BOOT overhead passes `doctor.py brain --budget`, and genOS 4.3 is released.
 - **Dependencies:** M7
 - **Systems:** Kernel, Updater, Workforce
+- **Closed:** 2026-12-15: M8.1 and M8.2 done, BOOT budget passes, genos-cli 4.3 on PyPI (Release run 49423378392).
 
 ---
 
@@ -324,3 +326,23 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Plan:** `docs/plans/2026-12-15-m8.2-reliability-enforcement.md`
 - **Closed:** 2026-12-15: all 7 items shipped with regression tests (commits 491c1ce..047a5d3, each Flagship-reviewed); 320 pytest passed (3 skipped); `--budget` (31617 / 32768), `--coverage`, `--scope 9c6c983..HEAD` and `templates/brain --template` exit 0; Framework Version 4.3 + CHANGELOG. Extra: shipped-profile hash allowlist (`src/genos_cli/shipped_profiles.json`).
 
+---
+
+## M9 — genOS 4.4 Transaction Safety & Execution Integrity
+
+- **Status:** active
+- **Objective:** Installs never write outside the project, a batch never reports work its commit does not contain, and autonomous scope checks fail closed.
+- **Deliverables:**
+  - `FileTransaction` refuses paths that leave the project root; writes are atomic and `genos init` / `genos update` can be re-run after a killed process.
+  - `hook.py install` keeps the original hook active if installation fails.
+  - `doctor.py --scope STAGED` and the shared-ownership rule ([[30_DECISIONS|DEC-024]]).
+  - `workflow-batch.md` commits code, tests and brain together, never skips scope, and defines how to resume.
+  - `--coverage` names the file types it does not inspect.
+- **Completion criteria:**
+  - Every confirmed finding in the plan's revalidation table has a regression test that failed on 4.3, and `python -m pytest guides/scripts tests -q` passes with 0 failures on Windows and on Ubuntu CI.
+  - The cold-reader trial in Task 6 passes.
+  - `doctor.py brain --budget` and `doctor.py templates/brain --template` exit 0.
+  - `AGENTS.md` shows Framework Version `4.4`, `CHANGELOG.md` documents it, and genOS 4.4 is released.
+- **Dependencies:** M8
+- **Systems:** Kernel, Updater
+- **Plan:** `docs/plans/2026-12-17-m9-transaction-safety-execution-integrity.md`

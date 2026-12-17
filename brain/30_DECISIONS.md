@@ -40,6 +40,7 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 | DEC-022 | accepted | 2026-12-14 | Showcase Audio Is Generated Blips, Not Narration |
 | DEC-021 | superseded | 2026-12-14 | Showcase Video Rendered from Code, Outside the Package |
 | DEC-023 | accepted | 2026-12-15 | Non-Blocking 24h-Cached PyPI Update Discovery |
+| DEC-024 | accepted | 2026-12-17 | File Ownership for Scope Checks, and One Commit per Batch Task |
 
 ---
 
@@ -59,6 +60,16 @@ Keep the Index in sync with entries below. Do not leave blank placeholder rows.
 ## Decisions
 
 <!-- Entries go below. Newest first preferred. -->
+
+### DEC-024: File Ownership for Scope Checks, and One Commit per Batch Task
+- **Status:** accepted
+- **Date:** 2026-12-17
+- **Reason:** 4.3 let one in-scope system authorize edits to files another system also owns, and let a batch commit code while its brain update stayed uncommitted.
+- **Impact:**
+  - The most specific Runtime Reference decides who owns a file. Systems that list it equally specifically share it, and all of them must be in `systems_in_scope`. A file nobody lists is not authorized.
+  - In a batch, the scope check is mandatory and runs on the staged snapshot. A task is done only when one commit holds its code, tests and brain updates.
+  - A transaction journal, stack inventory profiles and namespaced agent IDs were considered and not built (see the M9 plan).
+- **Supersedes:** none
 
 ### DEC-023: Non-Blocking 24h-Cached PyPI Update Discovery
 - **Status:** accepted
