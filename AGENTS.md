@@ -25,7 +25,7 @@ Assume **no chat history**. Recover state from the Project Brain alone.
 
 **Do not mirror state across files.** If two places would disagree, the table above wins.
 
-**Active progress file (DEC-025):** `brain/progress/<current Git branch>.yaml` if it exists, otherwise `brain/20_PROGRESS.yaml`. Wherever genOS says `PROGRESS` or `20_PROGRESS.yaml`, it means the active progress file, unless it says "the default branch's".
+**Active progress file (DEC-025):** `brain/progress/<current Git branch>.yaml` if it exists, otherwise `brain/20_PROGRESS.yaml`. Wherever genOS says `PROGRESS` or `20_PROGRESS.yaml`, it means the active progress file, unless it says "the default branch's". On the default branch, landed history and the roadmap outrank an older `session_summary`. Several branches: `guides/prompts/workflow-team.md`.
 
 - In-progress work → only `PROGRESS.working_on` (never a Backlog "Doing" list)
 - Milestone definitions / status → only `50_ROADMAP.md` (Progress stores **ID pointer** only)
@@ -182,7 +182,8 @@ When user intent follows the command keyword, it takes priority over default beh
 | `kickoff` | `guides/prompts/workflow-kickoff.md` | Run BOOT, then follow that file: Smart Routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`, `kickoff digest`), Hard Persona Gate, Ponytail Restraint Filter, test-driven plan, Model & Session recommendation with execution command blocks. Wait for human approval. |
 | `shutdown` | `guides/prompts/workflow-shutdown.md` | Run SHUTDOWN, including the mandatory Sanity Gate. |
 | `doctor` | `guides/prompts/doctor.md` | `doctor.py --fix`, remaining Diagnostic Checklist repairs, re-run until exit 0, Brain Health Report. |
-| `status` | this file | Read `20_PROGRESS.yaml` + the active milestone in `50_ROADMAP.md` and present a concise summary. No code changes. |
+| `status` | this file | Read `20_PROGRESS.yaml` + the active milestone in `50_ROADMAP.md`, add `team.py board` if it lists a branch, and present a concise summary. No code changes. |
+| `land` | `guides/prompts/workflow-team.md` | Get a work branch ready to merge: catch up, merge the default branch in, verify, remove its progress file, `land-check`. |
 | `batch` | `guides/prompts/workflow-batch.md` | Autonomous Batch Protocol with `TARGET_SCOPE: AUTO_RECOMMENDED` unless the user specifies scope (e.g. `batch M1.2, M1.3`). |
 | `update` | `guides/prompts/update.md` | Framework Update Protocol: read-only fetch, drift check (stop if current), Upgrade & Migration Plan, wait for approval, apply, Doctor. |
 
@@ -274,6 +275,8 @@ Do not use an inline template. When creating a new system, duplicate `brain/syst
 - **Impact:**
 - **Supersedes:** none
 ```
+
+New `DEC` / `TASK` numbers: `python <genos>/guides/scripts/team.py next-id DEC`.
 
 Statuses: `proposed` | `accepted` | `superseded` | `rejected`
 

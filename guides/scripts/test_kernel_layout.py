@@ -19,6 +19,8 @@ HOMES = {
     "### Sanity Gate (Mandatory": "guides/prompts/workflow-shutdown.md",
     "### Post-Gate": "guides/prompts/workflow-shutdown.md",
     "## Digest Protocol": "guides/prompts/digest.md",
+    "## Landing (`land`)": "guides/prompts/workflow-team.md",
+    "## Who approves what": "guides/prompts/workflow-team.md",
 }
 MOVED_HEADINGS = (
     "## Doctor Protocol",
@@ -34,6 +36,7 @@ COMMAND_FILES = {
     "guides/prompts/workflow-batch.md",
     "guides/prompts/update.md",
     "guides/prompts/workflow-shutdown.md",
+    "guides/prompts/workflow-team.md",
 }
 
 
@@ -103,6 +106,21 @@ class TestKernelLayout(unittest.TestCase):
         shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
         self.assertIn("2. Update the active progress file", shutdown)
         self.assertIn("the default branch's `brain/20_PROGRESS.yaml`", shutdown)
+
+    def test_team_process_is_reached_from_the_kernel_kickoff_and_shutdown(self):
+        kernel = KERNEL.read_text(encoding="utf-8")
+        self.assertIn("landed history and the roadmap outrank an older `session_summary`", kernel)
+        self.assertIn("team.py next-id DEC", kernel)
+        kickoff = (ROOT / "guides/prompts/workflow-kickoff.md").read_text(encoding="utf-8")
+        order = [kickoff.index(mark) for mark in ("- **Branch Progress (DEC-025):**", "- **Team Check (DEC-025):**", "- **Check Execute Route First:**")]
+        self.assertEqual(order, sorted(order))
+        shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")
+        self.assertIn("rewrite its `session_summary`", shutdown)
+        self.assertIn("recommend `land`", shutdown)
+        team = (ROOT / "guides/prompts/workflow-team.md").read_text(encoding="utf-8")
+        landing = team[team.index("## Landing (`land`)"):]
+        steps = [landing.index(mark) for mark in ("team.py catchup", "**Merge the default branch in.**", "**Verify the merged result:**", "**Delete this branch's progress file**", "team.py land-check")]
+        self.assertEqual(steps, sorted(steps))
 
     def test_shutdown_sanity_gate_delegates_shared_checks_to_doctor(self):
         shutdown = (ROOT / "guides/prompts/workflow-shutdown.md").read_text(encoding="utf-8")

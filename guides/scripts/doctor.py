@@ -87,6 +87,7 @@ UPGRADE_MARKERS = (
     "guides/prompts/update.md",
     "guides/prompts/doctor.md",
     "guides/prompts/digest.md",
+    "guides/prompts/workflow-team.md",
     "guides/scripts/hook.py",
     "integrations/agency_agents.md",
 )

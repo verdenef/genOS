@@ -36,7 +36,7 @@ The canonical home of every shared structural check (`guides/prompts/workflow-sh
 | Active/planned milestone lacks `- **Completion criteria:**` | Move its existing criteria under `- **Completion criteria:**` (genOS 3.2 roadmaps used `Success criteria` / `Done when`; their outputs go under `- **Deliverables:**`), keeping the content; ask the human if it has none |
 | Active milestone has empty or `_TBD_` `- **Completion criteria:**` | Ask the human for the criteria; never invent them (planned milestones may keep `_TBD_`) |
 | Index/section desync | Rebuild Index from section headers |
-| Duplicate `DEC-XXX`, `TASK-XXX` or milestone ID | Two different entries: give the one that is not on the default branch yet the next free number, and update the references that mean it. The same entry twice (e.g. a finished task back in Todo after a merge): delete the stale copy. Ask the human if you cannot tell which is which |
+| Duplicate `DEC-XXX`, `TASK-XXX` or milestone ID | Two different entries: give the one that is not on the default branch yet a free number (`team.py next-id`), and update the references that mean it; before the branches are merged, `team.py renumber` does both. The same entry twice (e.g. a finished task back in Todo after a merge): delete the stale copy. Ask the human if you cannot tell which is which |
 | Two system files share a name | Ask the human which to rename, then update its `[[links]]`, `systems_in_scope` and index row |
 | State bleed (Doing in Backlog) | Remove the invalid column/markers |
 | Missing system file for scope entry | Remove from `systems_in_scope` |

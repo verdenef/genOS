@@ -138,6 +138,7 @@ genOS eliminates prompt boilerplate. In any AI chat (Antigravity, Cursor, Claude
 | `shutdown` | Verifies milestone criteria, runs the mandatory Sanity Gate, and persists cold-start execution RAM. |
 | `doctor` | Validates the brain and repairs what it safely can. |
 | `status` | Quick read-only summary of the current milestone and execution RAM. |
+| `land` | Get a work branch ready to merge: catch up with the default branch, verify the result, remove the branch's progress file. |
 | `batch` | Autonomous multi-task execution: Builder work reviewed by an independent QA subagent where the host supports one (labelled `QA Mode` in the summary). |
 | `update` | Upgrades the framework files with your approval, never touching `brain/` or your code, then runs Doctor. |
 
@@ -175,7 +176,7 @@ genOS/
 │   └── systems/                     # One document per system
 ├── guides/
 │   ├── guide.md                     # User guide and tool setup
-│   ├── prompts/                     # One protocol file per command (kickoff, shutdown, doctor, batch, update, digest, setup-init)
+│   ├── prompts/                     # One protocol file per command (kickoff, shutdown, doctor, batch, team, update, digest, setup-init)
 │   └── scripts/                     # doctor.py (brain validator), hook.py (pre-commit), team.py (branches), install_agent.py
 ├── integrations/                    # Optional integrations (agency_agents.md)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
