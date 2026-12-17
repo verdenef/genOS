@@ -278,6 +278,100 @@ class TestRun(unittest.TestCase):
         self.edit("30_DECISIONS.md", "- **Reason:** See [[Core]].\n", "- **Reason:** x\n\n### DEC-002: Second\n- **Status:** proposed\n")
         self.assertIn("30_DECISIONS.md: section DEC-002 has no Index row", doctor.run(self.brain))
 
+    def test_duplicate_decision_ids_fail(self):
+        # M10.1: two branches can both add DEC-002, and a merge keeps both.
+        row = "| DEC-001 | accepted | 2026-12-12 | First |\n"
+        self.edit("30_DECISIONS.md", row, row + "| DEC-002 | accepted | 2026-12-18 | Alice |\n| DEC-002 | accepted | 2026-12-18 | Bob |\n")
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n### DEC-002: Alice\n- **Status:** accepted\n\n### DEC-002: Bob\n- **Status:** accepted\n")
+        self.assertEqual(doctor.run(self.brain), [
+            "30_DECISIONS.md: DEC-002 has 2 Index rows; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+            "30_DECISIONS.md: DEC-002 has 2 sections; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+        ])
+
+    def test_duplicate_milestone_ids_fail(self):
+        row = "| M2 | — | planned | Second |\n"
+        self.edit("50_ROADMAP.md", row, row + "| M2 | — | planned | Other second |\n")
+        with (self.brain / "50_ROADMAP.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n---\n\n## M2 — Other second\n\n- **Status:** planned\n- **Completion criteria:** _TBD_\n")
+        self.assertEqual(doctor.run(self.brain), [
+            "50_ROADMAP.md: M2 has 2 Index rows; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+            "50_ROADMAP.md: M2 has 2 sections; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+        ])
+
+    def test_ids_repeated_outside_the_index_are_not_duplicates(self):
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n## Review log\n\n| ID | Status |\n|----|--------|\n| DEC-001 | accepted |\n\n```markdown\n### DEC-001: example\n- **Status:** accepted\n```\n\n<!--\n### DEC-001: old draft\n- **Status:** accepted\n-->\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_examples_in_blocks_are_not_duplicates(self):
+        example = "### DEC-001: example\n- **Status:** accepted\n"
+        for name, block in (
+            ("tilde fence", f"~~~\n{example}~~~\n"),
+            ("nested fence", f"````markdown\n```\n{example}```\n{example}````\n"),
+            ("fence in a list item", f"- ```\n{example}  ```\n"),
+            ("comment after text", f"Note <!-- old\n{example}-->\n"),
+            ("unclosed comment", f"<!-- old\n{example}"),
+            ("unclosed fence", f"```\n{example}"),
+        ):
+            with self.subTest(name):
+                text = DECISIONS + "\n" + block
+                (self.brain / "30_DECISIONS.md").write_text(text, encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [])
+
+    def test_block_with_a_heading_inside_the_index_is_not_a_duplicate(self):
+        row = "| DEC-001 | accepted | 2026-12-12 | First |\n"
+        self.edit("30_DECISIONS.md", row, row + f"\n<!--\n{row}## Old\n-->\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_comment_marker_in_inline_code_hides_nothing(self):
+        text = BACKLOG.replace("## Todo\n\n", "## Todo\n\n- [TASK-001] Mention `<!--`\n- [TASK-002] Alice\n- [TASK-002] Bob\n- [TASK-003] Mention `-->`\n\n")
+        (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+        self.assertEqual(len(doctor.run(self.brain)), 1)
+
+    def test_index_split_into_two_tables_passes(self):
+        row = "| M2 | — | planned | Second |\n"
+        self.edit("50_ROADMAP.md", row, "\n### Planned\n\n| ID | Parent | Status | Title |\n|----|--------|--------|-------|\n" + row)
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_tables_are_not_judged_without_an_index_heading(self):
+        self.edit("30_DECISIONS.md", "## Index", "## Decision Index")
+        with (self.brain / "30_DECISIONS.md").open("a", encoding="utf-8") as handle:
+            handle.write("\n## Review log\n\n| DEC-001 | accepted | 2026-12-12 | First |\n")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_duplicate_task_ids_fail(self):
+        for name, todo, done in (
+            ("same column", "- [TASK-001] Alice\n- [TASK-001] Bob\n", ""),
+            ("resurrected by a merge", "- [TASK-001] Alice\n", "- [TASK-001] Alice. Done\n"),
+            ("checkbox item", "- [ ] [TASK-001] Alice\n* [TASK-001] Bob\n", ""),
+        ):
+            with self.subTest(name):
+                text = BACKLOG.replace("## Todo\n\n", f"## Todo\n\n{todo}\n").replace("## Done\n\n", f"## Done\n\n{done}\n")
+                (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [
+                    "40_BACKLOG.md: TASK-001 is listed 2 times; IDs must be unique, so delete the stale copy or renumber the entry that has not been merged yet",
+                ])
+
+    def test_task_mentions_are_not_duplicates(self):
+        text = BACKLOG.replace("## Todo\n\n", "## Todo\n\n- [TASK-001] One\n  - [TASK-001] a note under it\n- [TASK-002] After TASK-001, see [TASK-001]\n<!-- - [TASK-002] example -->\n\n")
+        (self.brain / "40_BACKLOG.md").write_text(text, encoding="utf-8")
+        self.assertEqual(doctor.run(self.brain), [])
+
+    def test_same_system_name_in_two_places_fails(self):
+        # TASK-022: the second file silently replaced the first one's Runtime References.
+        for folder, name, listed in (("combat", "Core.md", "combat/Core.md, Core.md"), ("ui", "core.md", "Core.md, ui/core.md")):
+            with self.subTest(listed):
+                other = self.brain / "systems" / folder
+                other.mkdir()
+                (other / name).write_text("# Core\n", encoding="utf-8")
+                self.assertEqual(doctor.run(self.brain), [f"brain/systems: {listed} share one name; system names must be unique, so rename one"])
+                shutil.rmtree(other)
+
+    def test_directory_named_like_a_system_is_not_a_duplicate(self):
+        (self.brain / "systems" / "combat" / "Core.md").mkdir(parents=True)
+        self.assertEqual(doctor.check_systems(self.brain, ["Core"]), [])
+
     def test_links_scope_backlog_roster(self):
         self.edit("systems/Core.md", "[[30_DECISIONS|DEC-001]]", "[[DEC-001]] and [Roadmap](../50_ROADMAP.md) and [[Ghost]]")
         self.edit("20_PROGRESS.yaml", "systems_in_scope: [Core]", "systems_in_scope: [Core, Missing]")
@@ -1128,6 +1222,128 @@ class TestUpdateDiscovery(unittest.TestCase):
                 code = doctor.main([str(self.brain), "--template", "--check-update"])
             self.assertEqual(code, 0)
             self.assertNotIn("genOS 99.0 is available", out_template.getvalue())
+
+
+class TestBranchProgress(unittest.TestCase):
+    """brain/progress/<branch>.yaml is the active progress file on that branch (DEC-025)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self._tmp.name).resolve()
+        for args in (("init", "-q"), ("symbolic-ref", "HEAD", "refs/heads/feat/login")):
+            self.git(*args)
+        self.brain = make_brain(self.root)
+        (self.brain / "systems" / "Billing.md").write_text("# Billing\n\n## Runtime References\n- `billing/`\n", encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.root), *args], check=True, capture_output=True, text=True)
+
+    def branch_file(self, text: str = PROGRESS, branch: str = "feat/login") -> Path:
+        path = self.brain / "progress" / f"{branch}.yaml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    def main(self, *extra) -> tuple[int, str]:
+        out = io.StringIO()
+        with redirect_stdout(out):
+            code = doctor.main([str(self.brain), *extra])
+        return code, out.getvalue()
+
+    def test_active_file_is_the_branch_file_with_fallback(self):
+        shared = self.brain / "20_PROGRESS.yaml"
+        self.assertEqual(doctor.active_progress(self.brain, "feat/login"), shared)
+        own = self.branch_file()
+        self.assertEqual(doctor.active_progress(self.brain, "feat/login"), own)
+        for other in ("", "main", "feat-login", "Feat/Login", "../20_PROGRESS"):
+            with self.subTest(branch=other):
+                self.assertEqual(doctor.active_progress(self.brain, other), shared)
+
+    def test_current_branch(self):
+        self.assertEqual(doctor.current_branch(self.brain), "feat/login")
+        self.git("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x")
+        self.git("tag", "feat/login")  # a tag of the same name must not change the answer
+        self.assertEqual(doctor.current_branch(self.brain), "feat/login")
+        self.git("checkout", "-q", "--detach")
+        self.assertEqual(doctor.current_branch(self.brain), "")
+        with tempfile.TemporaryDirectory() as outside:
+            self.assertEqual(doctor.current_branch(Path(outside)), "")
+
+    def test_branch_file_pointer_and_scope_are_checked(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M2").replace("[Core]", "[Gone]"))
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("progress/feat/login.yaml current_milestone 'M2' is 'planned', expected 'active'", out)
+        self.assertIn("systems_in_scope: no brain/systems/Gone.md", out)
+
+    def test_every_branch_file_must_parse_but_only_the_active_pointer_is_judged(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M9"), "feat/other")
+        code, out = self.main()
+        self.assertEqual(code, 0, out)
+        self.assertIn("NOTICE: progress/feat/other.yaml is not read on branch feat/login", out)
+        self.branch_file("not yaml\n", "feat/other")
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: progress/feat/other.yaml: line 1", out)
+
+    def test_branch_option_names_the_branch_for_a_detached_checkout(self):
+        self.branch_file(PROGRESS.replace("current_milestone: M1", "current_milestone: M9"))
+        self.assertEqual(self.main("--branch", "")[0], 0)
+        self.assertEqual(self.main("--branch", "feat/login")[0], 1)
+
+    def test_fix_repairs_branch_files(self):
+        path = self.branch_file(PROGRESS.replace("blocked: []", "blocked: null"))
+        self.assertEqual(doctor.fix(self.brain), ["progress/feat/login.yaml: set 'blocked' to []"])
+        self.assertIn("blocked: []", path.read_text(encoding="utf-8"))
+
+    def test_budget_counts_the_active_file_only(self):
+        self.branch_file()
+        self.branch_file(PROGRESS, "feat/other")
+        labels = [label for label, _ in doctor.boot_read_set(self.brain, "feat/login")[0]]
+        self.assertIn("progress/feat/login.yaml", labels)
+        self.assertNotIn("20_PROGRESS.yaml", labels)
+        self.assertNotIn("progress/feat/other.yaml", labels)
+        self.assertIn("progress/feat/login.yaml", self.main("--budget")[1])
+
+    def test_scope_uses_the_branch_file(self):
+        (self.root / "billing").mkdir()
+        (self.root / "billing" / "pay.py").write_text("x = 1\n", encoding="utf-8")
+        self.branch_file(PROGRESS.replace("[Core]", "[Billing]"))
+        scope = lambda branch: [i for i in doctor.check_scope(self.brain, self.root, branch=branch)[0] if "billing/pay.py" in i]
+        self.assertEqual(scope("feat/login"), [])
+        self.assertEqual(len(scope("")), 1)
+        self.assertNotIn("billing/pay.py", self.main("--scope")[1])
+
+    def test_file_that_differs_only_in_case_fails_instead_of_looking_like_a_leftover(self):
+        self.branch_file()
+        code, out = self.main("--branch", "Feat/Login")
+        self.assertEqual(code, 1)
+        self.assertIn("FAIL: progress/feat/login.yaml is not read on branch Feat/Login: the names differ in letter case", out)
+        self.assertNotIn("remove the leftover", out)
+
+    def test_branch_name_the_output_encoding_lacks_does_not_crash(self):
+        self.branch_file(branch="feat/\u3042")
+        done = subprocess.run(
+            [sys.executable, str(Path(doctor.__file__).resolve()), str(self.brain)], env={**os.environ, "PYTHONIOENCODING": "ascii"}, capture_output=True, text=True
+        )
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("NOTICE: progress/feat/\\u3042.yaml is not read", done.stdout)
+
+    def test_odd_scope_value_is_reported_not_raised(self):
+        path = self.brain / "20_PROGRESS.yaml"
+        path.write_text(PROGRESS.replace("systems_in_scope: [Core]", "systems_in_scope:\n  - []"), encoding="utf-8")
+        code, out = self.main()
+        self.assertEqual(code, 1)
+        self.assertIn("systems_in_scope: no brain/systems/[].md", out)
+
+    def test_staged_scope_refuses_an_ignored_branch_file(self):
+        self.branch_file()
+        (self.root / ".gitignore").write_text("progress/\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.assertIn("genOS/brain/progress/feat/login.yaml", self.main("--scope", "STAGED")[1])
 
 
 class TestScope(unittest.TestCase):

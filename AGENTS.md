@@ -25,6 +25,8 @@ Assume **no chat history**. Recover state from the Project Brain alone.
 
 **Do not mirror state across files.** If two places would disagree, the table above wins.
 
+**Active progress file (DEC-025):** `brain/progress/<current Git branch>.yaml` if it exists, otherwise `brain/20_PROGRESS.yaml`. Wherever genOS says `PROGRESS` or `20_PROGRESS.yaml`, it means the active progress file, unless it says "the default branch's". On the default branch, landed history and the roadmap outrank an older `session_summary`. Several branches: `guides/prompts/workflow-team.md`.
+
 - In-progress work → only `PROGRESS.working_on` (never a Backlog "Doing" list)
 - Milestone definitions / status → only `50_ROADMAP.md` (Progress stores **ID pointer** only)
 - System status → only that system's `.md` file
@@ -180,7 +182,8 @@ When user intent follows the command keyword, it takes priority over default beh
 | `kickoff` | `guides/prompts/workflow-kickoff.md` | Run BOOT, then follow that file: Smart Routing (Execute, Resume Plan, Resume, Fresh start, Scoped, `kickoff tooling`, `kickoff workforce`, `kickoff digest`), Hard Persona Gate, Ponytail Restraint Filter, test-driven plan, Model & Session recommendation with execution command blocks. Wait for human approval. |
 | `shutdown` | `guides/prompts/workflow-shutdown.md` | Run SHUTDOWN, including the mandatory Sanity Gate. |
 | `doctor` | `guides/prompts/doctor.md` | `doctor.py --fix`, remaining Diagnostic Checklist repairs, re-run until exit 0, Brain Health Report. |
-| `status` | this file | Read `20_PROGRESS.yaml` + the active milestone in `50_ROADMAP.md` and present a concise summary. No code changes. |
+| `status` | this file | Read `20_PROGRESS.yaml` + the active milestone in `50_ROADMAP.md`, add `team.py board` if it lists a branch, and present a concise summary. No code changes. |
+| `land` | `guides/prompts/workflow-team.md` | Get a work branch ready to merge: catch up, merge the default branch in, verify, remove its progress file, `land-check`. |
 | `batch` | `guides/prompts/workflow-batch.md` | Autonomous Batch Protocol with `TARGET_SCOPE: AUTO_RECOMMENDED` unless the user specifies scope (e.g. `batch M1.2, M1.3`). |
 | `update` | `guides/prompts/update.md` | Framework Update Protocol: read-only fetch, drift check (stop if current), Upgrade & Migration Plan, wait for approval, apply, Doctor. |
 
@@ -196,7 +199,7 @@ Model tiers and new-session rules: `guides/prompts/workflow-kickoff.md` → Mode
    - VALIDATE: `<genos>/guides/prompts/update.md`, `guides/prompts/doctor.md`, and `guides/scripts/doctor.py` exist. If any is missing, an older updater stopped early: tell the human, then run the `update` protocol from upstream `https://raw.githubusercontent.com/verdenef/genOS/main/guides/prompts/update.md` before anything else.
 2. Read `brain/00_PROJECT.md`
    - VALIDATE: If Vision is `_TBD_`, activate Empty Brain Protocol and stop.
-3. Read `brain/20_PROGRESS.yaml`
+3. Read the active progress file (Ownership): `brain/progress/<branch>.yaml`, else `brain/20_PROGRESS.yaml`
    - VALIDATE: File is parseable YAML. All required keys exist:
      `current_milestone`, `active_plan`, `working_on`, `systems_in_scope`, `blocked`,
      `session_summary`, `last_agent`, `last_ide`, `known_issues` (`current_scene` is optional for spatial/engine projects).
@@ -272,6 +275,8 @@ Do not use an inline template. When creating a new system, duplicate `brain/syst
 - **Impact:**
 - **Supersedes:** none
 ```
+
+New `DEC` / `TASK` numbers: `python <genos>/guides/scripts/team.py next-id DEC`.
 
 Statuses: `proposed` | `accepted` | `superseded` | `rejected`
 

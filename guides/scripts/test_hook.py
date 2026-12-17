@@ -76,6 +76,31 @@ class TestHook(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("FAIL:", result.stdout + result.stderr)
 
+    def test_staged_branch_progress_is_judged_as_the_active_file(self):
+        self.install()
+        git(self.repo, "checkout", "-q", "-b", "feat/login")
+        own = self.brain / "progress" / "feat" / "login.yaml"
+        own.parent.mkdir(parents=True)
+        good = (self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8")
+        own.write_text(good.replace("current_milestone: M1", "current_milestone: M9"), encoding="utf-8")
+        result = self.commit(".")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("progress/feat/login.yaml current_milestone 'M9' not found", result.stdout + result.stderr)
+        own.write_text(good, encoding="utf-8")
+        result = self.commit(".")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_branch_name_outside_the_code_page_does_not_break_the_hook(self):
+        self.install()
+        git(self.repo, "checkout", "-q", "-b", "feat/\u3042")
+        own = self.brain / "progress" / "feat" / "\u3042.yaml"
+        own.parent.mkdir(parents=True)
+        own.write_text((self.brain / "20_PROGRESS.yaml").read_text(encoding="utf-8"), encoding="utf-8")
+        (own.parent / "\u3044.yaml").write_text(own.read_text(encoding="utf-8"), encoding="utf-8")  # makes doctor print a notice
+        with mock.patch.dict(GIT_ENV, {"PYTHONIOENCODING": "ascii"}):
+            result = self.commit(".")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_code_only_commit_is_not_blocked(self):
         self.install()
         self.assertEqual(self.commit(".").returncode, 0)

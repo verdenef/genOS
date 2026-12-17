@@ -15,6 +15,7 @@ genOS uses simple keyword commands. Type them in any AI chat where genOS is load
 | `shutdown` | End a session — persists state, verifies Sanity Gate checks, records `session_summary` |
 | `status` | Quick read-only summary of current project state |
 | `doctor` | Diagnose and auto-repair brain integrity issues |
+| `land` | Get a work branch ready to merge (several people, branches or agents) |
 | `batch` | Hands-free autonomous execution with QA verification |
 | `update` | Verify if local genOS is outdated, propose an Upgrade & Migration Plan for approval, then refresh core files while strictly shielding the Brain |
 
@@ -87,7 +88,7 @@ genOS/
 ├── templates/project-root.gitignore # Root gitignore snippet isolating ephemeral AI scratch (.superpowers, .claude)
 ├── profiles/                        # Stack profiles + profiles/templates/mcp-graphify.json
 ├── guides/                          # User guide (guide.md) and workflow prompts
-│   └── scripts/                     # Framework scripts (doctor.py brain validator, install_agent.py installer)
+│   └── scripts/                     # Framework scripts (doctor.py brain validator, team.py branch tools, install_agent.py installer)
 ├── docs/superpowers/                # Design specifications and implementation plans
 └── integrations/                    # Optional integrations (agency_agents.md)
 ```
@@ -267,6 +268,7 @@ The prompt files for `kickoff`, `shutdown`, `doctor`, `batch`, and `update` are 
 | `digest.md` | `kickoff digest` | Map an existing codebase into brain systems (DEC-020) |
 | `workflow-shutdown.md` | `shutdown` | End session, persist state |
 | `workflow-batch.md` | `batch` | Autonomous multi-task execution |
+| `workflow-team.md` | `land` | Board, IDs, catching up, approvals, review and landing for several branches |
 
 ---
 
