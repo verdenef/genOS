@@ -1427,9 +1427,9 @@ git add AGENTS.md CHANGELOG.md tests/test_update.py brain/systems/Kernel.md brai
 git commit -m "chore(release): genOS 4.4"
 ```
 
-- [ ] **Step 7: Release (ask the human first).** Pushing `main` and the `v4.4` tag publishes to PyPI and cannot be undone. After approval: push `main`, wait for a green CI run on Ubuntu and Windows, confirm the symlink tests ran (not skipped) on Ubuntu, then push the tag.
+- [x] **Step 7: Release (ask the human first).** Pushing `main` and the `v4.4` tag publishes to PyPI and cannot be undone. After approval: push `main`, wait for a green CI run on Ubuntu and Windows, confirm the symlink tests ran (not skipped) on Ubuntu, then push the tag.
 
-- [ ] **Step 8: SHUTDOWN.** Follow `guides/prompts/workflow-shutdown.md`. Add the M9 `Closed` line with the test counts, CI run, cold-reader result and anything not verified.
+- [x] **Step 8: SHUTDOWN.** Follow `guides/prompts/workflow-shutdown.md`. Add the M9 `Closed` line with the test counts, CI run, cold-reader result and anything not verified.
 
 ---
 

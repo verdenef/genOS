@@ -346,3 +346,4 @@ M3 (Workflow Hardening) was inserted before CLI distribution so the CLI does not
 - **Dependencies:** M8
 - **Systems:** Kernel, Updater
 - **Plan:** `docs/plans/2026-12-17-m9-transaction-safety-execution-integrity.md`
+- **Closed:** 2026-12-17: genOS 4.4 released (tag v4.4 on dae7825, Release run 50004035350, on PyPI). Local Windows: 347 passed, 6 skipped. CI run 50003368647 green on Ubuntu and Windows; symlink and file-mode tests also ran and passed in a local Linux container (CI logs need a sign-in, so its skip list was not read). Cold-reader batch trial passed, and passed again after the wording changed. Two review rounds: no Critical, 7 Important fixed; the last fixes were tested, not re-reviewed. The first CI run (50000317700) failed: an Ubuntu regression (read-only files were replaced) and a Windows test red since 4.3; both fixed in dae7825. Not covered: power loss, and paths changed by another process mid-write.
