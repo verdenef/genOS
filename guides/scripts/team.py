@@ -348,7 +348,8 @@ def land_check(brain: Path, default: str = "") -> list[str]:
         before, after = (doctor.parse_progress(texts.get(f"{rev}:{shared}", "")) for rev in (base, "HEAD"))
     except ValueError as exc:
         return [*issues, f"{shared}: {exc}"]
-    if before == after or after.get("session_summary") == MOVED_SUMMARY.strip('"'):  # start --move emptied it
+    moved = {**before, **{key: ([] if key in doctor.LIST_KEYS or isinstance(before[key], list) else None) for key in IN_FLIGHT_KEYS if key in before}, "session_summary": MOVED_SUMMARY.strip('"')}
+    if after in (before, moved):  # untouched, or emptied by start --move
         return issues
     old = before.get("current_milestone")
     if after.get("current_milestone") == old or doctor._roadmap_index(texts.get("HEAD:50_ROADMAP.md", "")).get(old) == "active":

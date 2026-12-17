@@ -428,6 +428,12 @@ class TestCoordination(TeamRepo):
         (self.alice / "genOS/brain/progress/feat/moved.yaml").unlink()
         self.save(self.alice, "moved")
         self.assertIn("OK:", self.team(self.alice, "land-check"))
+        self.merge_to_main(self.alice, "merge", "feat/moved")
+        self.git("checkout", "-q", "-b", "feat/after-move", "main", repo=self.alice)
+        alice_shared = self.alice / "genOS/brain/20_PROGRESS.yaml"
+        alice_shared.write_text(alice_shared.read_text(encoding="utf-8").replace("working_on: []", 'working_on:\n  - "Hijacked"'), encoding="utf-8")
+        self.save(self.alice, "touch 20_PROGRESS after move")
+        self.assertIn("20_PROGRESS.yaml", self.team(self.alice, "land-check", code=1))
 
     def test_two_branches_with_the_same_id_land_by_merge_squash_and_rebase(self):
         for how in ("merge", "squash", "rebase"):
